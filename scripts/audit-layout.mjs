@@ -90,6 +90,9 @@ const ROUTES = arg(
     '/shipping',
     '/privacy',
     '/terms',
+    // A bare card with one button and a masked address: the narrowest layout on
+    // the site, and one a long email in it could push sideways.
+    '/unsubscribe',
     '/cart',
     '/search?q=indigo',
   ].join(','),

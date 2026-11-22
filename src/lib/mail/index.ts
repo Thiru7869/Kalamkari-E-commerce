@@ -165,3 +165,8 @@ export async function notifyCommission(commission: {
   ]);
   return { store, customer };
 }
+
+/** Tell a customer, at the address on the account, that it has been deleted. */
+export async function notifyAccountDeleted(email: string) {
+  return sendMail(templates.accountDeleted(email));
+}

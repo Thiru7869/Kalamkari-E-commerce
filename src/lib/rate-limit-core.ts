@@ -47,12 +47,20 @@ export const LIMITS = {
   review: { limit: 10, seconds: 3600 },
   returnRequest: { limit: 5, seconds: 3600 },
   signin: { limit: 6, seconds: 600 },
-  // Browser error reports: public, so capped per address
+  // A signed-in customer changing their own record: profile, addresses, cancelling
+  accountWrite: { limit: 40, seconds: 600 },
+  // Taking a copy of everything held about a customer, and erasing it. Both are
+  // rare and both are expensive, so the allowance is small, per account.
+  accountExport: { limit: 5, seconds: 3600 },
+  accountDelete: { limit: 3, seconds: 3600 },
+  // Newsletter withdrawal by signed link: public, so capped per address
+  unsubscribe: { limit: 20, seconds: 600 },
+  // Browser error and CSP violation reports: public, so capped per address
   clientError: { limit: 20, seconds: 600 },
+  cspReport: { limit: 60, seconds: 600 },
   // Admin writes that change the public catalogue, per admin account
   adminWrite: { limit: 120, seconds: 600 },
-  // Reads that cost money or walk the catalogue
-  assistant: { limit: 12, seconds: 60 },
+  // Reads that walk the catalogue
   search: { limit: 90, seconds: 60 },
 } as const satisfies Record<string, Window>;
 

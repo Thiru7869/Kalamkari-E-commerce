@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { ProfileForm } from '@/components/account/profile-form';
 import { AddressBook } from '@/components/account/address-book';
 import { OrderActions } from '@/components/account/order-actions';
+import { YourData } from '@/components/account/your-data';
 import { formatPrice, formatDate } from '@/lib/utils';
 import { statusLabel, statusDescription } from '@/lib/orders';
 import { returnEligibility } from '@/lib/returns';
@@ -210,6 +211,24 @@ export default async function AccountPage() {
           phone={user?.phone ?? ''}
           email={user?.email ?? ''}
         />
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* Your data                                                           */}
+      {/* ------------------------------------------------------------------ */}
+      {/* An administrator cannot delete their account from here, so they are
+          not shown a form that can only refuse. */}
+      <section id="your-data" className="mt-14 scroll-mt-28" aria-labelledby="your-data-heading">
+        <h2 id="your-data-heading" className="text-display-sm">
+          Your data
+        </h2>
+        {session.user.role === 'ADMIN' ? (
+          <p className="mt-4 max-w-lg text-sm text-muted-foreground">
+            This is a store administrator account. It cannot be deleted from here.
+          </p>
+        ) : (
+          <YourData email={user?.email ?? ''} />
+        )}
       </section>
     </div>
   );

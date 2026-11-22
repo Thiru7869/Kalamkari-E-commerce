@@ -10,6 +10,7 @@ const adminNav = [
   { href: '/admin/customers', label: 'Customers' },
   { href: '/admin/commissions', label: 'Commissions' },
   { href: '/admin/enquiries', label: 'Enquiries' },
+  { href: '/admin/newsletter', label: 'Newsletter' },
 ];
 
 /**

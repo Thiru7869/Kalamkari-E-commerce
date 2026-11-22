@@ -1,10 +1,14 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { addressSchema, profileSchema, cancelOrderSchema, returnRequestSchema } from '@/lib/validation';
-import { notifyOrderCancelled } from '@/lib/mail';
+import { notifyAccountDeleted, notifyOrderCancelled } from '@/lib/mail';
+import { deleteAccount } from '@/lib/account-data';
+import { log } from '@/lib/log';
 import { openReturn } from '@/lib/return-service';
 import { transitionOrder } from '@/lib/order-state';
 import { limitByKey, RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
@@ -42,6 +46,9 @@ async function requireUser() {
 export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
   const userId = await requireUser();
   if (!userId) return { status: 'error', message: 'Please sign in.' };
+  if (!(await limitByKey('accountWrite', userId)).ok) {
+    return { status: 'error', message: RATE_LIMITED_MESSAGE };
+  }
 
   const raw = Object.fromEntries(formData);
   const parsed = profileSchema.safeParse({
@@ -84,6 +91,9 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 export async function saveAddress(_prev: FormState, formData: FormData): Promise<FormState> {
   const userId = await requireUser();
   if (!userId) return { status: 'error', message: 'Please sign in.' };
+  if (!(await limitByKey('accountWrite', userId)).ok) {
+    return { status: 'error', message: RATE_LIMITED_MESSAGE };
+  }
 
   const raw = Object.fromEntries(formData);
   const parsed = addressSchema.safeParse(raw);
@@ -152,6 +162,7 @@ export async function setDefaultAddress(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const userId = await requireUser();
   if (!userId) return { ok: false, error: 'Please sign in.' };
+  if (!(await limitByKey('accountWrite', userId)).ok) return { ok: false, error: RATE_LIMITED_MESSAGE };
 
   const owned = await prisma.address.findFirst({
     where: { id: addressId, userId },
@@ -169,6 +180,7 @@ export async function deleteAddress(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const userId = await requireUser();
   if (!userId) return { ok: false, error: 'Please sign in.' };
+  if (!(await limitByKey('accountWrite', userId)).ok) return { ok: false, error: RATE_LIMITED_MESSAGE };
 
   const owned = await prisma.address.findFirst({
     where: { id: addressId, userId },
@@ -213,6 +225,9 @@ export async function deleteAddress(
 export async function cancelOrder(_prev: FormState, formData: FormData): Promise<FormState> {
   const userId = await requireUser();
   if (!userId) return { status: 'error', message: 'Please sign in.' };
+  if (!(await limitByKey('accountWrite', userId)).ok) {
+    return { status: 'error', message: RATE_LIMITED_MESSAGE };
+  }
 
   const parsed = cancelOrderSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -328,4 +343,69 @@ export async function requestReturn(_prev: FormState, formData: FormData): Promi
     message:
       'Your message is with the store. Someone will read it and reply — please keep the piece and its wrapping as they arrived until you hear back.',
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Delete the account                                                         */
+/* -------------------------------------------------------------------------- */
+
+// Auth.js's session cookie, by its two possible names (the second applies on https).
+const SESSION_COOKIES = ['authjs.session-token', '__Secure-authjs.session-token'];
+
+/**
+ * Erase the signed-in customer's account. See `deleteAccount` for what goes and
+ * what the store keeps.
+ *
+ * The id is the session's, never the form's. The form carries only the address
+ * the customer retypes as a deliberate act: deleting is not undoable, and a
+ * stray click should not be enough.
+ */
+export async function deleteMyAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const userId = await requireUser();
+  if (!userId) return { status: 'error', message: 'Please sign in.' };
+
+  if (!(await limitByKey('accountDelete', userId)).ok) {
+    return { status: 'error', message: RATE_LIMITED_MESSAGE };
+  }
+
+  const typed = String(formData.get('confirmEmail') ?? '');
+  if (!typed.trim()) {
+    return {
+      status: 'error',
+      message: 'Type your email address to confirm.',
+      errors: { confirmEmail: 'Type your email address to confirm.' },
+    };
+  }
+
+  const result = await deleteAccount(userId, typed);
+  if (!result.ok) {
+    const message = {
+      'not-found': 'That account no longer exists.',
+      admin: 'A store administrator account cannot be deleted here.',
+      'email-mismatch': 'That is not the email address on this account.',
+      'open-orders':
+        'You still have an order that has not been delivered or cancelled. Once it has arrived, or you have cancelled it, you can delete your account.',
+      'open-returns':
+        'You have a return that is still open. Once it has been settled, you can delete your account.',
+    }[result.reason];
+    return {
+      status: 'error',
+      message,
+      ...(result.reason === 'email-mismatch' ? { errors: { confirmEmail: message } } : {}),
+    };
+  }
+
+  log.info('account.deleted', { user: userId });
+
+  // Said after the fact, and only if it happened: a confirmation sent before
+  // the transaction could promise a deletion that then failed.
+  if (result.email) await notifyAccountDeleted(result.email);
+
+  // The session rows went with the account; clear the browser's copy of the token.
+  const jar = await cookies();
+  for (const name of SESSION_COOKIES) jar.delete(name);
+
+  for (const slug of result.productSlugs) revalidatePath(`/product/${slug}`);
+  revalidatePath('/admin/customers');
+  redirect('/account/deleted');
 }

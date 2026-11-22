@@ -469,3 +469,20 @@ Open the order at ${absoluteUrl(`/admin/orders/${refund.orderNumber}`)}`;
 
   return compose('', `Refund failed on ${refund.orderNumber}`, text);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Customer: account deletion                                                  */
+/* -------------------------------------------------------------------------- */
+
+export function accountDeleted(email: string): MailMessage {
+  const text = `Your account with ${site.name} has been deleted, as you asked.
+
+WHAT WAS REMOVED
+Your sign-in, saved addresses, wishlist, bag, reviews and newsletter subscription.
+
+WHAT WE KEEP
+Records of orders you placed, and of any commission you asked for, because we need them for accounting and in case of a dispute. They are no longer linked to an account.
+
+If you did not ask for this, reply to this message straight away.`;
+  return compose(email, 'Your account has been deleted', text);
+}
