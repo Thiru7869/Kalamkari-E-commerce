@@ -21,7 +21,7 @@ second one.
 
 It is also **not a static site**. `next export` / "static site" hosting cannot
 run it: checkout, sign-in, the admin area, the Razorpay webhook and the
-assistant are all server code, and the catalogue is read from Postgres at build
+enquiry forms are all server code, and the catalogue is read from Postgres at build
 and request time. The correct product on any host is a **Node web service**.
 
 | Piece | What it needs | Free option used here |
@@ -180,7 +180,13 @@ them when you are ready:
 | Real email | `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM`, `STORE_NOTIFICATION_EMAIL` |
 | Online payment | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (**all three**; without the webhook secret online payment is switched off, and a partial set fails the production build) |
 | Shared rate limiting | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, optionally `TRUSTED_PROXY_HOPS` |
-| Generative assistant | `ANTHROPIC_API_KEY` |
+| Web analytics (cookieless) | `NEXT_PUBLIC_ANALYTICS=1`, plus Web Analytics enabled in the Vercel project. Build-time variable: redeploy after changing it. |
+
+**Security headers.** HSTS (`max-age` about six months, no subdomains, no preload) is
+sent only by the live production deployment, decided at build from `VERCEL_ENV`; add
+`includeSubDomains`/`preload` only once the final domain is fixed. The CSP is still
+report-only: violations are logged as `csp.violation` at `/api/csp-report`, and it is
+enforced only after the end-to-end run shows none.
 
 Never add `SEED_ADMIN_EMAIL` here — seeding is a local operation, on purpose.
 
@@ -291,6 +297,8 @@ email, so use an address you can actually receive at.
 
 ## Step 5 — Verify the deployment
 
+The full list of what is still outside the code (photography, the domain, payment activation, the store's own details) is `docs/LAUNCH-CHECKLIST.md`, with how to verify each item.
+
 Work down this list; each line tells you which piece is wrong when it fails.
 
 | Check | What a failure means |
@@ -303,7 +311,6 @@ Work down this list; each line tells you which piece is wrong when it fails.
 | `/api/search?q=ramayana` returns results | case-insensitive search works (an empty-but-valid response is the classic regression) |
 | `/signin` sends a magic link by email, not to the console | SMTP is configured |
 | Google button appears and returns to *your* domain | OAuth origins and redirect URIs are registered |
-| The assistant answers conversationally, not from canned text | `ANTHROPIC_API_KEY` is live and funded |
 | `POST /api/razorpay/webhook` returns 401 without a signature | correct — that is the endpoint refusing an unsigned request |
 | Razorpay dashboard → Webhooks shows 200s for a test delivery | the webhook secret matches |
 | View source on a product page: canonical URL is your domain | `NEXT_PUBLIC_SITE_URL` was set *before* the build |
@@ -395,12 +402,6 @@ there, even briefly. Neon has no expiry.
 **Neon's free compute suspends after a few minutes idle.** It resumes in well
 under a second on the next query, so this is usually invisible, but it is why
 the very first request after a quiet night can feel a beat slow.
-
-**The assistant's reply truncates on Vercel.** Hobby caps function duration
-(10s by default, raisable to 60s). The assistant streams from the Anthropic
-API, so if long replies cut off, add `export const maxDuration = 60;` to
-`src/app/api/assistant/route.ts`. Everything else on the site answers well
-inside the default.
 
 **Rate limits that only work per instance.** Without `UPSTASH_REDIS_REST_URL`
 and `UPSTASH_REDIS_REST_TOKEN`, every serverless instance counts on its own, so

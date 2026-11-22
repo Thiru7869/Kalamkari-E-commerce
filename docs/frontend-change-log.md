@@ -71,7 +71,13 @@ failed with `PageNotFoundError`; the second failed on a corrupted `.next`. A cle
 - **Open:** whether the skeletons match the loaded layout without shift (browser);
   the product route is statically generated so its skeleton will rarely show.
 
-### 1.2 Checkout and form value preservation — NOT STARTED (blocked on confirmation)
+### 1.2 Checkout and form value preservation — DONE in Phase 5 (browser-verified)
+
+> **Update.** Confirmed in a browser during Phase 5 final verification: a mistyped phone
+> number emptied every other checkout field. Fixed for the checkout and for seven other
+> forms through `useRetainedSubmit` with `method="post"`; see "Forms that must keep what
+> was typed" in `CLAUDE.md`. Pinned by `retained-submit.test.ts`. The notes below are the
+> original pre-fix record and are kept as history.
 
 - **Suspected bug:** `CheckoutState` carries no submitted values and the inputs are
   uncontrolled with `defaultValue` from the saved address only. React 19 resets
@@ -114,3 +120,80 @@ failed with `PageNotFoundError`; the second failed on a corrupted `.next`. A cle
 | `npm run test:integration` | 5 files, 142 tests passed (13 new) |
 | `audit:contrast`, `audit:ink` | pass |
 | `audit:layout`, `smoke`, browser checks | not run (no clean server) |
+
+---
+
+# Phase 5 — presentation, removals and accessibility
+
+Presentation only. No change to auth, checkout, payments, inventory, orders or the schema; no migration.
+
+## Removed (and why each did not earn its place)
+
+| Removed | Reason | Where its content went |
+| --- | --- | --- |
+| Chat assistant "Lakshmi", `/api/assistant`, `@anthropic-ai/sdk`, `ANTHROPIC_API_KEY`, the `assistant` rate limit | A generative feature the store did not need to operate; a second route to answers the pages already give | Twelve true answers moved into `src/content/faq.ts`, wording changed from chat voice to plain statements |
+| Typewriter search placeholder | Moving text in the first input a visitor reaches | One static line, `searchPlaceholder` |
+| Marquee announcement | Moved, needed a pause control, carried eight lines | One static line stating the shipping threshold and delivery window |
+| Story cards inside the product grid | The grid is for buying | The two bands below the grid already read `heritageModules` |
+| Back-to-top and the floating cluster | Pointless once the assistant went | WhatsApp button kept only on `/journal`, `/contact`, `/custom` |
+| Explore menu | A second map of the site beside the header and footer | Collections is a child of the Shop menu |
+| Footer giant wordmark and gradient rule | Decoration; the name was set twice | The name appears once, as text |
+
+## Changed
+
+- **Navigation:** four doors (Shop, Heritage, Our Story, Commission). Footer is three groups (Shop, The Craft, Help). A desktop account link was added to the header.
+- **Product card:** image, name, price, cloth, one availability line. Summary, days-by-hand and painter lines removed.
+- **Product page:** delivery counted from dispatch (matching `/shipping`), a returns summary reading `site.shipping.returnWindowDays`, and the "Not sure?" box links to the hand-versus-printed checks.
+- **Heritage hub** ends with links into pieces.
+- **Touch targets:** 44px on coarse pointers for filter chips, the filter button, sort and applied-filter chips; 36px with a mouse.
+
+## Accessibility (axe-core 4.14, WCAG 2.0/2.1/2.2 A and AA)
+
+Run with the `axe-core` already in `node_modules`, against `npm start`, on 26 routes (24 public, 2 signed-in) at 390 and 1280px in both themes: 104 page renders.
+
+| | Before fixes | After |
+| --- | --- | --- |
+| `color-contrast` | 109 nodes across `/process`, `/heritage`, `/heritage/colours`, `/types/*`, `/care` | 0 |
+| `aria-required-children` / `aria-required-parent` | 82 nodes on `/process` (stage and colour rails used `tablist` incorrectly) | 0 |
+| `scrollable-region-focusable` | 3 table wrappers | 0 |
+
+`/process` was also checked at 13 scroll positions in both themes, because its ink flips with the dye.
+
+Fixes: small text moved from `text-primary/70`, `text-muted-foreground/70–80` to the full token; large numerals `/60` to `/70`; the Heritage pink swatch title is bold 20px (WCAG large text); the rails became labelled groups with `aria-current="step"`; table wrappers are focusable labelled regions; the process caption follows the theme rather than the dye ink (see CLAUDE.md).
+
+One reported item was an artefact: a footer link with its top 29px scrolled under the viewport edge, reported as `target-size` while sampling mid-scroll. Nothing covered it.
+
+## Not done / not possible here
+
+- A screen-reader pass (NVDA or VoiceOver) cannot be run by an automated session.
+- `docs/site-documentation.html` and its PDF describe a design that predates the welcome film and quick tour removals; they were already stale and are not regenerated here.
+
+## Final verification (isolated scratch Postgres, `next start` on its own port)
+
+No Lighthouse baseline from before Phase 5 exists in the repository or its history, so no
+before/after comparison is made. Medians of five sequential mobile runs (simulated
+throttling, one browser at a time):
+
+| Route | Perf | LCP | CLS | TBT | a11y / SEO / BP |
+| --- | --- | --- | --- | --- | --- |
+| `/` | 89 | 2.65 s | 0.003 | 292 ms | 100 / 100 / 100 |
+| `/heritage` | 92 | 2.12 s | 0.000 | 315 ms | 100 / 100 / 100 |
+| `/shop/sarees` | 91 | 2.84 s | 0.006 | 360 ms | 100 / 100 / 100 |
+| product page | 86 | 2.53 s | 0.000 | 483 ms | 100 / 100 / 100 |
+| `/types/sarees` | 77 | 2.23 s | 0.004 | 841 ms | 100 / 100 / 100 |
+
+INP is not measurable in lab mode; TBT is the proxy. Scores swung 10 to 20 points between
+identical runs. The type page is the weakest (long editorial page, Style and Layout cost);
+a `content-visibility` experiment did not give a repeatable gain and was reverted.
+
+Browser workflows run against the scratch database: browse and filter, cart, checkout
+(validation, form retention, replay), account and address book, export, guarded deletion,
+cancellation returning stock, admin authorisation (anonymous and customer refused with no
+data), product create, validate, photograph upload, publish, edit and archive, newsletter
+and signed unsubscribe, delivery, return, receive, manual refund and over-refund refusal,
+contact, commission and review retention, and keyboard order through checkout.
+
+Final results: `tsc` and `eslint` clean; 575 unit tests; 316 integration tests;
+`audit:contrast` and `audit:ink` pass; production build succeeds; `smoke` 21/21;
+`audit:layout` clean at six widths for public and signed-in routes; axe-core reports no
+violations over 104 renders (light and dark, 390 and 1280 px, signed in).

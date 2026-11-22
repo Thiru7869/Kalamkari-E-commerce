@@ -214,12 +214,51 @@ uses for magic links.
   `site.contact.email`. With neither set they are previewed, never dropped
   silently.
 
+## Privacy, deletion and security headers
+
+- **Deleting an account retains orders.** `deleteAccount()` (`src/lib/account-data.ts`)
+  runs in one transaction holding `SELECT … FOR UPDATE` on the user row. It nulls
+  `Order.userId`/`addressId` and `CommissionRequest.userId` explicitly (no `onDelete`
+  does it), deletes reviews and decrements the product rating aggregates, removes the
+  newsletter row, and lets the cascades take sessions, accounts, addresses, cart and
+  wishlist. Order snapshots are untouched. Open orders and open returns block it;
+  admins cannot self-delete. The user id comes from the session, never the form.
+- **The delete form submits through `startTransition`**, like the admin edit form, so a
+  mismatched email does not empty the field it was typed in. Found in a browser, not by `tsc`.
+- **Export is session-scoped.** `/account/export` takes no input, is rate limited,
+  and answers `private, no-store` as an attachment.
+- **Unsubscribe is a signed link, and a GET never mutates.** `unsubscribe-token.ts`
+  signs the address under its own HMAC context (`svl.unsubscribe.v1`, so an order-access
+  token cannot be replayed as one). The page shows a button; the action is idempotent and
+  answers identically whether or not the address was subscribed. The admin CSV export puts
+  a personal link in every row and prefixes cells that start `= + - @` (`csv.ts`).
+- **`site.business` is empty on purpose.** Legal name, registered address, GSTIN and
+  grievance officer render only through `businessDetails()` / `grievanceDetails()`.
+  Never fill them with a plausible value; the store supplies them.
+- **CSP is report-only until the store explicitly approves enforcing it.** No `unsafe-eval`,
+  reports go to `/api/csp-report` (8 kB cap, rate limited, origin and path only, never
+  echoed). No nonce, no enforcement. Enforcing is a separate, reviewed change that needs a
+  clean test-mode Razorpay checkout first (`docs/LAUNCH-CHECKLIST.md`). HSTS is sent only when
+  `VERCEL_ENV === 'production'`, evaluated at build, with no `includeSubDomains` or
+  `preload` while the domain is not final.
+- **Google sign-in is refused unless the address is verified** (`signIn` callback), because
+  `allowDangerousEmailAccountLinking` would otherwise let an unverified Google address
+  take over a password-less account. Magic links expire after 30 minutes.
+- **Guest tracking no longer puts the email in a URL.** `lookupOrder` takes the pair by POST,
+  grants the signed `svl_orders` cookie and redirects to `?number=` only. The legacy
+  `?number&email` GET still works for old emails and still carries the address in the URL.
+- **Every action and route handler is limited or on a written exception list.**
+  `rate-limit-coverage.test.ts` fails a new unlimited one; `admin-guards.test.ts` fails an
+  admin page whose first statement is not `requireAdmin()`.
+- **Analytics are off unless `NEXT_PUBLIC_ANALYTICS=1`.** `@vercel/analytics` is imported
+  dynamically after idle, skipped for DNT/GPC, and sent the URL without query or hash.
+
 ## Content
 
 **All narrative copy lives in `src/content/`**, not in components:
 
-- `site.ts` — business identity, navigation, announcements, search placeholders,
-  the Explore map. One source of truth.
+- `site.ts` — business identity, navigation, the announcement, the search
+  placeholder, the footer's three link groups. One source of truth.
 - `process.ts` — the 23 steps in six phases, the dye index, the seven-tone wash
   behind /process, and the eight colour stories.
 - `family.ts` — the five family members and the three story chapters.
@@ -243,9 +282,10 @@ uses for magic links.
 - `catalogue.ts` — the editorial layer over the shop: the type and collection
   pages, and the commission-first note on the narrative motifs.
 - `commission.ts` — the guided questions, the attachment limits, the timeline.
-- `assistant.ts` — Lakshmi's knowledge base, which also backs the offline
-  answer engine. The assistant's name, launcher label and role all come from
-  `assistantIdentity` in that file; nothing hardcodes them.
+- `faq.ts` — every question the store answers, and the only place those answers
+  live. It absorbed the twelve answers the chat assistant used to hold; they read
+  figures (shipping days, the free-shipping threshold, the step count) from
+  `site` and `process` rather than retyping them. `chrome.test.ts` pins that.
 
 ### The workshop outranks the literature
 
@@ -296,7 +336,7 @@ The 23 steps describe real operations with real materials in the right order,
 and `/journal` includes a guide to telling hand-painted work from a print.
 
 **Do not describe a feature the site does not have.** A design editor was once
-promised in four places, including the assistant's knowledge base, and never
+promised in four places, including a chat assistant's knowledge base, and never
 existed. If a feature is not built, the copy does not mention it.
 
 ### Contact details
@@ -529,9 +569,10 @@ copy underneath them*. `src/lib/utils.test.ts` pins every key.
 
 Built to WCAG 2.2 AA rather than retrofitted. The non-obvious parts:
 
-- **Never stream text into an `aria-live` region.** The assistant announces a
-  completed reply once, from a dedicated `sr-only` region. Streaming into a live
-  region makes a screen reader announce every few tokens.
+- **Never stream text into an `aria-live` region.** Announce a completed
+  message once, from a dedicated `sr-only` region (the process page does this for
+  stage changes). Streaming into a live region makes a screen reader announce
+  every few tokens.
 - Focus rings are never removed. `maximum-scale=5` — pinch-zoom is never
   disabled.
 - Every interactive target is at least 44×44 px.
@@ -540,6 +581,38 @@ Built to WCAG 2.2 AA rather than retrofitted. The non-obvious parts:
   must not lose information.
 - Media queries are subscribed, not sampled (`useMediaQuery`). A preference read
   once on mount is wrong as soon as the visitor changes it.
+
+## Forms that must keep what was typed
+
+**A form with free text, an address or anything costly to retype does not use
+`<form action={formAction}>`.**
+
+React 19 resets an uncontrolled form once its action finishes, validation errors
+included. The checkout lost the whole address when one phone number was wrong, and
+the same was true of contact, commission, reviews, profile, tracking, cancel/return
+and the address book. `tsc`, `eslint`, the unit tests and `next build` all passed;
+it was found in a browser.
+
+The shape is `useRetainedSubmit` (`src/components/forms/use-retained-submit.ts`):
+
+```tsx
+const [state, formAction, pending] = useActionState(action, initial);
+const submit = useRetainedSubmit(formAction);
+<form method="post" onSubmit={submit}> … <SubmitButton pending={pending} />
+```
+
+- The handler calls `preventDefault`, reads `new FormData(event.currentTarget)` and runs
+  the action inside `startTransition`. Nothing resets, because no form action ran.
+- **Pending comes from the third value of `useActionState`.** `useFormStatus` only works
+  under `action=`, so a submit button inside an `onSubmit` form takes a `pending` prop.
+- **`method="post"` is mandatory** on such a form. Without it a submit before hydration
+  falls back to a GET and puts every field in the URL, which is how an email address
+  would end up in a log.
+- A form whose key depends on `state` must not remount on an *error*; the address book
+  once did, which cleared it for the same reason by another route.
+- Only single-field forms whose success view replaces them (newsletter, unsubscribe) may
+  keep `action=`. `src/components/forms/retained-submit.test.ts` fails any other, and any
+  `onSubmit` form missing `method="post"` (a `role="search"` form is a GET by design).
 
 ## Smooth scrolling and any future 3D
 
@@ -571,9 +644,9 @@ with `/shop/<category>`. `/shop` itself is a permanent (308) redirect to `/` in
 - **"Similar" never recommends a sold piece.** `getRelatedProducts` filters on
   stock. `src/lib/shop-visibility.int.test.ts` pins both rules.
 - **Best works** is on `/collections/premium`; the shop header links to it.
-- **Story cards** in the grid (`GridStory`) and the two bands below it read
-  `heritageModules`. Nothing is written in the component, so it cannot say what
-  the destination page does not.
+- **The grid is for buying.** There are no story cards inside it; the two bands
+  below it read `heritageModules`. Nothing is written in the component, so it
+  cannot say what the destination page does not.
 - **Motif pages** (`/heritage/motifs/<slug>`) read the motif's own `story` and the
   `ProductMotif` relation: available pieces as cards, sold ones only counted
   with a link to the archive. The motif list, the product page and the motif
@@ -581,6 +654,47 @@ with `/shop/<category>`. `/shop` itself is a permanent (308) redirect to `/` in
 - **The header** is `src/content/nav.ts` (it lives outside `site.ts` because it
   reads `heritageModules`, which reads `site` — one file would be an import
   cycle).
+
+## Chrome that was removed, and must not come back casually
+
+The chat assistant ("Lakshmi"), the typewriter search placeholder, the marquee,
+the grid story cards, the back-to-top button, the Explore menu and the footer's
+giant wordmark were removed in Phase 5. Each was decoration or a second way to
+reach something the page already offered, and the assistant was a generative
+feature the store did not need to run. `@anthropic-ai/sdk`, `ANTHROPIC_API_KEY`
+and the `assistant` rate limit went with it. If one is proposed again, the
+question is what it does that the page does not.
+
+What remains, and why:
+
+- **The announcement bar** is one static line (`announcement` in `site.ts`):
+  the free-shipping threshold and the delivery window, "from dispatch" because
+  that is what `/shipping` says. It says nothing about the craft.
+- **The floating WhatsApp button** shows only on `/journal`, `/contact` and
+  `/custom`, where a visitor is reading or about to write. Everywhere else the
+  mobile tab bar is enough and a fixed button covers content.
+- **Collections** is a child of the Shop menu, not a fifth door. The header has
+  four: Shop, Heritage, Our Story, Commission.
+
+## Presentation rules that cost something to learn
+
+- **Small text uses the full token.** `text-primary/70` and
+  `text-muted-foreground/75` fail AA on the cotton ground; axe found 100+
+  instances. Opacity is fine for large text (3:1), borders and decoration.
+- **A caption over the process wash follows the theme, not the dye's `ink`.**
+  The wash is the dye under a 72–78% veil of the page background, so the ground
+  is always the theme's own. Choosing ink from the dye put dark text on a dark
+  ground in dark mode wherever the tone was pale.
+- **A step selector is not a tablist.** `role="tablist"` requires `tab` children
+  directly and a panel to control. The stage and colour rails are labelled
+  groups of buttons with `aria-current="step"`.
+- **A horizontally scrolling table wrapper is `tabIndex={0}`, `role="region"`
+  and labelled**, or a keyboard user cannot scroll it.
+- **Touch targets:** 44px on coarse pointers (`[@media(pointer:coarse)]:h-11`),
+  36px with a mouse, where the chips sit in a dense row. WCAG 2.2 AA asks for 24px;
+  `audit:layout` enforces that floor and this is a deliberate step above it.
+- **Every heritage page ends in pieces** (`/?dye=`, `/?motif=`, `/types/…`), so
+  reading about the craft always leads to something that can be bought.
 
 ## Interruptions
 
@@ -651,21 +765,51 @@ replaced a `throw new Error('SOLD_OUT:' + name)` matched by
 `message.startsWith(...)` — which would have failed silently, as the wrong kind
 of error, the first time a piece was named with a colon in it.
 
+## End-to-end tests
+
+`npm run test:e2e` (`scripts/e2e/`) drives the production build in a real browser. It is a
+small harness on the `playwright` library already installed, not `@playwright/test`: a spec
+is a plain script that calls `step()` and exits non-zero on a failed step. The runner
+creates its **own** PostgreSQL (`embedded-postgres`), migrates and seeds it, starts
+`next start` on a free port for each spec (which also resets the in-memory rate limiter),
+creates sessions by inserting `Session` rows, and tears everything down.
+
+- It needs `npm run build` first; the build is what is under test.
+- **The harness refuses any database that is not `kalamkari_e2e` on a loopback host.** The
+  specs delete carts and create and delete users. Never point it at another database.
+- Specs assert the database as well as the page: stock, order status, refund rows. A
+  green page over a wrong row is the failure this exists to catch.
+- Two traps found while writing it, both mistakes in a test and not in the app, and worth
+  remembering: a checkout-saved address is **not** flagged default, so "Make default" is
+  offered on every card and `.first()` picks the wrong one; and lazy images off-screen have
+  `naturalWidth` 0 until scrolled to, so assert only on visible images.
+- The browser's Content-Security-Policy messages are appended to `.e2e-output/csp-messages.tsv`.
+  That is the evidence for the report-only policy; an empty file across the run is the gate
+  for enforcing it, together with a test-mode Razorpay checkout (`docs/LAUNCH-CHECKLIST.md`).
+- `.e2e-output/` holds session tokens and screenshots and is git-ignored.
+
 ## Before you push
 
 ```bash
 npm run typecheck
 npm run lint
 npm test
+npm run test:integration # real PostgreSQL, throwaway
 npm run audit:contrast   # theme tokens, both themes
 npm run audit:ink        # the flooded colours and the Best Works grounds
-npm run build
+npm run build            # against a scratch database, never one with real data
+npm run test:e2e         # real browser + production server + its own throwaway PostgreSQL
 npm start          # one terminal
 npm run smoke      # another
 npm run audit:layout
 ```
 
-CI runs exactly this. The smoke test exists because two real bugs passed
+CI runs exactly this.
+
+**Build against a database you can lose.** `npm run build` runs `prisma migrate deploy`
+and prerenders pages from whatever `DATABASE_URL` points at, and `.env` supplies the
+development database if nothing else does. Set `DATABASE_URL` and `DIRECT_DATABASE_URL`
+explicitly for the build, and for `smoke`, which places an order. The smoke test exists because two real bugs passed
 `tsc`, `eslint` and `next build`, and only appeared when the code ran.
 
 `audit:contrast` and `audit:ink` exist for the same reason one layer down: a

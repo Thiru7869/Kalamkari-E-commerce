@@ -57,6 +57,7 @@ The seed creates an admin user (`SEED_ADMIN_EMAIL`, default `admin@example.com`)
 | `npm run db:push` | Push the schema without a migration. Local spikes only. |
 | `npm run placeholders` | Write placeholder images (`--force` to overwrite) |
 | `npm run smoke` | End-to-end test of the purchase path against a running server |
+| `npm run test:e2e` | Real-browser suite against the production build, on its own throwaway PostgreSQL (needs `npm run build` first; see CLAUDE.md) |
 
 Schema changes go through **migrations**, not `db push`. `prisma/migrations/`
 is the history; `npm run db:migrate` adds to it.
@@ -88,7 +89,7 @@ had reason to load, and the test then fails on actions that are perfectly fine.
 (what a customer is charged), every Zod schema, the markdown renderer's escaping
 (its output goes through `dangerouslySetInnerHTML`, so those are security tests),
 the newline-delimited list serialisation, order-number generation, and the
-offline assistant's routing. No jsdom, no database, no mocks of the framework:
+shape of the header, footer and FAQ (every link resolves to a real page). No jsdom, no database, no mocks of the framework:
 the paths that need a real server are covered by the smoke test above.
 
 ---
@@ -108,7 +109,9 @@ These are the only things standing between this and a live site. Each is deliber
 | Social links | `src/content/site.ts` → `site.social` | Empty by default; unset links simply do not render. |
 | Shipping rates | `src/content/site.ts` → `site.shipping` | In paise. |
 | Street address | `src/app/contact/page.tsx` | Currently town-level only. Add the full address if the store wants it published. |
-| Privacy & terms | `src/app/privacy`, `src/app/terms` | Written plainly as a starting point — have a lawyer review before trading. |
+| Privacy & terms | `src/app/privacy`, `src/app/terms` | Written against what the code does; have a qualified person review the wording before trading. |
+| Seller and grievance details | `src/content/site.ts` → `site.business` | Registered name, address, GSTIN, grievance officer, contact and response time. Empty by default; each renders only when set. Supply real values only. |
+| Analytics (optional) | environment | `NEXT_PUBLIC_ANALYTICS=1` turns on cookieless Vercel Web Analytics; also enable it in the Vercel dashboard. Off by default. |
 | Award photographs | `src/content/family.ts` → `awards` | Ten containers, numbered. Point `image` at each certificate and add a `title` when the citation is confirmed — the grid, quick view and full-screen viewer already work. |
 | Workshop film | `src/app/our-story/page.tsx` → `WorkshopVideo` | Pass `src`. Until then the frame says plainly that the film is being cut, rather than showing a play button that does nothing. |
 | Comparison photographs | `src/app/our-story/page.tsx` → `evidence` | Four detail shots for the hand-against-printed carousel. Each caption already describes exactly what its frame needs to show. |
@@ -146,8 +149,8 @@ src/
     three/               R3F scenes and the cloth shader
     process/             The scroll journey
     shop/  cart/  checkout/  orders/  admin/  account/  forms/  layout/
-    ui/  motion/  assistant/  providers/
-  content/               site.ts · process.ts · family.ts · assistant.ts —
+    ui/  motion/  providers/
+  content/               site.ts · process.ts · family.ts · faq.ts —
                          all editorial copy
   lib/                   prisma · queries · cart · totals · orders · payments ·
                          order-payment · order-access · validation · markdown ·
@@ -267,7 +270,7 @@ Built to WCAG 2.2 AA rather than retrofitted:
 - Honeypot fields are `aria-hidden` and `tabIndex={-1}`.
 - `maximum-scale=5` — pinch-zoom is never disabled.
 - Under `prefers-reduced-motion`, decorative motion stops but scroll-driven **content** still resolves to its final state. The preference is *subscribed*, not sampled once, so turning it on mid-session takes effect without a reload.
-- **Text is never streamed into an `aria-live` region.** The assistant announces a completed reply once, from a dedicated `sr-only` region; streaming into a live region makes a screen reader announce every few tokens.
+- **Text is never streamed into an `aria-live` region.** A completed message is announced once, from a dedicated `sr-only` region; streaming into a live region makes a screen reader announce every few tokens.
 - Filter state is visible outside the mobile filter sheet as dismissible chips, so a closed sheet never leaves a short list with no visible reason for being short.
 
 Colour choices come from the dyes themselves and are checked for contrast; the hero has a gradient scrim so text stays legible across the whole dye sweep.
@@ -364,7 +367,7 @@ SMTP, Razorpay test keys):
 Optional, and each degrades cleanly when absent:
 `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`, the `EMAIL_SERVER_*` block plus
 `STORE_NOTIFICATION_EMAIL`, `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET`/
-`RAZORPAY_WEBHOOK_SECRET` (all three or none), and `ANTHROPIC_API_KEY`.
+`RAZORPAY_WEBHOOK_SECRET` (all three or none).
 
 `NEXT_PUBLIC_SITE_URL` is worth setting even though the build no longer breaks
 without it: `absoluteUrl()` falls back to Vercel's own injected domain, which
@@ -463,7 +466,7 @@ fetches.
 - All routes return 200; 404 and error boundaries render
 - Sign-in verified end to end (magic link printed to console in dev, session established, admin dashboard reachable)
 - Admin routes and order tracking verified to disclose nothing to anonymous requests — an anonymous `curl /admin` returns the sign-in redirect and **zero** database-sourced content
-- Degradation verified with nothing configured: the assistant answers from the local knowledge base, `/api/razorpay` returns 503, the webhook rejects an unsigned body with 400 and a forged one with 401, and every email is printed to the console rather than sent
+- Degradation verified with nothing configured: `/api/razorpay` returns 503, the webhook rejects an unsigned body with 400 and a forged one with 401, and every email is printed to the console rather than sent
 
 CI (`.github/workflows/ci.yml`) runs all of the above on every push and pull
 request, deliberately with no SMTP host and no payment keys — the degraded
@@ -547,7 +550,15 @@ that is almost entirely one-of-one there is only ever one buyer, so "someone who
 owns this" is the only voice that can say anything the product page does not
 already say.
 
-**No email address appears in a URL.** The confirmation page entitles the
+**Your data.** `/account#your-data` offers a JSON download of everything held
+against the account and self-service deletion (retype the email). Orders are
+kept for accounting and detached from the account; open orders or returns block
+deletion. The newsletter has a one-click signed unsubscribe, and
+`/admin/newsletter` exports subscribers as CSV with a personal unsubscribe link
+per row. This site sends no newsletter itself; whatever the store sends from that
+list must include the link.
+
+**No email address appears in a URL** on the new guest-tracking form. The confirmation page entitles the
 browser with a short-lived httpOnly cookie (`src/lib/order-access.ts`), and a
 signed-in owner is recognised by session on the tracking page. Putting the
 address in a query string would leak it into browser history, into access logs,
@@ -563,8 +574,7 @@ This site makes a specific factual claim on every page — that the work is draw
 
 Keep it that way when you edit it. In particular: **do not describe a feature
 the site does not have.** A design editor was once promised in four places —
-the home page, the nav hint, the assistant's knowledge base and a route
-suppression list — and never existed. The assistant would tell customers about
-it in detail. The copy now describes only the written commission brief that is
-actually built, and `src/lib/assistant/system-prompt.ts` carries an explicit
-instruction against reinventing it.
+the home page, the nav hint, a chat assistant's knowledge base and a route
+suppression list — and never existed. The copy now describes only the written
+commission brief that is actually built. The chat assistant itself has since
+been removed; its answers now live in `src/content/faq.ts`.
