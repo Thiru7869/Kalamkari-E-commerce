@@ -4,6 +4,8 @@ import { LazyToaster } from '@/components/providers/lazy-toaster';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
 import { ServiceWorkerRegistrar } from '@/components/providers/service-worker-registrar';
+import { AnalyticsLoader } from '@/components/providers/analytics-loader';
+import { analyticsEnabled } from '@/lib/analytics';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { Suspense } from 'react';
@@ -205,6 +207,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
           <LazyToaster />
           <ServiceWorkerRegistrar />
+          {analyticsEnabled() && <AnalyticsLoader />}
         </ThemeProvider>
       </body>
     </html>

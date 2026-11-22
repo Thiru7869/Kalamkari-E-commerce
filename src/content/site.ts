@@ -64,6 +64,31 @@ export const site = {
     whatsapp: '',
   },
 
+  /**
+   * Who the seller is, in law, and who handles complaints.
+   *
+   * Every field is empty until the store supplies the real value, and nothing
+   * here is a guess: a registered name, a GSTIN or a grievance officer that was
+   * made up to fill a page is worse than a page that says nothing. Read through
+   * `businessDetails()` and `grievanceDetails()` at the foot of this file, which
+   * return `null` for anything not published, so a block renders only when it
+   * has something true to say.
+   */
+  business: {
+    /** The legal or trading name the store is registered under, if different from `name`. */
+    legalName: '',
+    /** The registered address, one line per array entry. */
+    registeredAddress: [] as string[],
+    /** GST registration number. Leave empty if the store is not registered. */
+    gstin: '',
+    /** The person who receives complaints. */
+    grievanceOfficer: '',
+    /** Where complaints are sent: an email address or a phone number. */
+    grievanceContact: '',
+    /** How quickly a complaint is acknowledged, e.g. 'within 48 hours'. */
+    grievanceResponse: '',
+  },
+
   hours: {
     /** Published opening time. Closing time is not publicly listed, so the
      *  copy says "most days until evening" rather than inventing one. */
@@ -133,6 +158,26 @@ export function contactPhone(): string | null {
 export function whatsappHref(): string | null {
   const digits = site.contact.whatsapp.replace(/\D/g, '');
   return digits ? `https://wa.me/${digits}` : null;
+}
+
+/** The seller's registered identity, or null when none of it is published. */
+export function businessDetails(): {
+  legalName: string | null;
+  address: string[];
+  gstin: string | null;
+} | null {
+  const legalName = site.business.legalName.trim() || null;
+  const address = site.business.registeredAddress.map((line) => line.trim()).filter(Boolean);
+  const gstin = site.business.gstin.trim().toUpperCase() || null;
+  return legalName || address.length || gstin ? { legalName, address, gstin } : null;
+}
+
+/** Who handles complaints, or null unless there is a person and a way to reach them. */
+export function grievanceDetails(): { officer: string; contact: string; response: string | null } | null {
+  const officer = site.business.grievanceOfficer.trim();
+  const contact = site.business.grievanceContact.trim();
+  if (!officer || !contact) return null;
+  return { officer, contact, response: site.business.grievanceResponse.trim() || null };
 }
 
 /** True when at least one direct channel is published besides the form. */

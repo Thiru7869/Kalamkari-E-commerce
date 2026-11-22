@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import Link from 'next/link';
-import { site } from '@/content/site';
+import { site, businessDetails, grievanceDetails } from '@/content/site';
 
 export const metadata: Metadata = {
   title: 'Terms',
@@ -10,6 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
+  const business = businessDetails();
+  const grievance = grievanceDetails();
+
   return (
     <div className="container section-y">
       <div className="mx-auto max-w-[46rem]">
@@ -23,6 +26,34 @@ export default function TermsPage() {
               {site.name}, a family store in {site.location.town}, {site.location.district},{' '}
               {site.location.state}, India.
             </p>
+            {business && (
+              <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm leading-relaxed text-muted-foreground sm:grid-cols-[10rem_1fr]">
+                {business.legalName && (
+                  <>
+                    <dt className="font-medium text-foreground">Registered name</dt>
+                    <dd>{business.legalName}</dd>
+                  </>
+                )}
+                {business.address.length > 0 && (
+                  <>
+                    <dt className="font-medium text-foreground">Registered address</dt>
+                    <dd>
+                      {business.address.map((line) => (
+                        <span key={line} className="block">
+                          {line}
+                        </span>
+                      ))}
+                    </dd>
+                  </>
+                )}
+                {business.gstin && (
+                  <>
+                    <dt className="font-medium text-foreground">GSTIN</dt>
+                    <dd className="tabular">{business.gstin}</dd>
+                  </>
+                )}
+              </dl>
+            )}
           </section>
 
           <section>
@@ -59,8 +90,10 @@ export default function TermsPage() {
                 shown separately at checkout before you commit.
               </li>
               <li>
-                An order is a request to buy. It is accepted when we confirm it — for cash on
-                delivery, that is usually a phone call from the store.
+                An order is a request to buy. A cash-on-delivery order is confirmed as soon as you
+                place it, and you are emailed. An order paid for online is confirmed once the
+                payment has cleared; until then the piece is held for you but nothing is
+                promised.
               </li>
               <li>
                 Because pieces are unique, two people can occasionally reach the same piece at
@@ -70,6 +103,47 @@ export default function TermsPage() {
               <li>
                 If a price is listed in obvious error, we will contact you rather than
                 silently cancel or silently charge the correct amount.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-display-sm">Payment</h2>
+            <ul className="mt-4 flex list-disc flex-col gap-2.5 pl-5 leading-relaxed text-muted-foreground">
+              <li>
+                You can pay online, through our payment processor, or in cash when the parcel
+                is delivered. Online payment is offered only when it is switched on for the
+                store, and the checkout shows exactly what is available.
+              </li>
+              <li>
+                Card and bank details are entered with the payment processor and never reach
+                this site.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-display-sm">Cancellation, returns and refunds</h2>
+            <ul className="mt-4 flex list-disc flex-col gap-2.5 pl-5 leading-relaxed text-muted-foreground">
+              <li>
+                You can cancel an order yourself, from your account, until the store has started
+                work on it. After that, write to us and a person will reply.
+              </li>
+              <li>
+                A return can be requested from your account for a delivered order within{' '}
+                {site.shipping.returnWindowDays} days of delivery. The store reads every request
+                and replies; what counts as a defect, and what is simply the nature of
+                hand-painted work, is set out on{' '}
+                <Link href="/shipping" className="text-primary underline underline-offset-4">
+                  shipping &amp; returns
+                </Link>
+                .
+              </li>
+              <li>
+                A refund is sent only once the store has agreed it. An online payment is
+                refunded to the way it was paid, and we email you when it has been sent; a
+                refund on a cash order is sent by the store directly. The amount can be less
+                than the order total where the shipping page says a deduction applies.
               </li>
             </ul>
           </section>
@@ -94,6 +168,17 @@ export default function TermsPage() {
               welcome and always will be.
             </p>
           </section>
+
+          {grievance && (
+            <section id="grievance">
+              <h2 className="text-display-sm">Complaints</h2>
+              <p className="mt-4 leading-relaxed text-muted-foreground">
+                Complaints about an order or about this site go to {grievance.officer}, at{' '}
+                {grievance.contact}
+                {grievance.response ? `, and are acknowledged ${grievance.response}` : ''}.
+              </p>
+            </section>
+          )}
 
           <section>
             <h2 className="text-display-sm">Governing law</h2>
