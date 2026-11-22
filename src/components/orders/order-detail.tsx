@@ -8,6 +8,7 @@ import {
   statusDescription,
   statusNarrative,
   isCancelled,
+  paymentStatusLabel,
 } from '@/lib/orders';
 import { formatPrice, formatDate } from '@/lib/utils';
 import { contactEmail } from '@/content/site';
@@ -219,7 +220,7 @@ export function OrderDetail({ order }: { order: OrderView }) {
               <dt className="text-muted-foreground">Payment</dt>
               <dd>
                 {order.paymentMethod === 'COD' ? 'Cash on delivery' : 'Online'}
-                {order.paymentStatus === 'PAID' && ' · Paid'}
+                {paymentStatusLabel(order.paymentStatus) && ` · ${paymentStatusLabel(order.paymentStatus)}`}
               </dd>
             </div>
           </dl>

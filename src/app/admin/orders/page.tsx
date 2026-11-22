@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/require-admin';
 import { Badge } from '@/components/ui/badge';
 import { formatPrice, formatDate } from '@/lib/utils';
-import { ORDER_STATUSES, statusLabel } from '@/lib/orders';
+import { ORDER_STATUSES, paymentStatusLabel, statusLabel } from '@/lib/orders';
+import { orderListWhere } from '@/lib/admin-queries';
+import { adminListHref, pageWindow, parseAdminList } from '@/lib/admin-list';
+import { AdminPager, AdminSearch } from '@/components/admin/list-controls';
 
 export const metadata: Metadata = {
   title: 'Orders',
@@ -13,19 +17,30 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-type Search = Promise<{ status?: string }>;
+type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function AdminOrdersPage({ searchParams }: { searchParams: Search }) {
   // Must precede every query — see lib/require-admin.ts.
   await requireAdmin();
 
-  const { status } = await searchParams;
-  const filter = status && ORDER_STATUSES.includes(status as never) ? status : undefined;
+  const state = parseAdminList(await searchParams, 'status');
+  const filter = state.filter && ORDER_STATUSES.includes(state.filter as never) ? state.filter : undefined;
+  const { q } = state;
+
+  const where = orderListWhere({ status: filter, q });
+
+  const total = await prisma.order.count({ where });
+  const window = pageWindow(state.page, total);
+  if (window.outOfRange) {
+    redirect(adminListHref('/admin/orders', { q, page: window.page, filter: { key: 'status', value: filter } }));
+  }
 
   const orders = await prisma.order.findMany({
-    where: filter ? { status: filter } : undefined,
-    orderBy: { placedAt: 'desc' },
-    take: 100,
+    where,
+    // `id` breaks ties, so two orders placed in the same instant never swap pages.
+    orderBy: [{ placedAt: 'desc' }, { id: 'desc' }],
+    skip: window.skip,
+    take: window.take,
     include: { items: { select: { id: true, name: true } } },
   });
 
@@ -33,13 +48,21 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
     <>
       <h1 className="text-display-md">Orders</h1>
 
+      <AdminSearch
+        action="/admin/orders"
+        q={q}
+        label="Search orders"
+        placeholder="Order number or email"
+        hidden={{ status: filter }}
+      />
+
       <nav aria-label="Filter by status" className="mt-6">
         <ul className="flex flex-wrap gap-2">
           <li>
             <Link
-              href="/admin/orders"
+              href={adminListHref('/admin/orders', { q })}
               aria-current={!filter ? 'page' : undefined}
-              className={`inline-flex h-9 items-center rounded-sm border px-3 text-sm transition-colors ${
+              className={`inline-flex h-11 items-center rounded-sm border px-3 text-sm transition-colors ${
                 !filter ? 'border-primary bg-primary text-primary-foreground' : 'border-border'
               }`}
             >
@@ -49,9 +72,9 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
           {ORDER_STATUSES.map((s) => (
             <li key={s}>
               <Link
-                href={`/admin/orders?status=${s}`}
+                href={adminListHref('/admin/orders', { q, filter: { key: 'status', value: s } })}
                 aria-current={filter === s ? 'page' : undefined}
-                className={`inline-flex h-9 items-center rounded-sm border px-3 text-sm transition-colors ${
+                className={`inline-flex h-11 items-center rounded-sm border px-3 text-sm transition-colors ${
                   filter === s
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border'
@@ -66,7 +89,8 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
 
       {orders.length === 0 ? (
         <p className="mt-8 rounded-sm border border-border bg-background p-10 text-center text-muted-foreground">
-          No orders {filter ? `with status “${statusLabel(filter)}”` : 'yet'}.
+          No orders {filter ? `with status “${statusLabel(filter)}”` : ''}
+          {q ? ` matching “${q}”` : filter ? '' : 'yet'}.
         </p>
       ) : (
         <div className="relative mt-8 overflow-x-auto rounded-sm border border-border bg-background">
@@ -105,7 +129,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {order.paymentMethod === 'COD' ? 'COD' : 'Online'}
-                    {order.paymentStatus === 'PAID' && ' · paid'}
+                    {paymentStatusLabel(order.paymentStatus) && ` · ${paymentStatusLabel(order.paymentStatus)?.toLowerCase()}`}
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant={order.status === 'CANCELLED' ? 'muted' : 'default'}>
@@ -119,6 +143,16 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
           </table>
         </div>
       )}
+
+      <AdminPager
+        basePath="/admin/orders"
+        page={window.page}
+        pages={window.pages}
+        total={total}
+        noun="orders"
+        q={q}
+        filter={{ key: 'status', value: filter }}
+      />
     </>
   );
 }

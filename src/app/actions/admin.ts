@@ -2,19 +2,29 @@
 
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { auth } from '@/auth';
+import { adminFailure, checkAdminWrite } from '@/lib/admin-guard';
 import { ORDER_STATUSES, statusDescription, statusLabel } from '@/lib/orders';
 import { transitionOrder } from '@/lib/order-state';
 import { orderNumberSchema } from '@/lib/schemas/order-number';
+import { log } from '@/lib/log';
+import { revalidateCatalogue } from '@/lib/revalidate-catalogue';
+import { toList } from '@/lib/serialize';
 import { notifyOrderDispatched, notifyOrderCancelled, notifyOrderStatus } from '@/lib/mail';
 
 type Result = { ok: true; message: string } | { ok: false; error: string };
 
-/** Every admin action goes through this. There is no other way in. */
-async function requireAdmin() {
-  const session = await auth();
-  if (session?.user?.role !== 'ADMIN') throw new Error('NOT_AUTHORISED');
-  return session.user;
+/**
+ * Every admin action goes through this. There is no other way in.
+ *
+ * It is `checkAdminWrite()`: the role check, then the `adminWrite` rate limit
+ * per admin account. A refusal is logged with the action name and, when there
+ * is a session, the user id — never an email address — so a probe of the admin
+ * actions shows up. The caller gets the admin, or the failure to return as is.
+ */
+async function guard(action: string) {
+  const check = await checkAdminWrite(action);
+  if (check.ok) return { admin: check.admin, denied: null };
+  return { admin: null, denied: { ok: false as const, error: adminFailure(check) } };
 }
 
 export async function updateOrderStatus(
@@ -22,11 +32,8 @@ export async function updateOrderStatus(
   status: string,
   note?: string,
 ): Promise<Result> {
-  try {
-    await requireAdmin();
-  } catch {
-    return { ok: false, error: 'Not authorised.' };
-  }
+  const { admin, denied } = await guard('updateOrderStatus');
+  if (denied) return denied;
 
   if (!ORDER_STATUSES.includes(status as (typeof ORDER_STATUSES)[number])) {
     return { ok: false, error: 'Unknown status.' };
@@ -82,6 +89,7 @@ export async function updateOrderStatus(
     await notifyOrderStatus({ number: before.number, email: before.email }, status, message);
   }
 
+  log.info('admin.order_status', { admin: admin.id, order: before.number, from: before.status, to: status });
   revalidatePath('/admin');
   revalidatePath('/admin/orders');
   revalidatePath(`/admin/orders/${before.number}`);
@@ -94,11 +102,8 @@ export async function updateShipping(
   courier: string,
   trackingNumber: string,
 ): Promise<Result> {
-  try {
-    await requireAdmin();
-  } catch {
-    return { ok: false, error: 'Not authorised.' };
-  }
+  const { admin, denied } = await guard('updateShipping');
+  if (denied) return denied;
 
   await prisma.order.update({
     where: { number: orderNumber },
@@ -108,67 +113,74 @@ export async function updateShipping(
     },
   });
 
+  log.info('admin.shipping_saved', { admin: admin.id, order: orderNumber });
   revalidatePath(`/admin/orders/${orderNumber}`);
   return { ok: true, message: 'Courier details saved.' };
 }
 
 export async function setCommissionStatus(id: string, status: string): Promise<Result> {
-  try {
-    await requireAdmin();
-  } catch {
-    return { ok: false, error: 'Not authorised.' };
-  }
+  const { admin, denied } = await guard('setCommissionStatus');
+  if (denied) return denied;
 
   const allowed = ['NEW', 'IN_DISCUSSION', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'DECLINED'];
   if (!allowed.includes(status)) return { ok: false, error: 'Unknown status.' };
 
   await prisma.commissionRequest.update({ where: { id }, data: { status } });
+  log.info('admin.commission_status', { admin: admin.id, commission: id, to: status });
   revalidatePath('/admin/commissions');
   return { ok: true, message: 'Updated.' };
 }
 
 export async function markEnquiryHandled(id: string, handled: boolean): Promise<Result> {
-  try {
-    await requireAdmin();
-  } catch {
-    return { ok: false, error: 'Not authorised.' };
-  }
+  const { admin, denied } = await guard('markEnquiryHandled');
+  if (denied) return denied;
 
   await prisma.enquiry.update({ where: { id }, data: { handled } });
+  log.info('admin.enquiry_handled', { admin: admin.id, enquiry: id, handled });
   revalidatePath('/admin/enquiries');
   return { ok: true, message: handled ? 'Marked as handled.' : 'Reopened.' };
 }
 
 export async function setProductStatus(id: string, status: string): Promise<Result> {
-  try {
-    await requireAdmin();
-  } catch {
-    return { ok: false, error: 'Not authorised.' };
-  }
+  const { admin, denied } = await guard('setProductStatus');
+  if (denied) return denied;
 
   if (!['ACTIVE', 'DRAFT', 'ARCHIVED'].includes(status)) {
     return { ok: false, error: 'Unknown status.' };
   }
 
+  const product = await prisma.product.findUnique({
+    where: { id },
+    select: { slug: true, images: true, category: { select: { slug: true } } },
+  });
+  if (!product) return { ok: false, error: 'That piece no longer exists.' };
+  // A live piece with no photograph would show a placeholder to every buyer.
+  if (status === 'ACTIVE' && toList(product.images).length === 0) {
+    return { ok: false, error: 'Add a photograph before making this piece live.' };
+  }
+
   await prisma.product.update({ where: { id }, data: { status } });
-  revalidatePath('/admin/products');
-  revalidatePath('/');
+  log.info('admin.product_status', { admin: admin.id, product: id, to: status });
+  revalidateCatalogue({ slug: product.slug, categorySlug: product.category.slug });
   return { ok: true, message: 'Updated.' };
 }
 
 export async function setProductStock(id: string, stock: number): Promise<Result> {
-  try {
-    await requireAdmin();
-  } catch {
-    return { ok: false, error: 'Not authorised.' };
-  }
+  const { admin, denied } = await guard('setProductStock');
+  if (denied) return denied;
 
   if (!Number.isInteger(stock) || stock < 0 || stock > 999) {
     return { ok: false, error: 'Stock must be a whole number between 0 and 999.' };
   }
 
+  const product = await prisma.product.findUnique({
+    where: { id },
+    select: { slug: true, category: { select: { slug: true } } },
+  });
+  if (!product) return { ok: false, error: 'That piece no longer exists.' };
+
   await prisma.product.update({ where: { id }, data: { stock } });
-  revalidatePath('/admin/products');
-  revalidatePath('/');
+  log.info('admin.product_stock', { admin: admin.id, product: id, stock });
+  revalidateCatalogue({ slug: product.slug, categorySlug: product.category.slug });
   return { ok: true, message: 'Stock updated.' };
 }

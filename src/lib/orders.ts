@@ -94,3 +94,29 @@ export function statusLabel(status: string) {
 export function statusDescription(status: string) {
   return STATUS_DESCRIPTIONS[status as OrderStatus] ?? '';
 }
+
+/**
+ * What the payment column says, in words. `null` means there is nothing worth
+ * saying (a cash order not yet paid, or an online one still waiting).
+ *
+ * Money states are stated as exactly what happened: REFUNDED only means money
+ * went back, and a refund that is owed is called owed, not done.
+ */
+export function paymentStatusLabel(paymentStatus: string): string | null {
+  switch (paymentStatus) {
+    case 'PAID':
+      return 'Paid';
+    case 'REFUND_PENDING':
+      return 'Refund due';
+    case 'LATE_PAID':
+      return 'Paid after cancelling · refund due';
+    case 'PARTIALLY_REFUNDED':
+      return 'Partly refunded';
+    case 'REFUNDED':
+      return 'Refunded';
+    case 'FAILED':
+      return 'Payment failed';
+    default:
+      return null;
+  }
+}
