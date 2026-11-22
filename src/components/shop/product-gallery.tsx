@@ -41,7 +41,16 @@ const VIEW_LABELS = [
 /** How far in the pointer zoom goes. Enough to read a line; not enough to pixelate. */
 const ZOOM = 2.1;
 
-export function ProductGallery({ images, name }: { images: string[]; name: string }) {
+export function ProductGallery({
+  images,
+  name,
+  alts,
+}: {
+  images: string[];
+  name: string;
+  /** Per-image alt text the store wrote, by position; empty entries fall back to the default. */
+  alts?: string[];
+}) {
   const [active, setActive] = useState(0);
   const [zoomable, setZoomable] = useState(false);
   const railRef = useRef<HTMLUListElement>(null);
@@ -50,8 +59,9 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
   const list = images.length > 0 ? images : ['/images/placeholder-cloth.jpg'];
 
   const altFor = useCallback(
-    (i: number) => `${name} — ${VIEW_LABELS[i] ?? `view ${i + 1}`}, hand-painted Kalamkari`,
-    [name],
+    (i: number) =>
+      alts?.[i]?.trim() || `${name} — ${VIEW_LABELS[i] ?? `view ${i + 1}`}, hand-painted Kalamkari`,
+    [name, alts],
   );
 
   const lightbox = useLightbox(

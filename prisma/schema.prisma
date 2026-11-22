@@ -196,12 +196,40 @@ model Product {
   motifs         ProductMotif[]
   reviews        Review[]
   wishlistedBy   WishlistItem[]
+  /// Photographs uploaded through the admin, stored as bytes (see ProductImage).
+  /// `images` above stays the list the public site reads; it may hold these
+  /// as /media/product/<id> URLs alongside legacy /images/... paths.
+  media          ProductImage[]
 
   @@index([categoryId, status])
   @@index([fabricId])
   @@index([featured])
   @@index([price])
   @@index([createdAt])
+}
+
+/// A photograph of a piece, uploaded through the admin and kept in the database
+/// like CommissionReference — the deploy target has no writable filesystem and
+/// this adds no file host. Served by /media/product/<id>. A photograph's bytes never
+/// change — replacing one creates a new row with a new id — but a removed one must
+/// stop being served, so caches revalidate daily rather than keeping it for a year.
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  /// Order within the piece. The product's `images` list is rebuilt from this.
+  position  Int
+  mimeType  String
+  /// Bytes, so lists can show a size without loading the blob.
+  size      Int
+  width     Int?
+  height    Int?
+  /// Describes the photograph for a screen reader. Empty means "use the default".
+  alt       String   @default("")
+  data      Bytes
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
 }
 
 model ProductMotif {

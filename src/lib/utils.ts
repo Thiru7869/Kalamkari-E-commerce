@@ -61,6 +61,20 @@ export function formatPrice(paise: number, opts?: { withDecimals?: boolean }) {
   }).format(rupees);
 }
 
+/**
+ * Paise as the text an admin types into a rupee field — the exact inverse of
+ * `rupeesToPaise` (lib/product-admin), used only to prefill the edit form.
+ *
+ * Exact rather than rounded: a legacy price that is not a whole rupee shows its
+ * paise ("1850.50"), so saving the form refuses it instead of quietly changing
+ * what a buyer pays.
+ */
+export function paiseToRupeeField(paise: number): string {
+  const whole = Math.trunc(paise / 100);
+  const rest = paise - whole * 100;
+  return rest === 0 ? String(whole) : `${whole}.${String(rest).padStart(2, '0')}`;
+}
+
 export function formatDate(date: Date | string) {
   return new Intl.DateTimeFormat('en-IN', {
     day: 'numeric',

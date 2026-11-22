@@ -220,6 +220,8 @@ export const getProductBySlug = cache(async (slug: string) => {
     include: {
       category: true,
       fabric: true,
+      // Alt text for uploaded photographs; the ids are matched to `images` by URL.
+      media: { select: { id: true, alt: true } },
       motifs: { include: { motif: true } },
       // The indexed dyes behind `naturalDyes`, for "where the colours come from".
       dyes: { include: { dye: true }, orderBy: { dye: { position: 'asc' } } },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cn,
   formatPrice,
+  paiseToRupeeField,
   slugify,
   generateOrderNumber,
   averageRating,
@@ -121,5 +122,17 @@ describe('absoluteUrl', () => {
   it('joins a path whether or not it is given a leading slash', () => {
     expect(absoluteUrl('/shop')).toMatch(/\/shop$/);
     expect(absoluteUrl('shop')).toMatch(/\/shop$/);
+  });
+});
+
+describe('paiseToRupeeField', () => {
+  it('shows whole rupees without decimals', () => {
+    expect(paiseToRupeeField(1_850_000)).toBe('18500');
+    expect(paiseToRupeeField(100)).toBe('1');
+  });
+
+  it('keeps paise visible rather than rounding them away', () => {
+    expect(paiseToRupeeField(185_050)).toBe('1850.50');
+    expect(paiseToRupeeField(101)).toBe('1.01');
   });
 });

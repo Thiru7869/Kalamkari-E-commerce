@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/require-admin';
+import { Button } from '@/components/ui/button';
 import { ProductAdminRow } from '@/components/admin/product-admin-row';
 import { formatPrice } from '@/lib/utils';
 import { primaryImage } from '@/lib/serialize';
@@ -33,13 +34,19 @@ export default async function AdminProductsPage() {
       </div>
 
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-        Stock and visibility can be changed here. Adding new pieces and editing copy is done
-        through Prisma Store (<code>npm run db:store</code>) — a full CMS was deliberately
-        left out rather than half-built.
+        Stock and visibility can be changed in the table. Everything else — the copy, price, colours and
+        photographs — is edited on the piece itself. Nothing is ever deleted: archive a piece to take it off
+        the site and keep its history.
       </p>
 
+      <div className="mt-4">
+        <Button asChild>
+          <Link href="/admin/products/new">New piece</Link>
+        </Button>
+      </div>
+
       <div className="relative mt-8 overflow-x-auto rounded-sm border border-border bg-background">
-        <table className="w-full min-w-[54rem] text-sm">
+        <table className="w-full min-w-[58rem] text-sm">
           <thead>
             <tr className="border-b border-border text-left">
               <th scope="col" className="px-4 py-3 font-medium">Piece</th>
@@ -48,6 +55,7 @@ export default async function AdminProductsPage() {
               <th scope="col" className="px-4 py-3 text-right font-medium">Price</th>
               <th scope="col" className="px-4 py-3 font-medium">Stock</th>
               <th scope="col" className="px-4 py-3 font-medium">Visibility</th>
+              <th scope="col" className="px-4 py-3 font-medium"><span className="sr-only">On the site</span></th>
             </tr>
           </thead>
           <tbody>
@@ -65,7 +73,7 @@ export default async function AdminProductsPage() {
                       />
                     </div>
                     <Link
-                      href={`/product/${product.slug}`}
+                      href={`/admin/products/${product.id}/edit`}
                       className="-my-3 inline-flex min-h-[2.75rem] items-center font-medium text-primary underline-offset-4 hover:underline"
                     >
                       {product.name}
@@ -92,6 +100,16 @@ export default async function AdminProductsPage() {
                     status={product.status}
                     field="status"
                   />
+                </td>
+                <td className="px-4 py-3">
+                  {product.status === 'ACTIVE' && (
+                    <Link
+                      href={`/product/${product.slug}`}
+                      className="-my-3 inline-flex min-h-[2.75rem] items-center whitespace-nowrap text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      View<span className="sr-only"> {product.name} on the site</span>
+                    </Link>
+                  )}
                 </td>
               </tr>
             ))}

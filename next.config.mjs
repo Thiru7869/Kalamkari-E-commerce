@@ -4,6 +4,16 @@ const nextConfig = {
 
   images: {
     formats: ['image/avif', 'image/webp'],
+    // Only these local paths are optimised: the static catalogue images, the
+    // photographs uploaded through the admin (served from the database by
+    // /media/product/<id>), and anything the bundler emits. A new image
+    // directory has to be added here, or next/image answers 400 for it.
+    localPatterns: [
+      { pathname: '/images/**' },
+      { pathname: '/icons/**' },
+      { pathname: '/media/product/**' },
+      { pathname: '/_next/static/media/**' },
+    ],
     // Studio photography is portrait-heavy (sarees on the loom, hanging panels),
     // so the small end of the ladder is denser than Next's default.
     deviceSizes: [360, 420, 640, 768, 1024, 1280, 1600, 1920],

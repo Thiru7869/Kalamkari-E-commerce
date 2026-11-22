@@ -18,6 +18,7 @@ import { getProductBySlug, getRelatedProducts, getReviewEligibility } from '@/li
 import { getWishlistIds } from '@/lib/cart';
 import { prisma } from '@/lib/prisma';
 import { toList, primaryImage } from '@/lib/serialize';
+import { mediaIdOf } from '@/lib/product-images';
 import { formatPrice, averageRating, absoluteUrl, cn } from '@/lib/utils';
 import { site } from '@/content/site';
 
@@ -66,6 +67,8 @@ export default async function ProductPage({ params }: { params: Params }) {
   ]);
 
   const images = toList(product.images);
+  const altById = new Map(product.media.map((m) => [m.id, m.alt]));
+  const imageAlts = images.map((url) => altById.get(mediaIdOf(url) ?? '') ?? '');
   const dyes = toList(product.naturalDyes);
   const care = toList(product.careNotes);
   const rating = averageRating(product.ratingSum, product.ratingCount);
@@ -86,7 +89,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
       <article className="container pb-16 pt-6 md:pb-24">
         <div className="lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 xl:gap-20">
-          <ProductGallery images={images} name={product.name} />
+          <ProductGallery images={images} name={product.name} alts={imageAlts} />
 
           <div className="mt-8 lg:mt-0">
             <div className="lg:sticky lg:top-28">
