@@ -1,6 +1,7 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { trustedProxyHops, upstashEnv } from '@/lib/env';
+import { log } from '@/lib/log';
 
 /**
  * Rate limiting that holds across serverless instances.
@@ -46,6 +47,10 @@ export const LIMITS = {
   review: { limit: 10, seconds: 3600 },
   returnRequest: { limit: 5, seconds: 3600 },
   signin: { limit: 6, seconds: 600 },
+  // Browser error reports: public, so capped per address
+  clientError: { limit: 20, seconds: 600 },
+  // Admin writes that change the public catalogue, per admin account
+  adminWrite: { limit: 120, seconds: 600 },
   // Reads that cost money or walk the catalogue
   assistant: { limit: 12, seconds: 60 },
   search: { limit: 90, seconds: 60 },
@@ -131,7 +136,7 @@ function warnOnce(key: string, message: string, error?: unknown) {
   if (warned.has(key)) return;
   warned.add(key);
   // The message names the problem, never a credential.
-  console.error(`[rate-limit] ${message}`, error instanceof Error ? error.message : '');
+  log.warn('rate_limit.degraded', { reason: message, detail: error instanceof Error ? error.message : undefined });
 }
 
 function limiterFor(name: LimitName): Ratelimit | null {

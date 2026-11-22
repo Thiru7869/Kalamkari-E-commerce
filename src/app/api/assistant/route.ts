@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { buildSystemPrompt } from '@/lib/assistant/system-prompt';
 import { answerLocally } from '@/lib/assistant/local';
 import { limitByIp, tooManyRequests } from '@/lib/rate-limit';
+import { log } from '@/lib/log';
 
 /**
  * The assistant endpoint.
@@ -153,7 +154,7 @@ export async function POST(request: Request) {
       } catch (error) {
         // The visitor asked a real question; an outage upstream is not their
         // problem. Fall through to the local engine on the same stream.
-        console.error('[assistant] falling back to local engine:', error);
+        log.warn('assistant.fallback_to_local', { error });
         const local = answerLocally(lastUser.content);
         controller.enqueue(sse('delta', { text: local.text }));
         controller.enqueue(sse('done', { link: local.link }));

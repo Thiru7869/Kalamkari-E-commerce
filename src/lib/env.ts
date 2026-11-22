@@ -9,7 +9,7 @@
  * Free of `server-only` so the edge middleware can read the Upstash settings.
  */
 
-const DEV_AUTH_SECRET = 'development-only-secret-never-used-in-production-0000';
+export const DEV_AUTH_SECRET = 'development-only-secret-never-used-in-production-0000';
 
 /** The signing secret. Required, and strong, in production. */
 export function getAuthSecret(): string {
@@ -84,4 +84,40 @@ export function trustedProxyHops(): number {
   if (!text) return 1;
   const raw = Number(text);
   return Number.isInteger(raw) && raw >= 0 && raw <= 5 ? raw : 1;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Production safeguards                                                      */
+/* -------------------------------------------------------------------------- */
+
+type Env = Record<string, string | undefined>;
+
+/**
+ * True only on the live production deployment.
+ *
+ * Gated on `VERCEL_ENV`, not `NODE_ENV`. `NODE_ENV` is `production` for every
+ * `next build` and every `next start`, including a Vercel preview and the CI
+ * job that builds with throwaway values, so a rule keyed on it would fail both.
+ * `VERCEL_ENV` is `production` only for the deployment customers reach.
+ */
+export function isProductionDeployment(env: Env = process.env): boolean {
+  return env.VERCEL_ENV === 'production';
+}
+
+/**
+ * Whether mail may leave the building.
+ *
+ * `NODE_ENV=production` has always been the rule, but a Vercel *preview* also
+ * runs with `NODE_ENV=production`, so a preview that inherited the SMTP
+ * variables would email real customers from a branch deployment. A preview
+ * is therefore never allowed to deliver. Outside Vercel (`VERCEL_ENV` unset)
+ * the old rule applies unchanged.
+ *
+ * This governs the store's own mail (orders, enquiries, commissions). Sign-in
+ * links are sent by Auth.js's provider and go only to the address the visitor
+ * typed, so they are not covered; do not set SMTP on Preview regardless.
+ */
+export function mailDeliveryAllowed(env: Env = process.env): boolean {
+  if (env.NODE_ENV !== 'production') return false;
+  return !env.VERCEL_ENV || env.VERCEL_ENV === 'production';
 }

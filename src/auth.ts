@@ -4,6 +4,7 @@ import Google from 'next-auth/providers/google';
 import Nodemailer from 'next-auth/providers/nodemailer';
 import { prisma } from '@/lib/prisma';
 import { assertSignInAllowed } from '@/lib/rate-limit';
+import { log } from '@/lib/log';
 
 declare module 'next-auth' {
   interface Session {
@@ -121,7 +122,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { mergeGuestCart } = await import('@/lib/cart');
         await mergeGuestCart(user.id);
       } catch (error) {
-        console.error('[auth] guest cart merge failed:', error);
+        log.error('auth.guest_cart_merge_failed', { error });
       }
 
       // And the pieces they saved before signing in. Separate from the bag so
@@ -130,7 +131,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { mergeGuestWishlist } = await import('@/lib/cart');
         await mergeGuestWishlist(user.id);
       } catch (error) {
-        console.error('[auth] guest wishlist merge failed:', error);
+        log.error('auth.guest_wishlist_merge_failed', { error });
       }
     },
   },

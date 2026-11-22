@@ -2,6 +2,8 @@ import 'server-only';
 
 import nodemailer, { type Transporter } from 'nodemailer';
 import { site } from '@/content/site';
+import { mailDeliveryAllowed } from '@/lib/env';
+import { log } from '@/lib/log';
 
 /**
  * The one place this codebase sends mail from.
@@ -49,7 +51,7 @@ export function isMailConfigured(): boolean {
 
 /** True only when mail will actually leave the building. */
 export function willDeliver(): boolean {
-  return isMailConfigured() && process.env.NODE_ENV === 'production';
+  return isMailConfigured() && mailDeliveryAllowed();
 }
 
 let cached: Transporter | null = null;
@@ -108,8 +110,8 @@ function preview(message: MailMessage, reason: string) {
 export async function sendMail(message: MailMessage): Promise<MailResult> {
   if (!message.to) return { status: 'skipped', reason: 'no-recipient' };
 
-  if (process.env.NODE_ENV !== 'production') {
-    preview(message, 'development');
+  if (!mailDeliveryAllowed()) {
+    preview(message, process.env.NODE_ENV === 'production' ? 'preview deployment' : 'development');
     return { status: 'previewed', reason: 'not-production' };
   }
 
@@ -130,7 +132,7 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
     return { status: 'sent' };
   } catch (error) {
     // Logged, not thrown. See the note at the top of this file.
-    console.error(`[mail] failed to send "${message.subject}":`, error);
+    log.error('mail.send_failed', { subject: message.subject, error });
     return { status: 'failed', error: error instanceof Error ? error.message : 'unknown' };
   }
 }

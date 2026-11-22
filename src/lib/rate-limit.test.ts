@@ -79,7 +79,8 @@ beforeEach(() => {
   shared.store.clear();
   shared.fault = null;
   shared.constructed = 0;
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  // The limiter logs through src/lib/log.ts, which writes JSON lines to stderr.
+  vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://example.upstash.io');
   vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'token-that-must-never-be-logged');
 });
@@ -177,10 +178,11 @@ describe('when the shared limiter is unavailable', () => {
     shared.fault = 'throw';
     for (let i = 0; i < 5; i += 1) await a.checkRateLimit('enquiry', 'caller');
 
-    const logged = vi.mocked(console.error).mock.calls.flat().join(' ');
+    const logged = vi.mocked(process.stderr.write).mock.calls.flat().join(' ');
     expect(logged).toMatch(/per-instance limiter/);
+    expect(logged).toMatch(/rate_limit\.degraded/);
     expect(logged).not.toMatch(/token-that-must-never-be-logged/);
-    expect(vi.mocked(console.error).mock.calls.length).toBe(1);
+    expect(vi.mocked(process.stderr.write).mock.calls.length).toBe(1);
   });
 
   it('is enforced, and loud, when Upstash is not configured at all', async () => {
@@ -196,7 +198,7 @@ describe('when the shared limiter is unavailable', () => {
     expect(refused.ok).toBe(false);
     expect(refused.degraded).toBe(true);
     expect(shared.constructed).toBe(0);
-    expect(vi.mocked(console.error).mock.calls.flat().join(' ')).toMatch(/not set/);
+    expect(vi.mocked(process.stderr.write).mock.calls.flat().join(' ')).toMatch(/not set/);
   });
 });
 

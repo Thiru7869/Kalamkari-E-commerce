@@ -28,9 +28,9 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Replace with your error reporting service. The digest is the only part
-    // safe to show a visitor — the message may contain internals.
-    console.error('Root layout error:', error);
+    // The digest is the only part safe to show a visitor; the message may
+    // contain internals.
+    void import('@/lib/report-client-error').then((m) => m.reportClientError(error, 'global'));
   }, [error]);
 
   return (

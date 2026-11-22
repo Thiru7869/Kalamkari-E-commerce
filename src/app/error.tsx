@@ -15,9 +15,12 @@ export default function ErrorBoundary({
   const email = contactEmail();
 
   useEffect(() => {
-    // Replace with your error reporting service. The digest is the only part
-    // safe to show a visitor — the message may contain internals.
-    console.error('Unhandled error:', error);
+    // The digest is the only part safe to show a visitor; the message may
+    // contain internals. The report goes to /api/client-error, which logs it
+    // beside the server-side line for the same digest.
+    // Imported on demand so the reporter is its own chunk, fetched only when an
+    // error actually happens, and never counted in any page's first-load JS.
+    void import('@/lib/report-client-error').then((m) => m.reportClientError(error, 'route'));
   }, [error]);
 
   return (
