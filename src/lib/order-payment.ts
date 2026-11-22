@@ -3,6 +3,7 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { notifyOrderPlaced, notifyLatePayment } from '@/lib/mail';
 import { transitionOrder } from '@/lib/order-state';
+import { log } from '@/lib/log';
 
 /**
  * Marking an online order paid.
@@ -44,7 +45,7 @@ export type ConfirmResult =
   | { outcome: 'not-eligible' };
 
 /** Payment states in which money has been taken and is already accounted for. */
-const SETTLED = ['PAID', 'REFUND_PENDING', 'LATE_PAID', 'REFUNDED'];
+const SETTLED = ['PAID', 'REFUND_PENDING', 'LATE_PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'];
 
 export async function confirmOrderPaid(params: {
   orderNumber: string;
@@ -86,7 +87,7 @@ export async function confirmOrderPaid(params: {
   }
 
   if (params.amount !== order.total || params.currency !== 'INR') {
-    console.error('[payment] amount or currency does not match the order', {
+    log.error('payment.amount_mismatch', {
       orderNumber: order.number,
       expected: order.total,
       received: params.amount,
@@ -194,9 +195,7 @@ async function recordLatePayment(params: {
   });
 
   if (claimed) {
-    console.error('[payment] late payment recorded for a cancelled order', {
-      orderNumber: params.orderNumber,
-    });
+    log.error('payment.late_for_cancelled_order', { orderNumber: params.orderNumber });
     await notifyLatePayment({
       orderNumber: params.orderNumber,
       razorpayPaymentId: params.razorpayPaymentId,

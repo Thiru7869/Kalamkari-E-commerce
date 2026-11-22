@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { addressSchema, profileSchema, cancelOrderSchema, returnRequestSchema } from '@/lib/validation';
-import { notifyOrderCancelled, notifyReturnRequested } from '@/lib/mail';
+import { notifyOrderCancelled } from '@/lib/mail';
+import { openReturn } from '@/lib/return-service';
 import { transitionOrder } from '@/lib/order-state';
 import { limitByKey, RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
 
@@ -277,10 +278,12 @@ export async function cancelOrder(_prev: FormState, formData: FormData): Promise
 /**
  * A return or a problem with a delivered piece.
  *
- * Deliberately not automated. Hand-painted work has no returnable-condition
- * checklist a form could apply, and the store's own copy says small variations
- * in line and colour are not defects. So this opens a conversation and records
- * it against the order; a person decides.
+ * Opens a ReturnRequest the store answers; nothing is decided automatically.
+ * Hand-painted work has no returnable-condition checklist a form could apply,
+ * and the store's own copy says small variations in line and colour are not
+ * defects, so a person reads every request. The window is measured from the
+ * recorded delivery date and read from `site.shipping.returnWindowDays`, the
+ * same number the shipping page prints.
  */
 export async function requestReturn(_prev: FormState, formData: FormData): Promise<FormState> {
   const userId = await requireUser();
@@ -299,31 +302,24 @@ export async function requestReturn(_prev: FormState, formData: FormData): Promi
     };
   }
 
-  const order = await prisma.order.findFirst({
-    where: { number: parsed.data.number, userId },
-    select: { id: true, number: true, email: true, status: true },
+  const result = await openReturn({
+    orderNumber: parsed.data.number,
+    userId,
+    reason: parsed.data.reason,
   });
-  if (!order) return { status: 'error', message: 'That order is not on your account.' };
 
-  if (order.status !== 'DELIVERED') {
-    return {
-      status: 'error',
-      message: 'This order has not been delivered yet. Track it, or write to us if something looks wrong.',
-    };
+  if (!result.ok) {
+    const message = {
+      'not-found': 'That order is not on your account.',
+      'not-delivered':
+        'This order has not been delivered yet. Track it, or write to us if something looks wrong.',
+      'window-closed': `Returns can be opened within ${result.days} days of delivery, and that time has passed for this order. Please write to us and someone will look at it.`,
+      'already-open': 'You already have a return open on this order. The store will reply to it.',
+      'already-returned':
+        'A piece from this order has already come back to us, so it cannot be returned again. Please write to us if something is still wrong.',
+    }[result.reason];
+    return { status: 'error', message };
   }
-
-  await prisma.orderEvent.create({
-    data: {
-      orderId: order.id,
-      status: order.status,
-      message: `Return requested by the customer — ${parsed.data.reason}`,
-    },
-  });
-
-  await notifyReturnRequested(
-    { number: order.number, email: order.email },
-    parsed.data.reason,
-  );
 
   revalidatePath('/account');
   revalidatePath('/admin/orders');

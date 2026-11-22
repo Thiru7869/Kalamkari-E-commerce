@@ -83,7 +83,7 @@ export default function ShippingPage() {
                   <li>The wrong item sent.</li>
                 </ul>
                 <p className="mt-3 leading-relaxed text-muted-foreground">
-                  Tell us within 7 days of delivery, with a photograph, and we
+                  Tell us within {site.shipping.returnWindowDays} days of delivery, with a photograph, and we
                   will replace it, repair it or refund it — whichever you
                   prefer.
                 </p>
@@ -122,7 +122,7 @@ export default function ShippingPage() {
               <div>
                 <h3 className="font-display text-lg">Changed your mind</h3>
                 <p className="mt-2 leading-relaxed text-muted-foreground">
-                  Write to us within 7 days of delivery. If the piece comes back
+                  Write to us within {site.shipping.returnWindowDays} days of delivery. If the piece comes back
                   unworn, unwashed and undamaged, we will refund it less the
                   return postage. Commissioned pieces cannot be returned on
                   change of mind — they were painted for you specifically, over

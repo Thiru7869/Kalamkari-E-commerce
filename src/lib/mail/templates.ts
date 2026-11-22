@@ -375,3 +375,97 @@ Open the order at ${absoluteUrl(`/admin/orders/${payment.orderNumber}`)}`;
 
   return compose('', `Refund needed: late payment on ${payment.orderNumber}`, text);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Customer: refunds                                                          */
+/* -------------------------------------------------------------------------- */
+
+export function refundInitiated(
+  order: Pick<OrderMailData, 'number' | 'email'>,
+  amount: number,
+): MailMessage {
+  const text = `A refund of ${formatPrice(amount)} for order ${order.number} has been started.
+
+It goes back to the way you paid. Banks and card issuers take their own time to show it, and the store does not control that. We will write again once the payment provider confirms it has been sent.
+
+If you have not seen it a couple of weeks after that, reply to this message with the order number.`;
+
+  return compose(order.email, `Refund started for order ${order.number}`, text);
+}
+
+export function refundCompleted(
+  order: Pick<OrderMailData, 'number' | 'email'>,
+  amount: number,
+  manual: boolean,
+  reference: string | null,
+): MailMessage {
+  const text = manual
+    ? `A refund of ${formatPrice(amount)} for order ${order.number} has been paid to you by the store directly.${
+        reference ? `\n\nREFERENCE   ${reference}` : ''
+      }
+
+Use the reference to find it on your statement. If it has not reached you, reply to this message.`
+    : `A refund of ${formatPrice(amount)} for order ${order.number} has been confirmed by the payment provider and is on its way back to you.
+
+Banks and card issuers take their own time to show it. If you have not seen it a couple of weeks from now, reply to this message with the order number.`;
+
+  return compose(order.email, `Refund sent for order ${order.number}`, text);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Customer: return decisions                                                 */
+/* -------------------------------------------------------------------------- */
+
+export function returnApproved(
+  order: Pick<OrderMailData, 'number' | 'email'>,
+  note: string | null,
+): MailMessage {
+  const text = `Your return for order ${order.number} has been approved.${note ? `\n\nFROM THE STORE\n${note}` : ''}
+
+Please do not send anything yet. Reply to this message and we will tell you how and where to send the piece back, and what the return postage is. Keep it unworn, unwashed and in its wrapping until then.
+
+A refund is made once the piece has reached us and been checked.`;
+
+  return compose(order.email, `Return approved for order ${order.number}`, text);
+}
+
+export function returnRejected(
+  order: Pick<OrderMailData, 'number' | 'email'>,
+  note: string | null,
+): MailMessage {
+  const text = `We could not accept the return for order ${order.number}.${
+    note ? `\n\nFROM THE STORE\n${note}` : ''
+  }
+
+If you think we have misunderstood, reply to this message with a photograph and we will look again.`;
+
+  return compose(order.email, `Return for order ${order.number}`, text);
+}
+
+export function returnReceived(order: Pick<OrderMailData, 'number' | 'email'>): MailMessage {
+  const text = `The piece from order ${order.number} has reached the store.
+
+We will check it and write again about the refund. Nothing further is needed from you.`;
+
+  return compose(order.email, `Return received for order ${order.number}`, text);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Store: a refund that did not go through                                    */
+/* -------------------------------------------------------------------------- */
+
+export function storeRefundFailedNotice(refund: {
+  orderNumber: string;
+  amount: number;
+  reason: string;
+}): MailMessage {
+  const text = `A refund of ${formatPrice(refund.amount)} on order ${refund.orderNumber} did not go through.
+
+REASON   ${refund.reason}
+
+The customer has NOT been refunded and has not been told it failed. Open the order, check the reason, and either try again or record a manual refund.
+
+Open the order at ${absoluteUrl(`/admin/orders/${refund.orderNumber}`)}`;
+
+  return compose('', `Refund failed on ${refund.orderNumber}`, text);
+}

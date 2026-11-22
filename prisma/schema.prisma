@@ -354,6 +354,10 @@ model Order {
   razorpayPaymentId String?
   courier           String?
   trackingNumber    String?
+  /// A random token minted when the checkout form opens. A replayed submission
+  /// (double click, retried POST) carries the same one, so it finds this order
+  /// instead of creating a second. Null for orders created before it existed.
+  idempotencyKey    String?      @unique
   /// Customer-facing note left at checkout (gifting, occasion, deadline).
   customerNote      String?
   placedAt          DateTime     @default(now())
@@ -366,6 +370,8 @@ model Order {
   user              User?        @relation(fields: [userId], references: [id])
   events            OrderEvent[]
   items             OrderItem[]
+  refunds           Refund[]
+  returns           ReturnRequest[]
 
   @@index([userId])
   @@index([status])
@@ -516,4 +522,61 @@ model WebhookEvent {
 
   @@unique([provider, eventId])
   @@index([receivedAt])
+}
+
+/// Money going back to a customer. One row per attempt, never edited into a
+/// different amount; a failed attempt stays as a record and stops counting.
+///
+/// Status is text, like every status in this schema:
+/// PENDING (asked for, not confirmed), PROCESSED (the provider confirmed),
+/// FAILED (definitively refused), MANUAL (the store paid it outside Razorpay and
+/// recorded the reference). All money is paise.
+model Refund {
+  id               String         @id @default(cuid())
+  orderId          String
+  amount           Int
+  status           String         @default("PENDING")
+  /// Razorpay's id for the refund; unique so a webhook cannot create a second row.
+  razorpayRefundId String?        @unique
+  reason           String
+  note             String?
+  /// Bank transfer id, UPI reference or similar. Required for MANUAL.
+  reference        String?
+  failureReason    String?
+  /// The admin who started it.
+  initiatedBy      String?
+  returnRequestId  String?
+  createdAt        DateTime       @default(now())
+  processedAt      DateTime?
+  /// Restrict, not Cascade: a refund is the record that money left the store, so an
+  /// order that has one cannot be deleted out from under it.
+  order            Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  returnRequest    ReturnRequest? @relation(fields: [returnRequestId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([status])
+}
+
+/// A customer's request to send a delivered piece back.
+///
+/// REQUESTED -> APPROVED | REJECTED, APPROVED -> RECEIVED | CLOSED,
+/// RECEIVED -> CLOSED. At most one request per order is open (REQUESTED,
+/// APPROVED or RECEIVED) at a time, and at most one per order is ever received
+/// (`receivedAt` set); partial unique indexes in the migrations enforce both.
+model ReturnRequest {
+  id            String    @id @default(cuid())
+  orderId       String
+  reason        String
+  status        String    @default("REQUESTED")
+  adminNote     String?
+  requestedAt   DateTime  @default(now())
+  decidedAt     DateTime?
+  receivedAt    DateTime?
+  /// Set when the piece was put back on sale on receipt.
+  returnToStock Boolean   @default(false)
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds       Refund[]
+
+  @@index([orderId])
+  @@index([status])
 }

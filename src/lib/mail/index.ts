@@ -99,6 +99,37 @@ export async function notifyReturnRequested(
 }
 
 /* -------------------------------------------------------------------------- */
+/* Refunds and returns                                                        */
+/* -------------------------------------------------------------------------- */
+
+export async function notifyRefundInitiated(order: { number: string; email: string }, amount: number) {
+  return sendMail(templates.refundInitiated(order, amount));
+}
+
+export async function notifyRefundCompleted(
+  order: { number: string; email: string },
+  amount: number,
+  manual: boolean,
+  reference: string | null,
+) {
+  return sendMail(templates.refundCompleted(order, amount, manual, reference));
+}
+
+export async function notifyRefundFailed(refund: { orderNumber: string; amount: number; reason: string }) {
+  return toStore(templates.storeRefundFailedNotice(refund));
+}
+
+export async function notifyReturnDecision(
+  order: { number: string; email: string },
+  decision: 'APPROVED' | 'REJECTED' | 'RECEIVED',
+  note: string | null,
+) {
+  if (decision === 'APPROVED') return sendMail(templates.returnApproved(order, note));
+  if (decision === 'REJECTED') return sendMail(templates.returnRejected(order, note));
+  return sendMail(templates.returnReceived(order));
+}
+
+/* -------------------------------------------------------------------------- */
 /* Forms                                                                      */
 /* -------------------------------------------------------------------------- */
 

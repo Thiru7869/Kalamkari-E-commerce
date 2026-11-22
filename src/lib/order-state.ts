@@ -182,9 +182,9 @@ export async function transitionOrder(
   /*
     Cancelling a paid order owes the customer money. The honest record of that
     is REFUND_PENDING — "a refund is due and has not happened" — never
-    REFUNDED, which would assert that money moved. Nothing in this codebase
-    calls Razorpay's refund API yet; until it does, REFUNDED is not a state
-    anything may write.
+    REFUNDED, which would assert that money moved. Only `lib/refunds.ts` may
+    move it on from here, and only once Razorpay has confirmed a refund or an
+    admin has recorded one paid by hand with its reference.
   */
   const claim = await tx.order.updateMany({
     where: {

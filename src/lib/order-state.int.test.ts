@@ -227,22 +227,34 @@ describe('refund status is never claimed without a refund', () => {
     expect((await orderOf(order.id)).paymentStatus).toBe('PENDING');
   });
 
-  it('no code path in the app can write REFUNDED', async () => {
+  it('REFUNDED is only ever derived from refunds that were confirmed, in the files that should know about it', async () => {
     const { readFileSync, readdirSync, statSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const hits: string[] = [];
+    const { join, relative } = await import('node:path');
+    const assigned: string[] = [];
+    const mentioned = new Set<string>();
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
         const full = join(dir, name);
         if (statSync(full).isDirectory()) walk(full);
-        else if (/\.tsx?$/.test(name) && !/\.test\.ts$/.test(name)) {
+        else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) {
           const text = readFileSync(full, 'utf8');
-          // An assignment or update of paymentStatus to REFUNDED.
-          if (/paymentStatus\s*[:=]\s*['"]REFUNDED['"]/.test(text)) hits.push(full);
+          // A direct assignment of the literal to the payment status.
+          if (/paymentStatus\s*[:=]\s*['"]REFUNDED['"]/.test(text)) assigned.push(full);
+          if (text.includes("'REFUNDED'")) mentioned.add(relative(process.cwd(), full).split('\\').join('/'));
         }
       }
     };
     walk(join(process.cwd(), 'src'));
-    expect(hits).toEqual([]);
+
+    // Nothing sets it by hand...
+    expect(assigned).toEqual([]);
+    // ...it is computed in one function (refund-math), written by one service
+    // (refunds.ts, through that function, only after a refund is PROCESSED or
+    // MANUAL), and merely recognised as "money held" or labelled elsewhere.
+    expect([...mentioned].sort()).toEqual([
+      'src/lib/order-payment.ts',
+      'src/lib/orders.ts',
+      'src/lib/refund-math.ts',
+    ]);
   });
 });

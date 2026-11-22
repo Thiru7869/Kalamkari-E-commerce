@@ -12,6 +12,7 @@ import { confirmOrderPaid } from '@/lib/order-payment';
 import { hasOrderAccess } from '@/lib/order-access';
 import { orderNumberSchema } from '@/lib/schemas/order-number';
 import { limitByIp, tooManyRequests } from '@/lib/rate-limit';
+import { log } from '@/lib/log';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -152,7 +153,7 @@ async function handleCreate(orderNumber: string) {
       keyId: process.env.RAZORPAY_KEY_ID,
     });
   } catch (error) {
-    console.error('Razorpay order creation failed', error instanceof Error ? error.message : error);
+    log.error('razorpay.order_create_failed', { error });
     return NextResponse.json({ error: 'Could not start payment.' }, { status: 502 });
   }
 }
@@ -176,7 +177,7 @@ async function handleVerify(data: z.infer<typeof verifySchema>) {
     payment = await fetchRazorpayPayment(data.razorpayPaymentId);
   } catch (error) {
     // The webhook will still confirm the order; the browser can look again.
-    console.error('Razorpay payment lookup failed', error instanceof Error ? error.message : error);
+    log.error('razorpay.payment_lookup_failed', { error });
     return NextResponse.json({ error: 'Could not confirm the payment yet.' }, { status: 502 });
   }
 

@@ -4,7 +4,9 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyRazorpayWebhook } from '@/lib/payments';
 import { confirmOrderPaid, recordPaymentFailure } from '@/lib/order-payment';
+import { applyRefundEvent } from '@/lib/refunds';
 import { razorpayEnv } from '@/lib/env';
+import { log } from '@/lib/log';
 
 /**
  * Razorpay webhook.
@@ -53,6 +55,15 @@ type RazorpayWebhookBody = {
         notes?: Record<string, string>;
       };
     };
+    refund?: {
+      entity?: {
+        id?: string;
+        payment_id?: string;
+        amount?: number;
+        status?: string;
+        notes?: Record<string, string> | unknown[];
+      };
+    };
   };
 };
 
@@ -74,12 +85,13 @@ export async function POST(request: Request) {
   // (`isRazorpayConfigured`); this makes the reason visible in the logs.
   const env = razorpayEnv();
   if (!env.configured && env.missing.includes('RAZORPAY_WEBHOOK_SECRET')) {
-    console.error('[razorpay webhook] RAZORPAY_WEBHOOK_SECRET is not set; refusing delivery');
+    log.error('webhook.not_configured', { reason: 'RAZORPAY_WEBHOOK_SECRET is not set; refusing delivery' });
     return NextResponse.json({ error: 'Webhook is not configured.' }, { status: 503 });
   }
 
   const signature = request.headers.get('x-razorpay-signature');
   if (!signature) {
+    log.warn('webhook.missing_signature');
     return NextResponse.json({ error: 'Missing signature.' }, { status: 400 });
   }
 
@@ -87,7 +99,9 @@ export async function POST(request: Request) {
   const raw = await request.text();
 
   if (!verifyRazorpayWebhook(raw, signature)) {
-    // Covers a forged payload; it should not be told which part was wrong.
+    // Covers a forged payload; it should not be told which part was wrong. Logged
+    // at error level so an alert on level=error catches a wrong secret in production.
+    log.error('webhook.signature_invalid');
     return NextResponse.json({ error: 'Signature could not be verified.' }, { status: 401 });
   }
 
@@ -95,6 +109,7 @@ export async function POST(request: Request) {
   try {
     body = JSON.parse(raw) as RazorpayWebhookBody;
   } catch {
+    log.warn('webhook.invalid_json');
     return NextResponse.json({ error: 'Invalid JSON.' }, { status: 400 });
   }
 
@@ -111,7 +126,7 @@ export async function POST(request: Request) {
     logId = row.id;
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
-      console.error('[razorpay webhook] could not record delivery', error);
+      log.error('webhook.record_failed', { event, eventId, error });
       return NextResponse.json({ error: 'Could not record event.' }, { status: 500 });
     }
 
@@ -121,6 +136,7 @@ export async function POST(request: Request) {
       select: { id: true, processedAt: true },
     });
     if (previous?.processedAt) {
+      log.info('webhook.duplicate', { event, eventId });
       return NextResponse.json({ received: true, duplicate: true });
     }
     // It arrived but never finished — process it again.
@@ -133,17 +149,19 @@ export async function POST(request: Request) {
   }
 
   try {
+    log.info('webhook.received', { event, eventId });
     const response = await handle(body);
     await prisma.webhookEvent.update({
       where: { id: logId },
       data: { processedAt: new Date(), lastError: null },
     });
+    log.info('webhook.processed', { event, eventId, status: response.status });
     return response;
   } catch (error) {
     // A database failure while recording a real payment is exactly the case
     // that should be retried, so this is the one path that returns 5xx. The
     // row keeps no `processedAt`, so the retry is processed rather than skipped.
-    console.error('[razorpay webhook] failed to record event', event, error);
+    log.error('webhook.handler_failed', { event, eventId, error });
     await prisma.webhookEvent
       .update({
         where: { id: logId },
@@ -158,6 +176,26 @@ async function handle(body: RazorpayWebhookBody): Promise<NextResponse> {
   const event = body.event;
   const payment = body.payload?.payment?.entity;
 
+  // Refund events carry a refund entity, and may carry no payment order id at
+  // all, so they are read before the payment check below.
+  if (event === 'refund.processed' || event === 'refund.failed' || event === 'refund.created') {
+    const refund = body.payload?.refund?.entity;
+    if (!refund?.id || typeof refund.amount !== 'number') {
+      return NextResponse.json({ received: true, handled: false });
+    }
+    const outcome = await applyRefundEvent({
+      event,
+      refund: {
+        id: refund.id,
+        payment_id: refund.payment_id ?? payment?.id,
+        amount: refund.amount,
+        status: refund.status ?? '',
+        notes: refund.notes,
+      },
+    });
+    return NextResponse.json({ received: true, handled: outcome === 'applied' });
+  }
+
   // Acknowledged and ignored: events this store does not act on.
   if (!event || !payment?.order_id) {
     return NextResponse.json({ received: true, handled: false });
@@ -169,9 +207,7 @@ async function handle(body: RazorpayWebhookBody): Promise<NextResponse> {
     // forged note cannot redirect a payment onto another order.
     const orderNumber = payment.notes?.orderNumber;
     if (!orderNumber) {
-      console.error('[razorpay webhook] captured payment carried no order number', {
-        razorpayOrderId: payment.order_id,
-      });
+      log.error('webhook.no_order_number', { razorpayOrderId: payment.order_id });
       return NextResponse.json({ received: true, handled: false });
     }
 
@@ -198,7 +234,8 @@ async function handle(body: RazorpayWebhookBody): Promise<NextResponse> {
     ) {
       // Not retryable — retrying will not make the order appear or match. It
       // is logged for a person: money was taken that this store did not apply.
-      console.error(`[razorpay webhook] ${result.outcome}`, {
+      log.error('webhook.payment_unmatched', {
+        outcome: result.outcome,
         orderNumber,
         razorpayOrderId: payment.order_id,
       });

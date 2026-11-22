@@ -6,7 +6,12 @@ import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/require-admin';
 import { OrderDetail } from '@/components/orders/order-detail';
 import { OrderAdminControls } from '@/components/admin/order-admin-controls';
+import { RefundPanel, type RefundRowView } from '@/components/admin/refund-panel';
 import { statusLabel } from '@/lib/orders';
+import { paidAmount, summariseRefunds } from '@/lib/refund-math';
+import { isRazorpayConfigured } from '@/lib/payments';
+import { returnLabel } from '@/lib/returns';
+import { formatDate } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'Order',
@@ -26,10 +31,33 @@ export default async function AdminOrderPage({ params }: { params: Params }) {
 
   const order = await prisma.order.findUnique({
     where: { number: number.toUpperCase() },
-    include: { items: true, events: { orderBy: { createdAt: 'desc' } } },
+    include: {
+      items: true,
+      events: { orderBy: { createdAt: 'desc' } },
+      refunds: { orderBy: { createdAt: 'desc' } },
+      returns: { orderBy: { requestedAt: 'desc' }, select: { id: true, status: true, requestedAt: true } },
+    },
   });
 
   if (!order) notFound();
+
+  const paid = paidAmount(order);
+  const summary = summariseRefunds(paid, order.refunds);
+  const rows: RefundRowView[] = order.refunds.map((r) => ({
+    id: r.id,
+    amount: r.amount,
+    status: r.status,
+    reason: r.reason,
+    reference: r.reference,
+    failureReason: r.failureReason,
+    createdAt: r.createdAt.toISOString(),
+    retryable: r.status === 'PENDING' && !r.razorpayRefundId,
+  }));
+  // Money is owed when a paid order was cancelled, or a payment arrived for one
+  // that already was, and not all of it has gone back.
+  const refundDue =
+    summary.remaining > 0 &&
+    (order.status === 'CANCELLED' || ['REFUND_PENDING', 'LATE_PAID'].includes(order.paymentStatus));
 
   return (
     <>
@@ -58,6 +86,36 @@ export default async function AdminOrderPage({ params }: { params: Params }) {
           currentStatus={order.status}
           courier={order.courier ?? ''}
           trackingNumber={order.trackingNumber ?? ''}
+        />
+      </div>
+
+      {order.returns.length > 0 && (
+        <p className="mt-6 text-sm">
+          Return:{' '}
+          {order.returns.map((r) => (
+            <Link
+              key={r.id}
+              href={`/admin/returns/${r.id}`}
+              className="inline-flex min-h-[2.75rem] items-center text-primary underline underline-offset-4"
+            >
+              {returnLabel(r.status)} · asked {formatDate(r.requestedAt)}
+            </Link>
+          ))}
+        </p>
+      )}
+
+      <div className="mt-6">
+        <RefundPanel
+          orderNumber={order.number}
+          paid={summary.paid}
+          refunded={summary.refunded}
+          pending={summary.pending}
+          remaining={summary.remaining}
+          canUseRazorpay={
+            order.paymentMethod === 'RAZORPAY' && Boolean(order.razorpayPaymentId) && isRazorpayConfigured()
+          }
+          refundDue={refundDue}
+          rows={rows}
         />
       </div>
 

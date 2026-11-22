@@ -25,6 +25,8 @@ export default async function AdminOverviewPage() {
     lowStock,
     newCommissions,
     unhandledEnquiries,
+    openReturns,
+    refundsOwed,
     recentOrders,
   ] = await Promise.all([
     prisma.order.count(),
@@ -41,6 +43,18 @@ export default async function AdminOverviewPage() {
     prisma.product.count({ where: { status: 'ACTIVE', stock: 0 } }),
     prisma.commissionRequest.count({ where: { status: 'NEW' } }),
     prisma.enquiry.count({ where: { handled: false } }),
+    prisma.returnRequest.count({ where: { status: { in: ['REQUESTED', 'APPROVED', 'RECEIVED'] } } }),
+    // Money owed back and not fully returned: a paid order that was cancelled, a
+    // payment that arrived after cancellation, or a refund still waiting on Razorpay.
+    prisma.order.count({
+      where: {
+        OR: [
+          { paymentStatus: { in: ['REFUND_PENDING', 'LATE_PAID'] } },
+          { status: 'CANCELLED', paymentStatus: 'PARTIALLY_REFUNDED' },
+          { refunds: { some: { status: 'PENDING' } } },
+        ],
+      },
+    }),
     prisma.order.findMany({
       orderBy: { placedAt: 'desc' },
       take: 8,
@@ -56,6 +70,8 @@ export default async function AdminOverviewPage() {
     { label: 'Sold out', value: String(lowStock), href: '/admin/products' },
     { label: 'New commissions', value: String(newCommissions), href: '/admin/commissions' },
     { label: 'Unread enquiries', value: String(unhandledEnquiries), href: '/admin/enquiries' },
+    { label: 'Open returns', value: String(openReturns), href: '/admin/returns' },
+    { label: 'Refunds owed', value: String(refundsOwed), href: '/admin/orders' },
   ];
 
   return (

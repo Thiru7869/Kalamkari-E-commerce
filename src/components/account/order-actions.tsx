@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { cancelOrder, requestReturn } from '@/app/actions/account';
 import { initialFormState } from '@/lib/form-state';
+import { RETURN_DESCRIPTIONS, isOpenReturn, returnLabel, type ReturnStatus } from '@/lib/returns';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,19 +31,40 @@ function ConfirmButton({ label, pendingLabel }: { label: string; pendingLabel: s
 export function OrderActions({
   number,
   status,
+  returnStatus,
+  returnWindowOpen,
+  returnWindowDays,
 }: {
   number: string;
   status: string;
+  /** The latest return on this order, if any. */
+  returnStatus?: string | null;
+  /** Delivered, and still inside the store's return window. */
+  returnWindowOpen?: boolean;
+  returnWindowDays?: number;
 }) {
   const cancellable = status === 'PENDING' || status === 'CONFIRMED';
-  const returnable = status === 'DELIVERED';
+  if (cancellable) return <CancelForm number={number} />;
+  if (status !== 'DELIVERED') return null;
 
-  if (!cancellable && !returnable) return null;
+  const live = returnStatus ? isOpenReturn(returnStatus) : false;
 
-  return cancellable ? (
-    <CancelForm number={number} />
-  ) : (
-    <ReturnForm number={number} />
+  return (
+    <div>
+      {returnStatus && (
+        <p role="status" className="mt-4 text-sm leading-relaxed text-muted-foreground">
+          <span className="font-medium text-foreground">Return: {returnLabel(returnStatus)}.</span>{' '}
+          {RETURN_DESCRIPTIONS[returnStatus as ReturnStatus]}
+        </p>
+      )}
+      {!live && returnWindowOpen && <ReturnForm number={number} />}
+      {!live && !returnWindowOpen && !returnStatus && (
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+          Returns can be opened within {returnWindowDays} days of delivery, and that time has passed. If something
+          is wrong, please write to us.
+        </p>
+      )}
+    </div>
   );
 }
 

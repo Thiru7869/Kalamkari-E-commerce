@@ -12,6 +12,8 @@ import { AddressBook } from '@/components/account/address-book';
 import { OrderActions } from '@/components/account/order-actions';
 import { formatPrice, formatDate } from '@/lib/utils';
 import { statusLabel, statusDescription } from '@/lib/orders';
+import { returnEligibility } from '@/lib/returns';
+import { site } from '@/content/site';
 
 export const metadata: Metadata = {
   title: 'Your account',
@@ -33,7 +35,10 @@ export default async function AccountPage() {
       where: { userId },
       orderBy: { placedAt: 'desc' },
       take: 20,
-      include: { items: { take: 4 } },
+      include: {
+        items: { take: 4 },
+        returns: { orderBy: { requestedAt: 'desc' }, select: { status: true, receivedAt: true } },
+      },
     }),
     prisma.wishlistItem.count({ where: { userId } }),
     prisma.address.findMany({
@@ -166,7 +171,13 @@ export default async function AccountPage() {
                   </ul>
                 </Link>
 
-                <OrderActions number={order.number} status={order.status} />
+                <OrderActions
+                  number={order.number}
+                  status={order.status}
+                  returnStatus={order.returns[0]?.status ?? null}
+                  returnWindowOpen={returnEligibility({ ...order, pieceReceived: order.returns.some((r) => r.receivedAt) }).ok}
+                  returnWindowDays={site.shipping.returnWindowDays}
+                />
               </li>
             ))}
           </ul>

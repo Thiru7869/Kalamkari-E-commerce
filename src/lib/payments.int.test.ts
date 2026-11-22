@@ -126,7 +126,8 @@ const receiptsFor = (number: string) =>
 beforeEach(() => {
   configureRazorpay();
   installFakeRazorpay();
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  // The routes log through src/lib/log.ts, which writes JSON lines to stderr.
+  vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 });
 
 afterEach(() => {
@@ -749,7 +750,7 @@ describe('POST /api/razorpay/webhook', () => {
 
       expect(response.status).toBe(503);
       expect((await orderOf(order.id)).status).toBe('PENDING');
-      expect(vi.mocked(console.error).mock.calls.flat().join(' ')).toMatch(/RAZORPAY_WEBHOOK_SECRET/);
+      expect(vi.mocked(process.stderr.write).mock.calls.flat().join(' ')).toMatch(/webhook\.not_configured[\s\S]*RAZORPAY_WEBHOOK_SECRET|RAZORPAY_WEBHOOK_SECRET[\s\S]*webhook\.not_configured/);
     });
   });
 

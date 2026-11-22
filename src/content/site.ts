@@ -4,6 +4,8 @@
  * If a fact is not known, it is absent rather than guessed.
  */
 
+import { codMaxTotalPaise, returnWindowDays } from '@/content/policy';
+
 export const site = {
   name: 'Sri Vijaya Lakshmi Fine Kalamkari Arts',
   shortName: 'Sri Vijaya Lakshmi',
@@ -93,6 +95,17 @@ export const site = {
     flatRate: 15000,
     domesticDays: '4–7 working days',
     note: 'Every piece is checked, folded in unbleached muslin and dispatched from Srikalahasti.',
+    /** Days after delivery within which a return may be opened. Set in `content/policy.ts`. */
+    returnWindowDays,
+  },
+
+  /**
+   * Checkout rules the store may choose to set. `codMaxTotal` is the largest
+   * order, in paise, payable on delivery; `null` means no limit. Set in
+   * `content/policy.ts`; read it through `codMaxTotal()` in `lib/checkout-rules.ts`.
+   */
+  checkout: {
+    codMaxTotal: codMaxTotalPaise,
   },
 } as const;
 

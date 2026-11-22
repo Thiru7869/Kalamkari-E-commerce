@@ -6,6 +6,8 @@ const adminNav = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/orders', label: 'Orders' },
   { href: '/admin/products', label: 'Catalogue' },
+  { href: '/admin/returns', label: 'Returns' },
+  { href: '/admin/customers', label: 'Customers' },
   { href: '/admin/commissions', label: 'Commissions' },
   { href: '/admin/enquiries', label: 'Enquiries' },
 ];

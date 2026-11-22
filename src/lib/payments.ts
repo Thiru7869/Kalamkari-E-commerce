@@ -109,6 +109,107 @@ export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayP
   return response.json() as Promise<RazorpayPayment>;
 }
 
+/** A refund as Razorpay reports it. The amount is in paise. */
+export type RazorpayRefund = {
+  id: string;
+  payment_id?: string;
+  amount: number;
+  status: string;
+  notes?: Record<string, string> | unknown[];
+};
+
+/**
+ * What asking Razorpay for a refund came to. Three outcomes, because they call
+ * for three different things:
+ *
+ *  - `accepted`: Razorpay holds a refund with an id. It may be pending or
+ *    already processed; the status says which.
+ *  - `rejected`: Razorpay answered and said no (a 4xx). Nothing moved, so the
+ *    attempt may be recorded as failed and the amount freed.
+ *  - `unknown`: no usable answer (network error, timeout, 5xx). A refund may or
+ *    may not exist. It must NOT be treated as failed, or the same money could be
+ *    refunded twice; the idempotency key makes a retry safe.
+ */
+export type RefundCallResult =
+  | { outcome: 'accepted'; refund: RazorpayRefund }
+  | { outcome: 'rejected'; reason: string }
+  | { outcome: 'unknown'; reason: string };
+
+/**
+ * Asks Razorpay to refund part or all of a captured payment.
+ *
+ * `idempotencyKey` is our own Refund row id. Razorpay returns the original
+ * refund for a repeated key rather than creating another, so a retried request
+ * after a timeout cannot refund twice. The same id goes in `notes.refundId`,
+ * which is how the webhook finds the row even if it arrives before this call
+ * returns.
+ */
+export async function createRazorpayRefund(params: {
+  paymentId: string;
+  amountInPaise: number;
+  idempotencyKey: string;
+  orderNumber: string;
+}): Promise<RefundCallResult> {
+  const config = requireRazorpay();
+  const auth = Buffer.from(`${config.keyId}:${config.keySecret}`).toString('base64');
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(params.paymentId)}/refund`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Basic ${auth}`,
+          'X-Refund-Idempotency': params.idempotencyKey,
+        },
+        body: JSON.stringify({
+          amount: params.amountInPaise,
+          speed: 'normal',
+          receipt: params.idempotencyKey,
+          notes: { refundId: params.idempotencyKey, orderNumber: params.orderNumber },
+        }),
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+  } catch (error) {
+    return { outcome: 'unknown', reason: error instanceof Error ? error.name : 'network error' };
+  }
+
+  if (response.ok) {
+    try {
+      const refund = (await response.json()) as RazorpayRefund;
+      if (refund && typeof refund.id === 'string') return { outcome: 'accepted', refund };
+    } catch {
+      /* fall through */
+    }
+    return { outcome: 'unknown', reason: 'unreadable response' };
+  }
+
+  // A 4xx is a decision, with two exceptions that say "not now" rather than
+  // "no": 429 (rate limited) and 408 (the request timed out). Neither says
+  // whether a refund exists, and a 429 is cured by waiting — so recording it as
+  // a refusal would free the amount and let the same money be asked for again
+  // under a new idempotency key. They are `unknown`, held and retryable.
+  // Anything else — a 5xx, a gateway error — is not a decision either.
+  const transient = response.status === 429 || response.status === 408;
+  if (response.status >= 400 && response.status < 500 && !transient) {
+    let reason = `Razorpay refused the refund (${response.status}).`;
+    try {
+      const body = (await response.json()) as { error?: { description?: string } };
+      if (body.error?.description) reason = body.error.description.slice(0, 300);
+    } catch {
+      /* keep the generic reason */
+    }
+    return { outcome: 'rejected', reason };
+  }
+  return {
+    outcome: 'unknown',
+    reason: transient ? `Razorpay asked us to slow down (${response.status})` : `Razorpay answered ${response.status}`,
+  };
+}
+
 export function verifyRazorpaySignature(params: {
   razorpayOrderId: string;
   razorpayPaymentId: string;

@@ -16,6 +16,8 @@ export const testState = {
   headers: {} as Record<string, string>,
   cookies: new Map<string, string>(),
   sent: [] as SentMail[],
+  /** When true the mocked transport reports a failed send, as a down SMTP host would. */
+  mailFails: false,
 };
 
 export function resetTestState() {
@@ -23,6 +25,7 @@ export function resetTestState() {
   testState.headers = { 'x-forwarded-for': '203.0.113.1' };
   testState.cookies.clear();
   testState.sent.length = 0;
+  testState.mailFails = false;
 }
 
 /** Thrown by the mocked `redirect()`, as the real one throws to unwind. */

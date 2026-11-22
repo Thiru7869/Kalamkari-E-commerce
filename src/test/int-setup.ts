@@ -42,6 +42,7 @@ vi.mock('@/auth', () => ({
 vi.mock('@/lib/mail/transport', () => ({
   sendMail: async (message: { to: string; subject: string; text: string }) => {
     testState.sent.push({ to: message.to, subject: message.subject, text: message.text });
+    if (testState.mailFails) return { status: 'failed' as const, error: 'smtp down' };
     return { status: 'sent' as const };
   },
   storeInbox: () => 'store@example.test',
