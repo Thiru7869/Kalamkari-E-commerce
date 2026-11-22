@@ -99,6 +99,53 @@ popularity figure rather than a column nothing writes to.
 - Orders **snapshot** the shipping address and every line item. A customer who
   moves house or a piece that is later archived must not rewrite history.
 
+## Product admin and photographs
+
+Pieces are created and edited at `/admin/products/new` and
+`/admin/products/<id>/edit`. The rules that are not obvious from one file:
+
+- **Photographs are Postgres bytes** (`ProductImage`), served by the public
+  `/media/product/<id>` route with a one-day `must-revalidate` cache and an ETag (a removed
+  photograph must stop being served, so not `immutable`), answered 304
+  without reading the blob. `Product.images` (newline text) remains the one list
+  every public page reads, and may mix legacy `/images/...` paths with
+  `/media/product/<id>` URLs. Every mutation of that list and of the rows
+  happens under a `SELECT … FOR UPDATE` lock on the product row
+  (`product-images-db.ts`); without it two uploads racing each other lose one.
+- **Sniff the bytes, never trust the name or MIME type.** `sniffImage` accepts
+  JPEG, PNG and WebP by magic number and parses the dimensions itself. SVG,
+  GIF and HTML are refused: an SVG served from the site's origin is a script.
+  The limits live in `PRODUCT_IMAGE_LIMITS`; 4 MB is under Vercel's 4.5 MB body
+  cap, which is why uploads go one file per request through a route handler.
+- **`next/image` needs `images.localPatterns`** in `next.config.mjs` for
+  `/media/product/**`. Without it the optimiser refuses the URL and every
+  database-stored photograph renders as a broken image on the product page.
+- **Every admin write calls `checkAdminWrite()`** (`admin-guard.ts`): a role
+  check plus the `adminWrite` rate limit. `requireAdmin()` guards pages; an
+  action is reachable without its page, so it needs its own check.
+- **Stock on the edit form is guarded by `expectedStock`.** The form carries the
+  value it was opened with. If the stock field was not changed the column is not
+  written at all, so saving a description cannot put a piece that sold meanwhile
+  back on sale. If it was changed, a conditional `updateMany` applies it and a
+  mismatch rolls the whole save back with a message.
+- **A piece cannot go live without a photograph**, in the form and in
+  `setProductStatus` alike. New pieces are created as drafts.
+- **Archive, never delete.** Carts, wishlists, reviews and orders reference a
+  piece. The slug is fixed at creation so shared links and the sitemap do not
+  break. A photograph that any `OrderItem.image` snapshot recorded cannot be
+  removed.
+- **A dye line must start with one of the eight dye names**; anything else is a
+  field error, never silently dropped. `naturalDyes` and `ProductDye` are written
+  from the same lines in one transaction (see the database section).
+- **The edit form submits through `startTransition`, not `action={…}`.** React 19
+  resets an uncontrolled form once its action finishes, which emptied every
+  field the admin had typed the moment a validation error came back. It was found
+  in a browser; `tsc`, tests and the build all passed.
+- Admin lists (orders, customers, products) paginate 25 at a time from the URL
+  (`admin-list.ts`), search with `mode: 'insensitive'`, tie-break on `id`, and
+  redirect an out-of-range page. The customer pages are read-only and select
+  only the columns they show.
+
 ## Payments
 
 Both the browser callback and the Razorpay webhook confirm through
@@ -110,13 +157,57 @@ added there must be idempotent.
 The webhook verifies the **raw request body** before parsing it. Re-serialising
 a parsed object produces different bytes and a signature that never matches.
 
+## Refunds and returns
+
+Both live in services (`src/lib/refunds.ts`, `src/lib/return-service.ts`); the
+admin actions in `src/app/actions/admin-refunds.ts` are thin. The pure arithmetic
+and tables are in `refund-math.ts` and `returns.ts` so the admin UI and the
+server read the same rules.
+
+- **`REFUNDED` means money moved.** It is derived (`paymentStatusAfterRefund`)
+  only after a `Refund` row becomes `PROCESSED` (Razorpay confirmed) or `MANUAL`
+  (an admin recorded a payment with its reference). Asking for a refund writes a
+  `PENDING` row and changes nothing on the order. A test pins the three files
+  that may mention the literal.
+- **Over-refunding is stopped under a row lock.** Amount check and insert happen
+  in one transaction holding `SELECT … FOR UPDATE` on the order; pending refunds
+  count as already taken. Two clicks cannot both pass.
+- **Never call Razorpay inside a transaction, and never treat a timeout as a
+  failure.** An unclear outcome (network error, 5xx) leaves the row `PENDING`
+  with the amount held; only a definite 4xx marks it `FAILED`. The `Refund` row
+  id is the idempotency key and is also in the refund's `notes`, which is how the
+  webhook finds a row whose own call never returned.
+- **Every outcome is a conditional claim** (`updateMany … status: 'PENDING'`), so
+  the customer's "refund sent" email goes out once however often the webhook
+  repeats. A refund made by hand in the Razorpay dashboard is recorded from its
+  webhook so the order stops saying money is owed.
+- **A refund amount typed in rupees becomes paise in one place**,
+  `refundRupeesToPaise`, by parsing the digits as text. Deductions (return
+  postage, wear) are whatever the admin types; the code hard-codes none.
+- **One open return per order** is a partial unique index
+  (`ReturnRequest_one_open_per_order`), not a read-then-insert check. The window
+  is measured from `deliveredAt` and read from `site.shipping.returnWindowDays`;
+  the shipping page prints the same number. Receiving a piece back puts it on
+  sale only if the admin ticks it, and only once, on the winning claim.
+- **Checkout replays resolve to the original order.** The form mints a token;
+  `placeOrder` re-checks it before every answer that could be wrong *because* the
+  first submission won (empty bag, piece taken), not only at the start. Orders
+  carry it as a unique `idempotencyKey`.
+- **`site.checkout.codMaxTotal` is unset on purpose.** It is the store's number
+  to choose; the server enforces it, the form only hides the option.
+
+
 ## Email
 
 `src/lib/mail/` — one transport, reusing the SMTP configuration Auth.js already
 uses for magic links.
 
-- **Nothing is delivered outside `NODE_ENV=production`.** Every message is
-  printed to the console instead. Do not add an escape hatch for this.
+- **Nothing is delivered outside the live production deployment.** Delivery
+  needs `NODE_ENV=production` *and*, on Vercel, `VERCEL_ENV=production`
+  (`mailDeliveryAllowed()` in `src/lib/env.ts`). A Vercel preview also runs with
+  `NODE_ENV=production`, so the old single condition would have let a branch
+  deployment email real customers. Every other message is printed to the console
+  instead. Do not add an escape hatch for this.
 - **Sending never throws.** Functions return a result. An order that succeeded
   must not report failure because a mail host was slow.
 - Store-side notifications go to `STORE_NOTIFICATION_EMAIL`, falling back to
@@ -215,6 +306,66 @@ through `contactEmail()`, `contactPhone()` and `whatsappHref()`. An unpublished
 channel renders as nothing. Never render a bare `mailto:` or `tel:` from these
 without the guard — a dead contact link is worse than an absent one, because
 somebody writes to it and believes they have reached the store.
+
+## Environment, seeding and operations
+
+**Production safeguards key on `VERCEL_ENV`, never `NODE_ENV`.**
+`NODE_ENV` is `production` for every `next build` and `next start`, including a
+Vercel preview and the CI job, which builds with throwaway values. A rule keyed
+on it would fail both. `productionEnvProblems()` in `src/lib/env-production.ts` returns the
+problems (a weak `AUTH_SECRET`, a missing or localhost `NEXT_PUBLIC_SITE_URL`, a
+local or missing database URL, a half-configured Razorpay or SMTP block) and is
+empty everywhere except `VERCEL_ENV=production`. It runs in two places:
+`scripts/check-env.ts` (first step of `npm run build`, so the deploy fails) and
+`register()` in `src/instrumentation.ts` (so a server that slipped through does
+not serve). Messages name the variable and never print a value. `NEXTAUTH_URL`
+is deliberately not required: Auth.js runs with `trustHost: true`.
+
+`env-production.ts` is separate from `env.ts` on purpose: the edge middleware
+imports `env.ts` through the rate limiter, so anything added there ships in the
+middleware bundle. For the same reason `instrumentation.ts` is a thin shell that
+reaches `instrumentation-node.ts` only behind a positive
+`NEXT_RUNTIME === 'nodejs'` check; with the logic inline, Next bundled it for the
+edge runtime too and the middleware grew by about 2.8 kB.
+
+**There are three seeds, and only one is for a real database.**
+
+| Script | Writes | Safe on production |
+| --- | --- | --- |
+| `db:seed:reference` | categories, fabrics, motifs, dyes, journal, the admin | Yes: additive, idempotent, never edits or deletes a row, **no products**, requires a real `SEED_ADMIN_EMAIL` |
+| `db:seed:sample` | the 43 demonstration pieces with placeholder images | No |
+| `db:seed` | wipes orders, products, carts and reviews, then everything above | **Never**: refuses any non-local host |
+
+Data lives in `prisma/seed-data.ts`, the writes in `prisma/seed-lib.ts`. The
+reference seed creates a row only if its slug is missing, so a motif story or
+category description edited on a live site is never overwritten. The unknown-dye
+`throw` in `seedSampleProducts` is load-bearing; see the colour note below.
+
+**Log through `src/lib/log.ts`, not `console`.** One JSON line per event, with
+`level` and an `event` name such as `webhook.signature_invalid`; alerts search
+for those. Fields whose name looks sensitive, and email addresses, secrets and
+connection-string passwords inside any string (including error messages), are
+redacted by the logger, and an error's stack is reduced to its frames because
+its first line repeats the message. That is a net, not permission: never pass an
+email address, phone, postal address, name, token or request body. Order numbers
+and internal ids are fine. The only `console.*` calls left in the application
+are deliberate previews (sign-in links and mail in development) and the
+development branch of `report-client-error.ts`.
+
+**Unexpected errors go through `reportError()` (`src/lib/report-error.ts`).**
+It is the single place to wire an error-tracking service in, and it is server
+side on purpose: the two error boundaries post to `/api/client-error` (public,
+4 kB cap, schema-checked, rate-limited, never echoes) instead of loading an SDK,
+so nothing is added to the browser bundle. `onRequestError` in
+`src/instrumentation.ts` reports server errors with the path only; a query string
+can carry an email address.
+
+`GET /api/health` is the uptime probe: `200 {"ok":true}` after a `SELECT 1`,
+`503 {"ok":false}` otherwise, no detail, never cached.
+
+**Do not mock a rejecting `vi.fn()` in a test of code that catches the error.**
+Vitest tracks a spy's rejection and fails the test for it. Use a plain function
+that throws, as `src/app/api/health/route.test.ts` does.
 
 ## The database
 

@@ -149,15 +149,27 @@ No `vercel.json` is needed and none exists in this repository.
 Production / Preview / Development — tick **Production** for everything below.
 Values are encrypted and cannot be read back, so keep your own copy.
 
-Required — the build fails without these:
+Required — the **production** build fails, naming the variable, without these
+(`scripts/check-env.ts` runs first in `npm run build`, and `src/instrumentation.ts`
+checks again when the server starts):
 
 | Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | the Neon **pooled** string (`-pooler` in the host) |
+| `DATABASE_URL` | the Neon **pooled** string (`-pooler` in the host); not a local address |
 | `DIRECT_DATABASE_URL` | the Neon **direct** string |
-| `AUTH_SECRET` | a fresh `npx auth secret` — not your local one |
-| `NEXT_PUBLIC_SITE_URL` | `https://your-domain.com` |
-| `NEXTAUTH_URL` | the same origin |
+| `AUTH_SECRET` | a fresh `npx auth secret`, at least 32 characters — not your local one |
+| `NEXT_PUBLIC_SITE_URL` | `https://your-domain.com` — `https://`, never localhost |
+
+`NEXTAUTH_URL` is **not required** (sign-in trusts the request host), but if you
+set it, it must be the public origin: a localhost value fails the check.
+
+These checks apply only when `VERCEL_ENV=production`. Previews, CI and local
+builds are not affected, because they also run with `NODE_ENV=production` and
+CI deliberately builds with throwaway values.
+
+The check also fails the build for a half-configured integration: Razorpay with
+some but not all of its three variables, or `EMAIL_SERVER_HOST` without its user,
+password and `EMAIL_FROM`.
 
 Optional — each feature switches off cleanly when the value is absent, so add
 them when you are ready:
@@ -166,7 +178,7 @@ them when you are ready:
 | --- | --- |
 | Google sign-in | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` |
 | Real email | `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM`, `STORE_NOTIFICATION_EMAIL` |
-| Online payment | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`, `RAZORPAY_WEBHOOK_SECRET` (**all four**; without the webhook secret online payment is switched off) |
+| Online payment | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (**all three**; without the webhook secret online payment is switched off, and a partial set fails the production build) |
 | Shared rate limiting | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, optionally `TRUSTED_PROXY_HOPS` |
 | Generative assistant | `ANTHROPIC_API_KEY` |
 
@@ -175,13 +187,55 @@ Never add `SEED_ADMIN_EMAIL` here — seeding is a local operation, on purpose.
 **Preview deployments.** Anything you push to a non-production branch builds
 with the Preview environment, and that build runs `prisma migrate deploy`
 against whatever database it is given. If you only ever push to `master` this
-never comes up. If you do use branches, make a Neon branch for previews and
-give Preview its own `DATABASE_URL` / `DIRECT_DATABASE_URL`. Do not let a
-preview point at production.
+never comes up. If you do use branches:
+
+- Give Preview its own database — a Neon branch with its own `DATABASE_URL` /
+  `DIRECT_DATABASE_URL`. Never let a preview point at production.
+- **Do not set the `EMAIL_SERVER_*` variables on Preview.** A preview build runs
+  with `NODE_ENV=production`, which is the condition the old rule used to decide
+  whether to send mail. The store's own mail (orders, enquiries, commissions)
+  now also requires `VERCEL_ENV=production`, so a preview never delivers it —
+  but sign-in links are sent by Auth.js's provider and go to whatever address
+  is typed whenever SMTP is configured, so leave SMTP off Preview anyway.
+- Use Razorpay **test** keys on Preview, never live ones.
+
+### Where the logs and alerts come from
+
+Every server-side event is one JSON line with a `level` and an `event`
+(`src/lib/log.ts`). In Vercel, **Logs** can filter on them; point a log drain or
+alert at:
+
+| Search | Means |
+| --- | --- |
+| `level:error` | something that needs a person: failed payment recording, a rejected webhook, a failed mail, an unhandled error |
+| `event:webhook.signature_invalid` | Razorpay deliveries are being refused — almost always a wrong `RAZORPAY_WEBHOOK_SECRET` |
+| `event:webhook.handler_failed` | a real payment could not be recorded; Razorpay will retry, but look |
+| `event:payment.late_for_cancelled_order` | a customer paid for an order that had been cancelled — refund by hand |
+| `event:error.unhandled` | a server or browser error; `digest` matches the code shown on the error page |
+| `event:rate_limit.degraded` | Upstash is missing or unreachable, so limits are per-instance |
+
+No email address, phone number, address, token or secret is ever written to a
+log line; order numbers and internal ids are.
+
+### Uptime check
+
+`GET /api/health` returns `200 {"ok":true}` when the app is up and Postgres
+answers, and `503 {"ok":false}` otherwise. It carries no other information and
+is never cached. Point an uptime monitor (UptimeRobot, Better Stack, Vercel's
+own checks) at `https://<your-domain>/api/health` every minute or five, and
+alert on anything other than 200. This is **external configuration**: nothing in
+the repository can create the monitor.
+
+### Backups
+
+Neon keeps a point-in-time history whose length depends on the plan, and that
+number is not visible from this repository. Confirm it in the Neon console, and
+read `docs/runbook-backup-restore.md` for how to take your own dump and how to
+restore.
 
 ---
 
-## Step 4 — Seed the catalogue, once
+## Step 4 — Seed the reference data, once
 
 The build deliberately never seeds — a build that re-seeds is a build that can
 overwrite live data. Run it yourself, from your machine, against the
@@ -191,7 +245,7 @@ overwrite live data. Run it yourself, from your machine, against the
 DATABASE_URL="<production-direct-url>" \
 DIRECT_DATABASE_URL="<production-direct-url>" \
 SEED_ADMIN_EMAIL="you@your-domain.com" \
-npm run db:seed
+npm run db:seed:reference
 ```
 
 On PowerShell:
@@ -200,8 +254,34 @@ On PowerShell:
 $env:DATABASE_URL="<production-direct-url>"
 $env:DIRECT_DATABASE_URL="<production-direct-url>"
 $env:SEED_ADMIN_EMAIL="you@your-domain.com"
-npm run db:seed
+npm run db:seed:reference
 ```
+
+**`db:seed:reference`, not `db:seed`.** The reference seed creates the
+categories, fabrics, motifs, the eight dyes, the journal entries and the admin
+account, and **no products**. It only adds what is missing — running it twice
+changes nothing, and it never edits or deletes an existing row. It refuses to run
+without a real `SEED_ADMIN_EMAIL` (not blank, not `@example.com`).
+
+`npm run db:seed` is the development seed: it **wipes** orders, products, carts
+and reviews first and then loads the 43 sample pieces with placeholder images.
+It now refuses to run against any host that is not local. Do not point it at a
+real database (setting `SEED_ALLOW_REMOTE_RESET=1` overrides that for a
+disposable remote database, and nothing else).
+
+The catalogue itself is added afterwards, in the admin: **`/admin/products/new`**.
+A new piece is created as a draft; it can go live once it has at least one
+photograph. Photographs are stored in the database (no object-storage account or
+variable is needed) and served from `/media/product/<id>`.
+
+Photograph limits: JPEG, PNG or WebP only (checked by content, not by file name
+or the browser's claim), at most 4 MB each (Vercel rejects request bodies over
+4.5 MB), at most 8 per piece, at most 12 000 px on a side. Compress a phone photo
+before uploading if it is larger. Pieces seeded with `/images/...` paths keep
+working; a piece can mix both kinds.
+
+A piece is archived, never deleted: carts, wishlists, reviews and past orders
+refer to it. A photograph that a past order recorded cannot be removed.
 
 `SEED_ADMIN_EMAIL` becomes the only admin account. Sign in at `/signin` with
 that address to reach `/admin`; with SMTP configured the magic link arrives by
@@ -219,6 +299,7 @@ Work down this list; each line tells you which piece is wrong when it fails.
 | Build log ends with `snapshotted N server action ids` | the build completed fully |
 | `/` renders | the app is up |
 | `/shop` lists products | `DATABASE_URL` is good **and** the seed ran. An error boundary on every product page is almost always the database, not the code |
+| `/api/health` returns `{"ok":true}` | the app can reach the database |
 | `/api/search?q=ramayana` returns results | case-insensitive search works (an empty-but-valid response is the classic regression) |
 | `/signin` sends a magic link by email, not to the console | SMTP is configured |
 | Google button appears and returns to *your* domain | OAuth origins and redirect URIs are registered |
@@ -255,7 +336,10 @@ Same repository, same build, one service. Database still on Neon.
      attach a custom domain.
 8. Deploy, then seed once (Step 4) and verify (Step 5).
 9. Point the Razorpay webhook at
-   `https://your-service.onrender.com/api/razorpay/webhook`.
+   `https://your-service.onrender.com/api/razorpay/webhook` and subscribe it to
+   **`payment.captured`, `payment.failed`, `refund.processed` and
+   `refund.failed`**. Without the two refund events a refund stays "pending" in
+   the admin until someone checks it by hand.
 
 Render honours `engines.node` (`24.x`), so no `NODE_VERSION` variable is
 needed.
@@ -337,6 +421,24 @@ bucket.
 webhook secret silently stops offering online payment (Cash on Delivery is
 unaffected) and logs which variable is missing.
 
+**Refunds: what has to be true, and how to check it before going live.**
+Refunds go through Razorpay's refund API, which this repository has only ever
+exercised against a fake. Before live keys are switched on, in **test mode**:
+take a test payment, refund it from `/admin/orders/<number>` for part of the
+amount, then the rest, and confirm each moves from *On its way* to *Refunded*
+once Razorpay's webhook arrives (Razorpay dashboard → Webhooks shows the
+`refund.processed` delivery as 200). Also refund one from the Razorpay dashboard
+by hand and confirm it appears on the order. Two details are taken from
+Razorpay's documentation, not from a live call, and are worth checking in that
+run: the `X-Refund-Idempotency` header, and that the refund's `notes` come back
+on the webhook.
+
+**Two store decisions are deliberately left unset.** `site.checkout.codMaxTotal`
+(in `src/content/site.ts`) is the largest order, in paise, that may be paid for
+on delivery; with no value there is no limit. `returnWindowDays` in `content/policy.ts`
+is 7, which is what the shipping page has always said; the page, the return
+form and the check all read that one number.
+
 **A payment arrives for an order that was already cancelled.** The order stays
 cancelled, its payment status becomes `LATE_PAID`, and the store inbox gets a
 "Refund needed" email. Nothing refunds automatically: issue the refund in the
@@ -358,7 +460,8 @@ is unreachable, the *build* fails, in files that are perfectly correct.
 | --- | --- |
 | Ship a change | push to `master` — migrations run automatically |
 | Add a schema change | `npm run db:migrate` locally, commit the migration, push |
-| Add a product | `/admin` on the live site |
+| Add a product | `/admin/products/new` — draft first, upload photographs, then set it live |
+| Take or restore a backup | `docs/runbook-backup-restore.md` |
 | Rotate a secret | change it in the host's environment, then redeploy |
 | Check before pushing | `npm run typecheck && npm run lint && npm test && npm run build`, then `npm start` + `npm run smoke` + `npm run audit:layout` |
 

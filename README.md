@@ -49,9 +49,11 @@ The seed creates an admin user (`SEED_ADMIN_EMAIL`, default `admin@example.com`)
 | `npm run setup` | generate + migrate + seed, in one go |
 | `npm run db:migrate` | Create and apply a migration after a schema change |
 | `npm run db:deploy` | Apply pending migrations (what CI and production run) |
-| `npm run db:seed` | Reseed catalogue, journal and admin user |
+| `npm run db:seed` | **Development only.** Wipe, then load reference data, the 43 sample pieces and an admin. Refuses a non-local database |
+| `npm run db:seed:reference` | **Production-safe.** Reference data and the admin only, no products; additive and idempotent. Needs `SEED_ADMIN_EMAIL` |
+| `npm run db:seed:sample` | The sample catalogue on top of existing reference data (development and staging) |
 | `npm run db:reset` | Wipe, re-migrate and reseed (destructive) |
-| `npm run db:studio` | Prisma Studio — the CMS for editing pieces |
+| `npm run db:studio` | Prisma Studio — a raw database browser, for inspection; pieces are managed in `/admin/products` |
 | `npm run db:push` | Push the schema without a migration. Local spikes only. |
 | `npm run placeholders` | Write placeholder images (`--force` to overwrite) |
 | `npm run smoke` | End-to-end test of the purchase path against a running server |
@@ -137,7 +139,7 @@ src/
     journal/             Journal index and posts
     contact/  care/  shipping/  privacy/  terms/
     cart/  checkout/  orders/track/  account/  wishlist/  search/  signin/
-    admin/               Dashboard, orders, catalogue, commissions, enquiries
+    admin/               Dashboard, orders, customers (read-only), catalogue (create, edit, photographs, archive), commissions, enquiries
     actions/             Server actions: cart, checkout, forms, admin, account
     api/                 Auth.js handler, Razorpay create/verify, Razorpay webhook
   components/
@@ -345,33 +347,39 @@ connection strings — the pooled one (host contains `-pooler`) and the direct
 one.
 
 **2. Set the environment variables** in Vercel → Settings → Environment
-Variables, for Production *and* Preview:
+Variables, for **Production**. A Production build is checked by
+`scripts/check-env.ts` and fails, naming the variable, if `AUTH_SECRET`,
+`NEXT_PUBLIC_SITE_URL` or the database URLs are missing or unsafe. Preview is
+different — see "Preview deployments" in `DEPLOYMENT.md` (its own database, no
+SMTP, Razorpay test keys):
 
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | the **pooled** Neon string |
 | `DIRECT_DATABASE_URL` | the **direct** Neon string |
 | `AUTH_SECRET` | `npx auth secret`, or `openssl rand -base64 32` |
-| `NEXTAUTH_URL` | `https://yourdomain` |
+| `NEXTAUTH_URL` | optional; if set, `https://yourdomain` (never localhost) |
 | `NEXT_PUBLIC_SITE_URL` | `https://yourdomain` |
 
 Optional, and each degrades cleanly when absent:
 `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET`, the `EMAIL_SERVER_*` block plus
 `STORE_NOTIFICATION_EMAIL`, `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET`/
-`NEXT_PUBLIC_RAZORPAY_KEY_ID` plus `RAZORPAY_WEBHOOK_SECRET`, and
-`ANTHROPIC_API_KEY`.
+`RAZORPAY_WEBHOOK_SECRET` (all three or none), and `ANTHROPIC_API_KEY`.
 
 `NEXT_PUBLIC_SITE_URL` is worth setting even though the build no longer breaks
 without it: `absoluteUrl()` falls back to Vercel's own injected domain, which
 is right for a preview but wrong for a custom domain, and it is the value
 behind every canonical tag, Open Graph image and `sitemap.xml` entry.
 
-**3. Seed the catalogue, once.** The build applies migrations but deliberately
-does not seed — a build that re-seeds is a build that can overwrite live data.
-Against the **direct** URL, from your machine:
+**3. Seed the reference data, once.** The build applies migrations but
+deliberately does not seed — a build that re-seeds is a build that can overwrite
+live data. `db:seed:reference` creates the categories, fabrics, motifs, dyes,
+journal entries and the admin account (`SEED_ADMIN_EMAIL`, required), adds only
+what is missing and creates **no products**. Against the **direct** URL, from your
+machine:
 
 ```bash
-DATABASE_URL="<direct-url>" DIRECT_DATABASE_URL="<direct-url>" npm run db:seed
+DATABASE_URL="<direct-url>" DIRECT_DATABASE_URL="<direct-url>" SEED_ADMIN_EMAIL="you@yourdomain" npm run db:seed:reference
 ```
 
 **4. Deploy.** Push to `master`.
@@ -518,10 +526,21 @@ account-recovery operation rather than a profile field.
 
 Orders can be cancelled by the customer while nothing has been drawn
 (`PENDING` or `CONFIRMED`). That returns stock to the catalogue in the same
-transaction and marks a paid order `REFUNDED`. After that it becomes a written
-request instead — weeks of one person's hand are already committed, and
-hand-painted work has no returnable-condition checklist a form could apply, so
-a person decides.
+transaction and marks a paid order `REFUND_PENDING` — money is owed, not yet
+returned. After that it becomes a written request instead — weeks of one
+person's hand are already committed, and a person decides.
+
+**Refunds** are made from the order page in the admin. An online payment is
+refunded through Razorpay (the customer is emailed when it starts and again when
+Razorpay confirms it); a cash order, or money the store sent itself, is recorded
+with the reference that proves it. `REFUNDED` is written only once money has
+actually gone back, and `PARTIALLY_REFUNDED` for anything less.
+
+**Returns** are a queue at `/admin/returns`. A customer can open one on a
+delivered order within `site.shipping.returnWindowDays` of delivery (7); the
+store approves or declines it, marks the piece received, chooses whether it goes
+back on sale, and refunds an amount it sets, so a deduction such as return
+postage is the store's call, not the code's.
 
 Reviews are restricted to the person a piece was delivered to. On a catalogue
 that is almost entirely one-of-one there is only ever one buyer, so "someone who
