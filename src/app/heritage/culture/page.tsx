@@ -58,7 +58,7 @@ export default function CulturePage() {
             >
               <span
                 aria-hidden="true"
-                className="tabular font-display text-2xl leading-none text-primary/60"
+                className="tabular font-display text-2xl leading-none text-primary/70"
               >
                 {String(i + 1).padStart(2, '0')}
               </span>

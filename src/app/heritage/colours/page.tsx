@@ -62,7 +62,10 @@ export default function ColoursPage() {
                     style={{ backgroundColor: c.hex }}
                   >
                     <div>
-                      <h2 className="font-display text-lg leading-tight">{c.name}</h2>
+                      {/* Bold at 20px is WCAG "large text" (3:1). On the pink swatch the dark
+                          ink scores 4.27 against 4.5 at regular weight, and changing the
+                          swatch would be editing the family's own colour. */}
+                      <h2 className="font-display text-xl font-bold leading-tight">{c.name}</h2>
                       {c.localName && <p className="text-xs opacity-80">{c.localName}</p>}
                     </div>
                   </div>

@@ -60,7 +60,7 @@ export default function CarePage() {
             {rules.map((rule, i) => (
               <li key={rule.title} className="flex gap-5">
                 <span
-                  className="tabular font-display text-2xl leading-none text-primary/60"
+                  className="tabular font-display text-2xl leading-none text-primary/70"
                   aria-hidden="true"
                 >
                   {String(i + 1).padStart(2, '0')}

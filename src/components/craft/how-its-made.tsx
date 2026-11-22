@@ -106,7 +106,7 @@ export function HowItsMade() {
         <div className="mt-10 md:mt-14">
           <div
             className="relative"
-            role="tablist"
+            role="group"
             aria-label="Stages of making"
             onKeyDown={(e) => {
               if (e.key === 'ArrowRight') go(stage + 1);
@@ -132,8 +132,7 @@ export function HowItsMade() {
                   <li key={s.n}>
                     <button
                       type="button"
-                      role="tab"
-                      aria-selected={active}
+                      aria-current={active ? 'step' : undefined}
                       aria-label={`Stage ${s.n}: ${s.short}`}
                       tabIndex={active ? 0 : -1}
                       onClick={() => go(i)}
@@ -164,7 +163,7 @@ export function HowItsMade() {
                 key={s.n}
                 className={cn(
                   'w-11 text-center text-label uppercase tracking-[0.1em] transition-colors duration-300',
-                  i === stage ? 'text-primary' : 'text-muted-foreground/70',
+                  i === stage ? 'text-primary' : 'text-muted-foreground',
                 )}
               >
                 {s.short}
@@ -237,7 +236,7 @@ export function HowItsMade() {
               <span lang="te" className="font-telugu text-sm text-primary/90 md:text-base">
                 [{current.telugu.script}]
               </span>
-              <span className="font-inscription text-label uppercase tracking-[0.14em] text-muted-foreground/75">
+              <span className="font-inscription text-label uppercase tracking-[0.14em] text-muted-foreground">
                 {current.telugu.roman}
               </span>
             </p>
@@ -275,7 +274,7 @@ export function HowItsMade() {
                   <span lang="te" className="font-telugu text-primary/90">
                     [{term.script}]
                   </span>
-                  <span className="font-inscription text-label uppercase tracking-[0.12em] text-muted-foreground/80">
+                  <span className="font-inscription text-label uppercase tracking-[0.12em] text-muted-foreground">
                     {term.roman}
                   </span>
                   <span className="text-muted-foreground/90">— {term.gloss}</span>

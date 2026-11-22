@@ -77,6 +77,7 @@ export function ShopSubnav({
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'inline-flex h-9 items-center whitespace-nowrap rounded-sm border px-3 text-sm transition-colors',
+                      '[@media(pointer:coarse)]:h-11',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       active
                         ? 'border-primary bg-primary text-primary-foreground'
@@ -148,6 +149,7 @@ export function FilterTrigger({
       onClick={onClick}
       className={cn(
         'inline-flex h-9 items-center gap-2 rounded-sm border px-3 text-sm font-medium transition-colors',
+        '[@media(pointer:coarse)]:h-11',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         active
           ? 'border-primary bg-primary/[0.08] text-primary'
@@ -242,7 +244,7 @@ function ScrollRail({ label, children }: { label: string; children: React.ReactN
           <button
             type="button"
             onClick={() => scrollBy(-1)}
-            className="absolute left-0 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+            className="absolute left-0 top-1/2 inline-flex h-9 w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             <span className="sr-only">Show earlier types</span>
@@ -259,7 +261,7 @@ function ScrollRail({ label, children }: { label: string; children: React.ReactN
           <button
             type="button"
             onClick={() => scrollBy(1)}
-            className="absolute right-0 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+            className="absolute right-0 top-1/2 inline-flex h-9 w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
             <span className="sr-only">Show more types</span>

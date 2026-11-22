@@ -104,7 +104,7 @@ export function ColourWalk({ colours }: { colours: ColourStory[] }) {
         <div className="mt-10 md:mt-14">
           <div
             className="relative"
-            role="tablist"
+            role="group"
             aria-label="Natural colours"
             onKeyDown={(e) => {
               if (e.key === 'ArrowRight') go(index + 1);
@@ -128,8 +128,7 @@ export function ColourWalk({ colours }: { colours: ColourStory[] }) {
                   <li key={colour.id}>
                     <button
                       type="button"
-                      role="tab"
-                      aria-selected={active}
+                      aria-current={active ? 'step' : undefined}
                       aria-label={colour.name}
                       tabIndex={active ? 0 : -1}
                       onClick={() => go(i)}
@@ -154,7 +153,7 @@ export function ColourWalk({ colours }: { colours: ColourStory[] }) {
                 key={colour.id}
                 className={cn(
                   'w-11 text-center text-label uppercase tracking-[0.1em] transition-colors duration-300',
-                  i === index ? 'text-primary' : 'text-muted-foreground/70',
+                  i === index ? 'text-primary' : 'text-muted-foreground',
                 )}
               >
                 {colour.name.split(' ')[0]}
@@ -231,13 +230,13 @@ export function ColourWalk({ colours }: { colours: ColourStory[] }) {
 
             <dl data-animate className="mt-4 flex flex-col gap-3 border-y border-border py-4">
               <div className="flex flex-wrap gap-x-3 text-sm">
-                <dt className="w-20 shrink-0 uppercase tracking-[0.12em] text-muted-foreground/70">
+                <dt className="w-20 shrink-0 uppercase tracking-[0.12em] text-muted-foreground">
                   From
                 </dt>
                 <dd className="flex-1">{current.source}</dd>
               </div>
               <div className="flex flex-wrap gap-x-3 text-sm">
-                <dt className="w-20 shrink-0 uppercase tracking-[0.12em] text-muted-foreground/70">
+                <dt className="w-20 shrink-0 uppercase tracking-[0.12em] text-muted-foreground">
                   Applied
                 </dt>
                 <dd className="flex-1">{current.method}</dd>

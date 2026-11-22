@@ -2,7 +2,8 @@ import type { NavItem } from './site';
 import { heritageModules } from './heritage-modules';
 
 /**
- * The header and the mobile drawer: five doors, in the order a buyer needs them.
+ * The header and the mobile drawer: four doors, in the order a buyer needs them.
+ * Collections is a section of the Shop menu, not a door of its own.
  *
  * It lives beside `site.ts` rather than in it because the Heritage panel is
  * built from `heritageModules`, which itself reads `site` — putting both in one
@@ -26,12 +27,8 @@ export const mainNav: NavItem[] = [
       { label: 'Blouse Pieces', href: '/types/blouse-pieces', hint: 'Stitched or unstitched' },
       { label: 'Premium', href: '/collections/premium', hint: 'Signed and exhibition grade' },
       { label: 'New Arrivals', href: '/collections/new-arrivals', hint: 'Newest off the line' },
+      { label: 'All collections', href: '/collections', hint: 'Featured, premium and new work' },
     ],
-  },
-  {
-    label: 'Collections',
-    href: '/collections',
-    hint: 'Featured, premium and new work',
   },
   {
     label: 'Heritage',

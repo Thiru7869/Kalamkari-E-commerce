@@ -65,7 +65,7 @@ export default async function MotifsPage() {
                       )}
                     </div>
                     <div className="flex flex-col justify-center p-5 sm:p-7">
-                      <p className="tabular font-inscription text-label tracking-[0.14em] text-primary/70">
+                      <p className="tabular font-inscription text-label tracking-[0.14em] text-primary">
                         {String(i + 1).padStart(2, '0')}
                       </p>
                       <h2 className="mt-1 font-display text-display-sm">{motif.name}</h2>

@@ -129,8 +129,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                   shipping settings as the Shipping & returns section below. */}
               {!soldOut && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Dispatched from Srikalahasti. Delivery in {site.shipping.domesticDays} across
-                  India.
+                  Dispatched from {site.location.town}. Delivery usually{' '}
+                  {site.shipping.domesticDays} from dispatch.
                 </p>
               )}
 
@@ -356,8 +356,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                   <AccordionTrigger>Shipping &amp; returns</AccordionTrigger>
                   <AccordionContent>
                     <p>
-                      Dispatched from {site.location.town}. Delivery across India in{' '}
-                      {site.shipping.domesticDays}. Free over{' '}
+                      Dispatched from {site.location.town}. Delivery across India usually{' '}
+                      {site.shipping.domesticDays} from dispatch. Free over{' '}
                       {formatPrice(site.shipping.freeAbove)}; otherwise{' '}
                       {formatPrice(site.shipping.flatRate)}.
                     </p>
@@ -368,12 +368,28 @@ export default async function ProductPage({ params }: { params: Params }) {
                       for return — but if a piece arrives damaged or is not what was
                       described, write to us and we will make it right.
                     </p>
+                    <p className="mt-3">
+                      Changed your mind? A piece can come back within{' '}
+                      {site.shipping.returnWindowDays} days of delivery if it is unworn,
+                      unwashed and undamaged.{' '}
+                      <Link href="/shipping" className="text-primary underline underline-offset-4">
+                        Full terms
+                      </Link>
+                      .
+                    </p>
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
 
               <p className="mt-8 rounded-sm border border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">
-                Not sure? Every piece here went through{' '}
+                Wondering whether it is hand-drawn or printed?{' '}
+                <Link
+                  href="/our-story#hand-vs-printed-heading"
+                  className="text-primary underline underline-offset-4"
+                >
+                  Six things you can check yourself
+                </Link>
+                . Every piece here went through{' '}
                 <Link href="/process" className="text-primary underline underline-offset-4">
                   the same twenty-three steps
                 </Link>

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { Heart, Search, ShoppingBag } from 'lucide-react';
+import { Heart, Search, ShoppingBag, User } from 'lucide-react';
 import { getCartCount } from '@/lib/cart';
 import { auth } from '@/auth';
 import { mainNav } from '@/content/nav';
@@ -106,6 +106,17 @@ export async function SiteHeader() {
           </SearchOverlay>
 
           <ThemeToggle className="hidden sm:inline-flex" />
+
+          {/* The account was reachable on a phone (the drawer) and from the footer,
+              but not from the desktop header. Signed out, /account is the
+              sign-in page, so one link serves both. */}
+          <Link
+            href="/account"
+            className="hidden h-11 w-11 items-center justify-center rounded-sm transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
+          >
+            <User className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
+            <span className="sr-only">{session?.user ? 'Your account' : 'Sign in'}</span>
+          </Link>
 
           <Link
             href="/wishlist"

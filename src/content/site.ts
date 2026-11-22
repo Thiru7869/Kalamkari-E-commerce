@@ -277,17 +277,9 @@ export const footerNav = [
       { label: 'Paintings', href: '/types/paintings' },
       { label: 'Home Decor', href: '/types/home-decor' },
       { label: 'Blouse Pieces', href: '/types/blouse-pieces' },
-      { label: 'Everything', href: '/' },
-    ],
-  },
-  {
-    title: 'Collections',
-    links: [
-      { label: 'Featured Sarees', href: '/collections/featured-sarees' },
       { label: 'Premium', href: '/collections/premium' },
       { label: 'New Arrivals', href: '/collections/new-arrivals' },
       { label: 'Sold Archive', href: '/archive' },
-      { label: 'Commission a Piece', href: '/custom' },
     ],
   },
   {
@@ -295,10 +287,9 @@ export const footerNav = [
     links: [
       { label: 'What is Kalamkari?', href: '/process#what-is-kalamkari' },
       { label: 'The 23 Steps', href: '/process' },
-      // Heritage also has its own door in the header (src/content/nav.ts).
       { label: 'Heritage of Kalamkari', href: '/heritage' },
-      { label: 'Our Story', href: '/our-story' },
       { label: 'Natural Dyes', href: '/process#dyes' },
+      { label: 'Our Story', href: '/our-story' },
       { label: 'Journal', href: '/journal' },
     ],
   },
@@ -306,18 +297,12 @@ export const footerNav = [
     title: 'Help',
     links: [
       { label: 'Questions', href: '/faq' },
-      { label: 'Track an Order', href: '/orders/track' },
       { label: 'Care & Washing', href: '/care' },
       { label: 'Shipping & Returns', href: '/shipping' },
-      { label: 'Design a Custom Piece', href: '/custom' },
-    ],
-  },
-  {
-    title: 'Store',
-    links: [
-      { label: 'Visit Us', href: '/contact' },
+      { label: 'Track an Order', href: '/orders/track' },
+      { label: 'Commission a Piece', href: '/custom' },
+      { label: 'Visit & Contact', href: '/contact' },
       { label: 'Your Account', href: '/account' },
-      { label: 'Wishlist', href: '/wishlist' },
     ],
   },
 ] as const;

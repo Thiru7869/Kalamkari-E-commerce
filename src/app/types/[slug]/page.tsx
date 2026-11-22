@@ -497,7 +497,7 @@ export default async function TypePage({
           <ol className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
             {commissionTimeline.map((step) => (
               <li key={step.n} className="border-t border-border pt-4">
-                <span className="tabular font-inscription text-sm text-primary/80">{step.n}</span>
+                <span className="tabular font-inscription text-sm text-primary">{step.n}</span>
                 <h3 className="mt-1.5 font-display text-lg leading-snug">{step.title}</h3>
                 <p className="mt-1.5 text-xs uppercase tracking-[0.1em] text-muted-foreground">
                   {step.when}

@@ -442,7 +442,7 @@ export default async function OurStoryPage() {
                     <div className="flex items-baseline gap-3.5">
                       <span
                         aria-hidden="true"
-                        className="tabular font-inscription text-sm text-primary/70"
+                        className="tabular font-inscription text-sm text-primary"
                       >
                         {String(i + 1).padStart(2, '0')}
                       </span>
@@ -521,7 +521,7 @@ export default async function OurStoryPage() {
                     <div className="flex items-baseline gap-3.5">
                       <span
                         aria-hidden="true"
-                        className="tabular font-inscription text-sm text-primary/70"
+                        className="tabular font-inscription text-sm text-primary"
                       >
                         {String(i + 1).padStart(2, '0')}
                       </span>

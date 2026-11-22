@@ -46,7 +46,7 @@ export function HandVsPrinted({
         </div>
 
         {/* ---- The table ------------------------------------------------- */}
-        <div className="mt-10 overflow-x-auto md:mt-14">
+        <div className="mt-10 overflow-x-auto md:mt-14 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label="Hand-drawn and printed cloth compared" tabIndex={0}>
           <table className="w-full min-w-[40rem] border-collapse text-sm">
             <caption className="sr-only">
               Differences between hand-drawn pen Kalamkari and printed cloth

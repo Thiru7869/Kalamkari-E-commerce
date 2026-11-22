@@ -164,7 +164,7 @@ export default function ProcessPage() {
                   <div className="flex items-baseline gap-3.5">
                     <span
                       aria-hidden="true"
-                      className="tabular font-inscription text-sm text-primary/70"
+                      className="tabular font-inscription text-sm text-primary"
                     >
                       {String(i + 1).padStart(2, '0')}
                     </span>
@@ -213,7 +213,7 @@ export default function ProcessPage() {
             </p>
           </div>
 
-          <div className="mt-10 overflow-x-auto">
+          <div className="mt-10 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label="Natural dyes: sources and how each is applied" tabIndex={0}>
             <table className="w-full min-w-[44rem] border-collapse text-sm">
               <caption className="sr-only">
                 Natural dyes used in Srikalahasti Kalamkari, their sources and how each is

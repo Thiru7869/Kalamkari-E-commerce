@@ -87,6 +87,35 @@ export default function HeritagePage() {
           </Link>
         </div>
       </section>
+
+      {/* Purpose: the eight reads above end here, and the next step for
+          somebody who has read them is a piece, not another page about the
+          craft. These go to the pieces themselves. */}
+      <section className="container pb-16 md:pb-20" aria-labelledby="pieces-heading">
+        <h2 id="pieces-heading" className="font-display text-display-sm">
+          Find a piece made this way
+        </h2>
+        <ul className="mt-4 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-x-8">
+          <li>
+            <Link href="/types/sarees" className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-primary underline-offset-4 hover:underline">
+              Sarees
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link href="/" className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-primary underline-offset-4 hover:underline">
+              Everything in the store
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </li>
+          <li>
+            <Link href="/custom" className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-primary underline-offset-4 hover:underline">
+              Have one painted for you
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </li>
+        </ul>
+      </section>
     </>
   );
 }

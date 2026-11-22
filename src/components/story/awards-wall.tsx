@@ -179,7 +179,7 @@ export function AwardsWall() {
                       certificate looks like part of the certificate. */}
                   <figcaption
                     aria-hidden="true"
-                    className="tabular mt-1.5 font-inscription text-label uppercase tracking-[0.14em] text-muted-foreground/70 md:text-label"
+                    className="tabular mt-1.5 font-inscription text-label uppercase tracking-[0.14em] text-muted-foreground md:text-label"
                   >
                     {award.label}
                   </figcaption>

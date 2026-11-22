@@ -148,7 +148,7 @@ export default function CommissionPage() {
                     <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
                       {stage.body}
                     </p>
-                    <p className="mt-3 text-label uppercase tracking-[0.12em] text-muted-foreground/70">
+                    <p className="mt-3 text-label uppercase tracking-[0.12em] text-muted-foreground">
                       {stage.when}
                     </p>
                   </div>

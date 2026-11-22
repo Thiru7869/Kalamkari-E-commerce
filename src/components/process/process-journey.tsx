@@ -437,7 +437,7 @@ function StageSection({
           <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-3 border-t border-border pt-5 text-xs">
             {stage.materials?.length ? (
               <div className="min-w-0 max-w-full">
-                <dt className="uppercase tracking-[0.12em] text-muted-foreground/70">
+                <dt className="uppercase tracking-[0.12em] text-muted-foreground">
                   Materials
                 </dt>
                 <dd className="mt-1.5">{stage.materials.join(' · ')}</dd>
@@ -445,7 +445,7 @@ function StageSection({
             ) : null}
             {stage.duration && (
               <div>
-                <dt className="uppercase tracking-[0.12em] text-muted-foreground/70">Takes</dt>
+                <dt className="uppercase tracking-[0.12em] text-muted-foreground">Takes</dt>
                 <dd className="mt-1.5">{stage.duration}</dd>
               </div>
             )}
@@ -492,7 +492,7 @@ function StageSection({
                   </p>
 
                   {step.duration && (
-                    <p className="mt-2 text-xs uppercase tracking-[0.12em] text-muted-foreground/70">
+                    <p className="mt-2 text-xs uppercase tracking-[0.12em] text-muted-foreground">
                       {step.duration}
                     </p>
                   )}
@@ -672,11 +672,15 @@ function ClothFrame({
       {/* The caption repeats, word for word, what the live region above the
           article already announces on every stage change. Exposing both would
           read the same sentence twice. */}
+      {/* The caption follows the theme, not the dye's `ink`. The wash is the dye
+          under a 72–78% veil of the page background, so the ground behind this
+          text is always the theme's own; choosing ink from the dye alone put dark
+          text on a dark ground in dark mode wherever the tone was pale. */}
       <div className="mt-4 px-1">
         <p
           className={cn(
             'tabular font-inscription text-label uppercase tracking-[0.18em] transition-colors duration-700',
-            light ? 'text-cotton-100/80' : 'text-kasim-900/70',
+            'text-foreground/85',
           )}
           aria-hidden="true"
         >
@@ -693,7 +697,7 @@ function ClothFrame({
         <p
           className={cn(
             'mt-1.5 font-display text-xl leading-snug transition-colors duration-700',
-            light ? 'text-cotton-50' : 'text-kasim-950',
+            'text-foreground',
           )}
           aria-hidden="true"
         >
@@ -702,7 +706,7 @@ function ClothFrame({
         <p
           className={cn(
             'mt-2 text-sm leading-relaxed transition-colors duration-700',
-            light ? 'text-cotton-100/75' : 'text-kasim-900/75',
+            'text-foreground/85',
           )}
           aria-hidden="true"
         >

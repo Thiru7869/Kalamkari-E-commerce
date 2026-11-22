@@ -136,7 +136,7 @@ export function AppliedFilters({
             <button
               type="button"
               onClick={() => remove(chip)}
-              className="inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-sm border border-border bg-card px-3 text-sm transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-[2.25rem] [@media(pointer:coarse)]:min-h-11 items-center gap-1.5 rounded-sm border border-border bg-card px-3 text-sm transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {/* The dot carries no information the label does not — it is
                   there so a row of chips reads as colours at a glance, and it
@@ -161,7 +161,7 @@ export function AppliedFilters({
             <button
               type="button"
               onClick={clearAll}
-              className="inline-flex min-h-[2.25rem] items-center px-2 text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-[2.25rem] [@media(pointer:coarse)]:min-h-11 items-center px-2 text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Clear everything
             </button>

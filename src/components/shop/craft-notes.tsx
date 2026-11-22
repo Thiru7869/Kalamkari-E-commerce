@@ -99,7 +99,7 @@ export function HowThisIsMade({ typeLabel }: { typeLabel: string }) {
                   </p>
 
                   {stage.duration && (
-                    <p className="mt-3 font-inscription text-label uppercase tracking-[0.14em] text-muted-foreground/75">
+                    <p className="mt-3 font-inscription text-label uppercase tracking-[0.14em] text-muted-foreground">
                       {stage.duration}
                     </p>
                   )}
@@ -164,7 +164,7 @@ export function WhatToLookFor({ typeLabel }: { typeLabel: string }) {
         </RevealOnScroll>
 
         <RevealOnScroll delay={0.06}>
-          <div className="mt-9 overflow-x-auto md:mt-12">
+          <div className="mt-9 overflow-x-auto md:mt-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" aria-label="Six checks that tell hand-drawn from printed cloth" tabIndex={0}>
             <table className="w-full min-w-[40rem] border-collapse text-sm">
               <caption className="sr-only">
                 Six checks that distinguish hand-drawn pen Kalamkari from block- or

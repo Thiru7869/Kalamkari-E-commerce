@@ -68,13 +68,6 @@ export function ProductCard({
 
         <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1.5">
           {product.masterpiece && <Badge variant="gold">Signed piece</Badge>}
-          {soldOut ? (
-            <Badge variant="muted">Sold</Badge>
-          ) : product.stock === 1 ? (
-            <Badge variant="outline" className="bg-background/90">
-              One of one
-            </Badge>
-          ) : null}
           {onSale && !soldOut && <Badge>Reduced</Badge>}
         </div>
 
@@ -93,63 +86,27 @@ export function ProductCard({
           </Link>
         </h3>
 
-        <p className="mt-1 line-clamp-2 text-sm leading-snug text-muted-foreground">
-          {product.summary}
-        </p>
+        {/*
+          The cloth, and one line on availability — nothing else but the price.
 
-        {/* The cloth only. */}
+          The card used to carry a two-line summary, the days of hand-work, a
+          "painted by" line and two badges over the photograph. All of that is
+          still on the product page, where a buyer who has chosen is deciding;
+          on a grid of forty-odd pieces it made every card a paragraph and the
+          grid a wall. The availability line says in words what the "one of one"
+          badge said on the picture, so the drawing itself is left uncovered.
+        */}
         {product.fabric && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span>{product.fabric.name}</span>
-          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{product.fabric.name}</p>
         )}
-
-        {/*
-          Days of hand-work, as a plain line.
-
-          A saree is priced on how many days one person spent drawing it, so the
-          figure stays on the card. It used to sit on the photograph in a blurred
-          chip, which covered part of the drawing; it now stands under the cloth,
-          in the same tracked capitals the site uses for every label.
-        */}
-        {product.craftDays != null && !soldOut && (
-          <p className="tabular mt-1.5 font-inscription text-label uppercase tracking-[0.12em] text-muted-foreground">
-            {product.craftDays} days by hand
-          </p>
-        )}
-
-        {/*
-          Who drew it.
-
-          On its own line rather than appended to the cloth row: that row is
-          specification, and this is not. It is the one fact on the card that
-          names a person.
-
-          Only where the store has confirmed it — 15 of the 43 pieces. The rest
-          say nothing rather than "artisan unknown", which would read as a gap
-          in the record instead of what it is, which is the store not having
-          told us yet.
-        */}
-        {product.artisan && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-            {/* The nib, at 10px. The site's one mark for "a hand did this". */}
-            <svg
-              viewBox="0 0 24 24"
-              className="h-2.5 w-2.5 shrink-0 text-primary/75"
-              aria-hidden="true"
-              fill="none"
-            >
-              <path
-                d="M17.8 3.4 20.6 6.2 9.9 16.9l-4.2 1.4 1.4-4.2z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-            </svg>
-            Painted by{' '}
-            <span className="font-medium text-foreground/85">{product.artisan}</span>
-          </p>
-        )}
+        <p
+          className={cn(
+            'mt-1 text-xs',
+            soldOut ? 'text-muted-foreground' : 'text-foreground/80',
+          )}
+        >
+          {soldOut ? 'Sold' : product.stock === 1 ? 'One of one · available' : 'Available'}
+        </p>
 
         <div className="mt-auto flex items-baseline gap-2 pt-2.5">
           <span className="tabular font-medium">{formatPrice(product.price)}</span>
