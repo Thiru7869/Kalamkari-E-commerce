@@ -19,6 +19,7 @@
     "setup": "prisma generate && prisma migrate deploy && npm run db:seed",
     "placeholders": "node scripts/generate-placeholders.mjs",
     "smoke": "node scripts/smoke-purchase.mjs",
+    "test:e2e": "node scripts/e2e/run.mjs",
     "audit:layout": "node scripts/audit-layout.mjs",
     "audit:contrast": "node scripts/contrast.mjs",
     "audit:ink": "node scripts/ink-check.mjs",

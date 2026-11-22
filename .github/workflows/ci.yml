@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   verify:
-    name: typecheck · lint · test · build · smoke
+    name: typecheck · lint · audits · test · build · smoke · e2e
     runs-on: ubuntu-latest
 
     # CI runs the same engine production runs. It used to run SQLite against a
@@ -86,6 +86,15 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Pure functions over the theme tokens and the content files: a second to
+      # run, no server. They catch a lightness nudged four points under AA, which
+      # no compiler or linter notices.
+      - name: Colour contrast audit
+        run: npm run audit:contrast
+
+      - name: Dye ink audit
+        run: npm run audit:ink
+
       - name: Unit tests
         run: npm test
 
@@ -112,3 +121,39 @@ jobs:
 
       - name: Smoke-test the purchase path
         run: npm run smoke
+
+      # Chromium for the layout audit and the end-to-end suite. Cached by the
+      # installed Playwright version so a normal run does not download it again.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Horizontal scroll, clipped text, off-screen elements, a missing <h1> and
+      # tap targets under 24px, at six widths, against the production build.
+      - name: Layout audit
+        run: npm run audit:layout
+
+      # Real browser, real production server, its own throwaway PostgreSQL
+      # (it never touches the database above). Browse, cart, checkout, account,
+      # order lifecycle, returns and refunds, admin and product photographs,
+      # newsletter, forms, keyboard. See scripts/e2e/run.mjs.
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Keep the end-to-end output on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-output
+          path: |
+            .e2e-output/*.png
+            .e2e-output/server-*.log
+            .e2e-output/csp-messages.tsv
+          if-no-files-found: ignore
+          retention-days: 7

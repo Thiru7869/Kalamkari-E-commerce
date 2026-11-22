@@ -68,3 +68,6 @@ scripts/tmp/
 
 # local development database created by `npm run dev`
 .local-db/
+
+# end-to-end run output (screenshots, session tokens, CSP survey)
+.e2e-output/

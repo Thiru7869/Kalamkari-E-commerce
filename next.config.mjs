@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Do not announce the framework on every response.
+  poweredByHeader: false,
 
   images: {
     formats: ['image/avif', 'image/webp'],
