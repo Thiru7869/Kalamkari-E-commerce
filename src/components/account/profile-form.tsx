@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
 import { updateProfile } from '@/app/actions/account';
 import { initialFormState } from '@/lib/form-state';
 import { Button } from '@/components/ui/button';
@@ -9,8 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/forms/field-error';
 
-function SaveButton() {
-  const { pending } = useFormStatus();
+function SaveButton({ pending }: { pending: boolean }) {
   return (
     <Button type="submit" disabled={pending}>
       {pending ? 'Saving…' : 'Save'}
@@ -35,10 +34,11 @@ export function ProfileForm({
   phone: string;
   email: string;
 }) {
-  const [state, formAction] = useActionState(updateProfile, initialFormState);
+  const [state, formAction, pending] = useActionState(updateProfile, initialFormState);
+  const submit = useRetainedSubmit(formAction);
 
   return (
-    <form action={formAction} className="mt-6 max-w-lg">
+    <form method="post" onSubmit={submit} className="mt-6 max-w-lg">
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <Label htmlFor="profile-name" required>
@@ -84,7 +84,7 @@ export function ProfileForm({
       </p>
 
       <div className="mt-5 flex items-center gap-4">
-        <SaveButton />
+        <SaveButton pending={pending} />
         {state.status !== 'idle' && state.message && (
           <p
             role="status"

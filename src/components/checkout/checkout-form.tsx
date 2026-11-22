@@ -1,7 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import { AlertCircle, Banknote, CreditCard, Loader2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
@@ -45,8 +44,7 @@ function StepNumber({ n }: { n: number }) {
   );
 }
 
-function SubmitButton({ method }: { method: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ method, pending }: { method: string; pending: boolean }) {
   return (
     <Button type="submit" size="lg" disabled={pending} aria-busy={pending} className="w-full">
       {pending ? (
@@ -81,7 +79,8 @@ export function CheckoutForm({
   /** The order total as text, repeated beside the button so it is in view when paying. */
   totalLabel?: string;
 }) {
-  const [state, formAction] = useActionState(placeOrder, initialCheckoutState);
+  const [state, formAction, pending] = useActionState(placeOrder, initialCheckoutState);
+  const [, startTransition] = useTransition();
   const codBlocked = Boolean(codLimitLabel);
   const [method, setMethod] = useState<'COD' | 'RAZORPAY'>(codBlocked && razorpayAvailable ? 'RAZORPAY' : 'COD');
   // Minted in the browser once the form is live, not during render, so the server
@@ -106,8 +105,20 @@ export function CheckoutForm({
 
   const fieldErrorCount = state.errors ? Object.values(state.errors).filter(Boolean).length : 0;
 
+  // Submitted through a transition, not `action={…}`: React 19 resets an
+  // uncontrolled form once its action finishes, so a single bad phone number
+  // emptied the email, the name and the whole address. Found in a browser, not
+  // by tsc, tests or the build. The person keeps what they typed. Checkout
+  // already needs script (the submission key is minted in an effect), so nothing
+  // is lost by not using the progressive-enhancement path.
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => formAction(data));
+  }
+
   return (
-    <form action={formAction} noValidate>
+    <form method="post" onSubmit={submit} noValidate>
       <input type="hidden" name="paymentMethod" value={method} />
       <input type="hidden" name="idempotencyKey" value={submissionKey} />
       <input type="hidden" name="country" value="India" />
@@ -369,7 +380,7 @@ export function CheckoutForm({
             <span className="tabular font-display text-xl">{totalLabel}</span>
           </p>
         )}
-        <SubmitButton method={method} />
+        <SubmitButton method={method} pending={pending} />
         <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
           By placing this order you agree to our{' '}
           <a href="/terms" className="underline underline-offset-4">terms</a> and{' '}

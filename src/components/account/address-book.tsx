@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
 import { toast } from '@/lib/toast';
 import { Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { saveAddress, deleteAddress, setDefaultAddress } from '@/app/actions/account';
@@ -25,8 +25,7 @@ export type AddressRow = {
   isDefault: boolean;
 };
 
-function SaveButton({ editing }: { editing: boolean }) {
-  const { pending } = useFormStatus();
+function SaveButton({ editing, pending }: { editing: boolean; pending: boolean }) {
   return (
     <Button type="submit" disabled={pending}>
       {pending ? 'Saving…' : editing ? 'Save changes' : 'Add address'}
@@ -45,13 +44,14 @@ function SaveButton({ editing }: { editing: boolean }) {
  * they were sent, which is exactly why moving house is safe.
  */
 export function AddressBook({ addresses }: { addresses: AddressRow[] }) {
-  const [state, formAction] = useActionState(saveAddress, initialFormState);
+  const [state, formAction, saving] = useActionState(saveAddress, initialFormState);
+  const submit = useRetainedSubmit(formAction);
   const [editing, setEditing] = useState<AddressRow | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // A successful save closes the form; the list re-renders from the server.
-  const formKey = `${editing?.id ?? 'new'}-${state.status}`;
+  const formKey = `${editing?.id ?? 'new'}-${state.status === 'success' ? 'saved' : 'open'}`;
 
   function beginEdit(address: AddressRow) {
     setEditing(address);
@@ -169,7 +169,7 @@ export function AddressBook({ addresses }: { addresses: AddressRow[] }) {
       {open && (
         <form
           key={formKey}
-          action={formAction}
+          method="post" onSubmit={submit}
           className="mt-6 max-w-2xl rounded-sm border border-border bg-card p-5 md:p-6"
         >
           <h3 className="font-display text-lg">
@@ -328,7 +328,7 @@ export function AddressBook({ addresses }: { addresses: AddressRow[] }) {
           </label>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <SaveButton editing={Boolean(editing)} />
+            <SaveButton editing={Boolean(editing)} pending={saving} />
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
               Cancel
             </Button>

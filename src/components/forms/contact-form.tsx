@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
@@ -11,8 +11,7 @@ import { initialFormState } from '@/lib/form-state';
 import { Honeypot } from './honeypot';
 import { FieldError } from './field-error';
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <Button type="submit" size="lg" disabled={pending} className="w-full">
       {pending ? 'Sending…' : 'Send message'}
@@ -21,7 +20,8 @@ function SubmitButton() {
 }
 
 export function ContactForm({ className }: { className?: string }) {
-  const [state, formAction] = useActionState(submitEnquiry, initialFormState);
+  const [state, formAction, pending] = useActionState(submitEnquiry, initialFormState);
+  const submit = useRetainedSubmit(formAction);
 
   if (state.status === 'success') {
     return (
@@ -36,7 +36,7 @@ export function ContactForm({ className }: { className?: string }) {
   }
 
   return (
-    <form action={formAction} className={className} noValidate>
+    <form method="post" onSubmit={submit} className={className} noValidate>
       <div className="grid gap-5">
         <div>
           <Label htmlFor="e-name" required>Your name</Label>
@@ -115,7 +115,7 @@ export function ContactForm({ className }: { className?: string }) {
       <Honeypot idPrefix="e" />
 
       <div className="mt-6">
-        <SubmitButton />
+        <SubmitButton pending={pending} />
         {state.status === 'error' && (
           <p role="alert" className="mt-3 text-sm text-destructive">
             {state.message}

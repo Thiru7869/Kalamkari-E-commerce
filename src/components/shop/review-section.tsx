@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
 import { Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
@@ -39,8 +39,7 @@ function Stars({ value, size = 'sm' }: { value: number; size?: 'sm' | 'md' }) {
   );
 }
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <Button type="submit" disabled={pending}>
       {pending ? 'Posting…' : 'Post review'}
@@ -71,7 +70,8 @@ export function ReviewSection({
   canReview: boolean;
   ineligibleReason: 'guest' | 'not-purchased' | 'already-reviewed' | null;
 }) {
-  const [state, formAction] = useActionState(submitReview, initialFormState);
+  const [state, formAction, pending] = useActionState(submitReview, initialFormState);
+  const submit = useRetainedSubmit(formAction);
   const [showForm, setShowForm] = useState(false);
   const [selectedRating, setSelectedRating] = useState(5);
 
@@ -111,7 +111,7 @@ export function ReviewSection({
 
         {canReview && showForm && state.status !== 'success' && (
           <form
-            action={formAction}
+            method="post" onSubmit={submit}
             className="mt-8 max-w-xl rounded-sm border border-border bg-background p-5 md:p-6"
           >
             <input type="hidden" name="productId" value={productId} />
@@ -174,7 +174,7 @@ export function ReviewSection({
             </div>
 
             <div className="mt-5 flex items-center gap-4">
-              <SubmitButton />
+              <SubmitButton pending={pending} />
               {state.status === 'error' && (
                 <p role="alert" className="text-sm text-destructive">
                   {state.message}

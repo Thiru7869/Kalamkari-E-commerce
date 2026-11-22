@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
 import { cancelOrder, requestReturn } from '@/app/actions/account';
 import { initialFormState } from '@/lib/form-state';
 import { RETURN_DESCRIPTIONS, isOpenReturn, returnLabel, type ReturnStatus } from '@/lib/returns';
@@ -10,8 +10,15 @@ import { Textarea } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FieldError } from '@/components/forms/field-error';
 
-function ConfirmButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
-  const { pending } = useFormStatus();
+function ConfirmButton({
+  label,
+  pendingLabel,
+  pending,
+}: {
+  label: string;
+  pendingLabel: string;
+  pending: boolean;
+}) {
   return (
     <Button type="submit" variant="outline" disabled={pending}>
       {pending ? pendingLabel : label}
@@ -69,7 +76,8 @@ export function OrderActions({
 }
 
 function CancelForm({ number }: { number: string }) {
-  const [state, formAction] = useActionState(cancelOrder, initialFormState);
+  const [state, formAction, pending] = useActionState(cancelOrder, initialFormState);
+  const submit = useRetainedSubmit(formAction);
   const [open, setOpen] = useState(false);
 
   if (state.status === 'success') {
@@ -93,7 +101,7 @@ function CancelForm({ number }: { number: string }) {
   }
 
   return (
-    <form action={formAction} className="mt-4 rounded-sm border border-border bg-muted/40 p-4">
+    <form method="post" onSubmit={submit} className="mt-4 rounded-sm border border-border bg-muted/40 p-4">
       <input type="hidden" name="number" value={number} />
 
       <p className="text-sm leading-relaxed text-muted-foreground">
@@ -114,7 +122,7 @@ function CancelForm({ number }: { number: string }) {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <ConfirmButton label="Cancel the order" pendingLabel="Cancelling…" />
+        <ConfirmButton label="Cancel the order" pendingLabel="Cancelling…" pending={pending} />
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
           Keep it
         </Button>
@@ -129,7 +137,8 @@ function CancelForm({ number }: { number: string }) {
 }
 
 function ReturnForm({ number }: { number: string }) {
-  const [state, formAction] = useActionState(requestReturn, initialFormState);
+  const [state, formAction, pending] = useActionState(requestReturn, initialFormState);
+  const submit = useRetainedSubmit(formAction);
   const [open, setOpen] = useState(false);
 
   if (state.status === 'success') {
@@ -153,7 +162,7 @@ function ReturnForm({ number }: { number: string }) {
   }
 
   return (
-    <form action={formAction} className="mt-4 rounded-sm border border-border bg-muted/40 p-4">
+    <form method="post" onSubmit={submit} className="mt-4 rounded-sm border border-border bg-muted/40 p-4">
       <input type="hidden" name="number" value={number} />
 
       <p className="text-sm leading-relaxed text-muted-foreground">
@@ -181,7 +190,7 @@ function ReturnForm({ number }: { number: string }) {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <ConfirmButton label="Send to the store" pendingLabel="Sending…" />
+        <ConfirmButton label="Send to the store" pendingLabel="Sending…" pending={pending} />
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
           Never mind
         </Button>

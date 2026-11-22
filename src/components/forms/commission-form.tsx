@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useRef, useState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
@@ -22,8 +22,7 @@ const PIECE_TYPES = [
   { value: 'other', label: 'Something else' },
 ];
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }: { pending: boolean }) {
   return (
     <Button type="submit" size="lg" disabled={pending} className="w-full">
       {pending ? 'Sending…' : 'Send to the store'}
@@ -32,7 +31,8 @@ function SubmitButton() {
 }
 
 export function CommissionForm({ className }: { className?: string }) {
-  const [state, formAction] = useActionState(submitCommission, initialFormState);
+  const [state, formAction, pending] = useActionState(submitCommission, initialFormState);
+  const submit = useRetainedSubmit(formAction);
 
   // The guide writes into these rather than replacing the fields, so somebody
   // who ignores it entirely gets exactly the form that was here before.
@@ -54,7 +54,7 @@ export function CommissionForm({ className }: { className?: string }) {
   }
 
   return (
-    <form action={formAction} className={className} noValidate>
+    <form method="post" onSubmit={submit} className={className} noValidate>
       <CommissionGuide
         className="mb-6"
         onApply={({ brief, pieceType: pt, fabric: fb, timeline: tl }) => {
@@ -217,7 +217,7 @@ export function CommissionForm({ className }: { className?: string }) {
       <Honeypot idPrefix="c" />
 
       <div className="mt-7">
-        <SubmitButton />
+        <SubmitButton pending={pending} />
         {state.status === 'error' && (
           <p role="alert" className="mt-3 text-sm text-destructive">
             {state.message}
