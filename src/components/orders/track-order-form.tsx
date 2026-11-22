@@ -1,15 +1,26 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useActionState } from 'react';
+import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
+import { lookupOrder } from '@/app/actions/track-order';
+import { initialFormState } from '@/lib/form-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+function Submit({ pending }: { pending: boolean }) {
+  return (
+    <Button type="submit" size="lg" className="mt-6" disabled={pending}>
+      {pending ? 'Looking…' : 'Find my order'}
+    </Button>
+  );
+}
+
 /**
- * Submits via the URL rather than an action, so a tracking result is a real
- * page the customer can bookmark, refresh and share with whoever is waiting
- * for the parcel.
+ * Submits to an action, not to the URL: the email address must not end up in
+ * history or in a server log. A match redirects to `/orders/track?number=…`, a
+ * real page the customer can refresh for as long as the access cookie lasts.
+ * `error` is the page's own message for the legacy `?number=&email=` link.
  */
 export function TrackOrderForm({
   defaultNumber,
@@ -22,23 +33,12 @@ export function TrackOrderForm({
   error?: string;
   className?: string;
 }) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
+  const [state, formAction, pending] = useActionState(lookupOrder, initialFormState);
+  const submit = useRetainedSubmit(formAction);
+  const message = state.status === 'error' ? state.message : error;
 
   return (
-    <form
-      className={className}
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const number = String(data.get('number') ?? '').trim().toUpperCase();
-        const email = String(data.get('email') ?? '').trim();
-        setPending(true);
-        router.push(
-          `/orders/track?number=${encodeURIComponent(number)}&email=${encodeURIComponent(email)}`,
-        );
-      }}
-    >
+    <form method="post" onSubmit={submit} className={className}>
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <Label htmlFor="track-number" required>Order reference</Label>
@@ -51,8 +51,8 @@ export function TrackOrderForm({
             autoComplete="off"
             spellCheck={false}
             className="mt-1.5 uppercase"
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'track-error' : undefined}
+            aria-invalid={Boolean(message)}
+            aria-describedby={message ? 'track-error' : undefined}
           />
         </div>
         <div>
@@ -66,20 +66,18 @@ export function TrackOrderForm({
             autoComplete="email"
             inputMode="email"
             className="mt-1.5"
-            aria-invalid={Boolean(error)}
+            aria-invalid={Boolean(message)}
           />
         </div>
       </div>
 
-      {error && (
+      {message && (
         <p id="track-error" role="alert" className="mt-3 text-sm text-destructive">
-          {error}
+          {message}
         </p>
       )}
 
-      <Button type="submit" size="lg" className="mt-6" disabled={pending}>
-        {pending ? 'Looking…' : 'Find my order'}
-      </Button>
+      <Submit pending={pending} />
     </form>
   );
 }

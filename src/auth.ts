@@ -5,6 +5,7 @@ import Nodemailer from 'next-auth/providers/nodemailer';
 import { prisma } from '@/lib/prisma';
 import { assertSignInAllowed } from '@/lib/rate-limit';
 import { log } from '@/lib/log';
+import { googleEmailIsVerified, MAGIC_LINK_MAX_AGE_SECONDS } from '@/lib/auth-policy';
 
 declare module 'next-auth' {
   interface Session {
@@ -45,11 +46,16 @@ const smtpServer = hasSmtp
 const smtpFrom = process.env.EMAIL_FROM ?? 'no-reply@example.com';
 
 // The provider's own sender, used when SMTP is configured.
-const defaultProvider = Nodemailer({ server: smtpServer, from: smtpFrom });
+const defaultProvider = Nodemailer({
+  server: smtpServer,
+  from: smtpFrom,
+  maxAge: MAGIC_LINK_MAX_AGE_SECONDS,
+});
 
 const emailProvider = Nodemailer({
   server: smtpServer,
   from: smtpFrom,
+  maxAge: MAGIC_LINK_MAX_AGE_SECONDS,
   async sendVerificationRequest(params) {
     // The sign-in form calls `signIn()` in process from a server action, never
     // touching /api/auth/signin, so a middleware rule would not see it. The
@@ -100,6 +106,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       : []),
   ],
   callbacks: {
+    // Email linking across providers is on (see `googleEmailIsVerified`), so a
+    // Google identity is accepted only when Google vouches for the address.
+    signIn({ account, profile }) {
+      if (account?.provider === 'google' && !googleEmailIsVerified(profile)) {
+        log.warn('auth.google_unverified_email');
+        return false;
+      }
+      return true;
+    },
     session({ session, user }) {
       session.user.id = user.id;
       session.user.role = (user as { role?: string }).role ?? 'CUSTOMER';

@@ -37,13 +37,28 @@ const nextConfig = {
   },
 
   async headers() {
+    // HSTS makes a browser refuse plain http for this host for the whole
+    // max-age, and it cannot be taken back from a visitor's machine. So it is
+    // sent only by the live production deployment (VERCEL_ENV, not NODE_ENV:
+    // every `next build` and every Vercel preview is NODE_ENV=production). The
+    // domain is not final, so: six months, no `includeSubDomains`, no `preload`.
+    // Widen it only once the domain is fixed and every subdomain is known to be
+    // https. Read when headers() runs, which is at build.
+    const hsts =
+      process.env.VERCEL_ENV === 'production'
+        ? [{ key: 'Strict-Transport-Security', value: 'max-age=15552000' }]
+        : [];
+
     return [
       {
         source: '/:path*',
         headers: [
+          ...hsts,
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          // Names the endpoint `report-to csp` above refers to.
+          { key: 'Reporting-Endpoints', value: 'csp="/api/csp-report"' },
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
@@ -62,8 +77,16 @@ const nextConfig = {
             //   through middleware, which is the natural next step once the
             //   report stream is quiet.
             //
-            //   'unsafe-eval' — three.js compiled shader programs at runtime; three is gone,
-            //   so this can be dropped once the report stream shows nothing else needs it.
+            //   (There used to be an 'unsafe-eval' here for three.js. three is gone
+            //   and nothing in the production bundle evaluates strings, so it has
+            //   been dropped; `src/lib/security-headers.test.ts` pins its absence.)
+            //
+            // Violations are reported to /api/csp-report (both `report-uri` and
+            // the Reporting API's `report-to`), which logs origin and path only.
+            // The policy stays REPORT-ONLY until the store explicitly approves
+            // enforcing it, and then only after a clean test-mode Razorpay
+            // checkout (docs/LAUNCH-CHECKLIST.md). Do not add a nonce system or
+            // flip this header without that approval.
             //
             // Everything else is closed: no plugins, no framing, no form posts
             // to another origin, and connect/img/frame limited to what the site
@@ -75,7 +98,7 @@ const nextConfig = {
               "object-src 'none'",
               "frame-ancestors 'self'",
               "form-action 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com",
+              "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob:",
               "font-src 'self' data:",
@@ -83,6 +106,8 @@ const nextConfig = {
               "frame-src https://api.razorpay.com https://checkout.razorpay.com",
               "worker-src 'self' blob:",
               "manifest-src 'self'",
+              'report-uri /api/csp-report',
+              'report-to csp',
               /*
                 `upgrade-insecure-requests` is deliberately absent.
 

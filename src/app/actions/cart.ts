@@ -121,6 +121,8 @@ export async function removeCartItem(itemId: string): Promise<ActionResult> {
   if (!id.success) return { ok: false, error: 'That item is no longer in your bag.' };
   itemId = id.data;
 
+  if (!(await limitByIp('cartWrite')).ok) return { ok: false, error: RATE_LIMITED_MESSAGE };
+
   const cart = await resolveCart();
   if (!cart) return { ok: false, error: 'Your bag is empty.' };
 

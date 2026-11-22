@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
+import { adminFailure, checkAdminWrite } from '@/lib/admin-guard';
 import { notifyEnquiry, notifyCommission } from '@/lib/mail';
 import { REFERENCE_LIMITS } from '@/content/commission';
 import { limitByIp, limitByKey, RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
@@ -318,10 +319,11 @@ export async function updateCommissionStatus(
   status: string,
   adminNote?: string,
 ): Promise<FormState> {
-  const session = await auth();
-  if (session?.user?.role !== 'ADMIN') {
-    return { status: 'error', message: 'Not authorised.' };
-  }
+  // The shared guard: role check plus the admin write limit, like every other
+  // admin action. (This one has no caller today; a public `'use server'` export
+  // is reachable by anyone regardless, so it carries the same protection.)
+  const check = await checkAdminWrite('updateCommissionStatus');
+  if (!check.ok) return { status: 'error', message: adminFailure(check) };
 
   const allowed = ['NEW', 'IN_DISCUSSION', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'DECLINED'];
   if (!allowed.includes(status)) return { status: 'error', message: 'Unknown status.' };

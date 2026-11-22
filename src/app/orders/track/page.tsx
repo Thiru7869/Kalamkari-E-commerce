@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
+import { hasOrderAccess } from '@/lib/order-access';
 import { OrderDetail } from '@/components/orders/order-detail';
 import { TrackOrderForm } from '@/components/orders/track-order-form';
 import { trackOrderSchema } from '@/lib/validation';
@@ -49,7 +50,18 @@ export default async function TrackOrderPage({ searchParams }: { searchParams: S
       })
     : null;
 
-  const order = bySession ?? byCredentials;
+  // A guest who has just looked their order up arrives here with the reference
+  // alone and a signed cookie from the lookup action. The cookie is the proof;
+  // the reference by itself never reveals an order.
+  const byGrant =
+    !bySession && !sp.email && sp.number && (await hasOrderAccess(sp.number))
+      ? await prisma.order.findFirst({
+          where: { number: sp.number.toUpperCase() },
+          include: { items: true, events: { orderBy: { createdAt: 'desc' } } },
+        })
+      : null;
+
+  const order = bySession ?? byGrant ?? byCredentials;
 
   const notFound = Boolean(parsed?.success) && !order;
 
@@ -60,7 +72,7 @@ export default async function TrackOrderPage({ searchParams }: { searchParams: S
 
         {/* A signed-in owner arrived with the order already resolved; asking
             them for the email they are signed in with would be theatre. */}
-        {bySession ? (
+        {bySession || byGrant ? (
           <p className="mt-4 text-body-lg text-muted-foreground">
             Where this order has got to, and what is happening to the cloth.
           </p>
