@@ -10,11 +10,14 @@ import { generateOrderNumber } from '@/lib/utils';
 import { primaryImage } from '@/lib/serialize';
 import { isRazorpayConfigured } from '@/lib/payments';
 import { notifyOrderPlaced } from '@/lib/mail';
+import { log } from '@/lib/log';
 import { grantOrderAccess } from '@/lib/order-access';
 import { SoldOutError, isSoldOutError } from '@/lib/errors';
 import { Prisma } from '@prisma/client';
 import { storedQuantitySchema } from '@/lib/schemas/cart';
 import { limitByIp, limitByPrivateKey, RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
+import { codAllowed, codMaxTotal, parseIdempotencyKey } from '@/lib/checkout-rules';
+import { formatPrice } from '@/lib/utils';
 
 // CheckoutState and initialCheckoutState live in lib/form-state.ts — see the
 // note there on why a 'use server' module cannot export them.
@@ -36,6 +39,7 @@ export async function placeOrder(
   // this is the most valuable thing on the site to abuse. Limited by address
   // first (cheap, before any parsing) and by email once we have one.
   if (!(await limitByIp('checkout')).ok) {
+    log.warn('checkout.rate_limited', { by: 'ip' });
     return { status: 'error', message: RATE_LIMITED_MESSAGE };
   }
 
@@ -60,6 +64,29 @@ export async function placeOrder(
     return { status: 'error', message: RATE_LIMITED_MESSAGE };
   }
 
+  // A replayed submission — a double click, a retried POST — carries the token
+  // the first one did. If an order already exists for it, that order is the
+  // answer: send the buyer to it rather than failing on a bag the first
+  // submission already emptied, or worse, creating a second order.
+  const key = parseIdempotencyKey(raw.idempotencyKey);
+
+  /**
+   * If an order already exists for this submission's token, go to it. Called
+   * first, and again before every answer that could be wrong *because* the
+   * first submission won: a double click's second request can find the bag
+   * already emptied, or the piece already taken, and "your bag is empty" is the
+   * wrong thing to tell a buyer whose order was just placed.
+   */
+  const replay = async (): Promise<void> => {
+    if (!key) return;
+    const existing = await prisma.order.findUnique({ where: { idempotencyKey: key }, select: { number: true } });
+    if (!existing) return;
+    log.info('checkout.replayed', { order: existing.number });
+    await grantOrderAccess(existing.number);
+    redirect(`/checkout/confirmation/${existing.number}`);
+  };
+  await replay();
+
   if (input.paymentMethod === 'RAZORPAY' && !isRazorpayConfigured()) {
     return {
       status: 'error',
@@ -69,7 +96,10 @@ export async function placeOrder(
 
   const session = await auth();
   const cart = await resolveCart();
-  if (!cart) return { status: 'error', message: 'Your bag is empty.' };
+  if (!cart) {
+    await replay();
+    return { status: 'error', message: 'Your bag is empty.' };
+  }
 
   const items = await prisma.cartItem.findMany({
     where: { cartId: cart.id },
@@ -88,7 +118,10 @@ export async function placeOrder(
     },
   });
 
-  if (items.length === 0) return { status: 'error', message: 'Your bag is empty.' };
+  if (items.length === 0) {
+    await replay();
+    return { status: 'error', message: 'Your bag is empty.' };
+  }
 
   // The cart is data in a table, not a promise. A row written before quantity
   // was validated — or by hand — could hold zero, a negative or a figure no bag
@@ -111,6 +144,7 @@ export async function placeOrder(
     (i) => i.product.status !== 'ACTIVE' || i.product.stock < i.quantity,
   );
   if (unavailable.length > 0) {
+    await replay();
     return {
       status: 'error',
       message: `${unavailable
@@ -134,7 +168,22 @@ export async function placeOrder(
   const totals = computeTotals(lines);
 
   if (!Number.isInteger(totals.total) || totals.total <= 0) {
+    log.error('checkout.unpriceable_cart', { total: totals.total });
     return { status: 'error', message: 'Your bag could not be priced. Please review it.' };
+  }
+
+  // The store may cap cash on delivery. Enforced here, not only by hiding the
+  // option: the form is a suggestion, this is the rule.
+  if (input.paymentMethod === 'COD' && !codAllowed(totals.total)) {
+    const limit = codMaxTotal();
+    return {
+      status: 'error',
+      message: `Cash on delivery is available for orders up to ${formatPrice(limit ?? 0)}. ${
+        isRazorpayConfigured()
+          ? 'Please choose online payment for this order.'
+          : 'Please write to us and we will arrange payment with you.'
+      }`,
+    };
   }
 
   // Locked in a fixed order, so two orders that share pieces cannot each take
@@ -177,6 +226,7 @@ export async function placeOrder(
         paymentStatus: 'PENDING',
         confirmedAt: input.paymentMethod === 'COD' ? new Date() : null,
         customerNote: input.customerNote || null,
+        idempotencyKey: key ?? null,
         items: {
           create: lines.map((l) => ({
             productId: l.productId,
@@ -224,16 +274,28 @@ export async function placeOrder(
   try {
     order = await placeWithFreshNumber(place);
   } catch (error) {
+    // Two submissions racing: the loser either hit the unique key or found the
+    // piece already taken by the winner. If an order now exists for this token,
+    // it is the buyer's own — show it, not an error about a sale that was theirs.
+    await replay();
     if (isSoldOutError(error)) order = { soldOut: error.productName };
     else throw error;
   }
 
   if ('soldOut' in order) {
+    log.warn('checkout.sold_out', { piece: order.soldOut });
     return {
       status: 'error',
       message: `${order.soldOut} sold while you were checking out. Nothing has been charged.`,
     };
   }
+
+  log.info('checkout.placed', {
+    order: order.number,
+    method: input.paymentMethod,
+    total: order.total,
+    lines: lines.length,
+  });
 
   // Receipt to the customer, notice to the store.
   //

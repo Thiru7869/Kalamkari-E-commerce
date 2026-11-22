@@ -69,17 +69,29 @@ export function CheckoutForm({
   savedAddress,
   isSignedIn,
   razorpayAvailable,
+  codLimitLabel,
   totalLabel,
 }: {
   defaultEmail: string;
   savedAddress: SavedAddress | null;
   isSignedIn: boolean;
   razorpayAvailable: boolean;
+  /** Set when this order is above the store's cash-on-delivery limit: the limit as text. */
+  codLimitLabel?: string | null;
   /** The order total as text, repeated beside the button so it is in view when paying. */
   totalLabel?: string;
 }) {
   const [state, formAction] = useActionState(placeOrder, initialCheckoutState);
-  const [method, setMethod] = useState<'COD' | 'RAZORPAY'>('COD');
+  const codBlocked = Boolean(codLimitLabel);
+  const [method, setMethod] = useState<'COD' | 'RAZORPAY'>(codBlocked && razorpayAvailable ? 'RAZORPAY' : 'COD');
+  // Minted in the browser once the form is live, not during render, so the server
+  // and client markup agree. Every submission of this form carries the same one;
+  // the server turns a repeat into the original order instead of a second.
+  const [submissionKey, setSubmissionKey] = useState('');
+  useEffect(() => {
+    const bytes = crypto.getRandomValues(new Uint8Array(18));
+    setSubmissionKey(Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''));
+  }, []);
   const errorRef = useRef<HTMLDivElement>(null);
 
   // A rejected submission leaves the reader at the button, with the reason
@@ -97,6 +109,7 @@ export function CheckoutForm({
   return (
     <form action={formAction} noValidate>
       <input type="hidden" name="paymentMethod" value={method} />
+      <input type="hidden" name="idempotencyKey" value={submissionKey} />
       <input type="hidden" name="country" value="India" />
 
       {state.status === 'error' && (
@@ -294,18 +307,21 @@ export function CheckoutForm({
         >
           <label
             className={cn(
-              'flex min-h-[3.5rem] cursor-pointer items-start gap-3 rounded-sm border p-4 transition-colors',
+              'flex min-h-[3.5rem] items-start gap-3 rounded-sm border p-4 transition-colors',
+              codBlocked ? 'cursor-not-allowed opacity-55' : 'cursor-pointer',
               method === 'COD' ? 'border-primary bg-primary/[0.04]' : 'border-border',
             )}
           >
-            <RadioGroupItem value="COD" className="mt-0.5" />
+            <RadioGroupItem value="COD" className="mt-0.5" disabled={codBlocked} />
             <span className="flex-1">
               <span className="flex items-center gap-2 font-medium">
                 <Banknote className="h-4 w-4" aria-hidden="true" />
                 Cash on delivery
               </span>
               <span className="mt-1 block text-sm text-muted-foreground">
-                Pay when it arrives. We will call to confirm before anything is dispatched.
+                {codBlocked
+                  ? `Cash on delivery is available for orders up to ${codLimitLabel}.`
+                  : 'Pay when it arrives. We will call to confirm before anything is dispatched.'}
               </span>
             </span>
           </label>

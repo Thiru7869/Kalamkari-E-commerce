@@ -7,6 +7,7 @@ import { getCart } from '@/lib/cart';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { isRazorpayConfigured } from '@/lib/payments';
+import { codAllowed, codMaxTotal } from '@/lib/checkout-rules';
 import { formatPrice } from '@/lib/utils';
 import { site } from '@/content/site';
 import { Wordmark } from '@/components/layout/wordmark';
@@ -67,6 +68,7 @@ export default async function CheckoutPage() {
               }
               isSignedIn={Boolean(session?.user)}
               razorpayAvailable={isRazorpayConfigured()}
+              codLimitLabel={codAllowed(cart.total) ? null : formatPrice(codMaxTotal() ?? 0)}
               totalLabel={formatPrice(cart.total)}
             />
           </div>
