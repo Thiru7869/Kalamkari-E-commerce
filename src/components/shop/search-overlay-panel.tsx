@@ -7,8 +7,7 @@ import { useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, Loader2, Search, X } from 'lucide-react';
 import type { SearchHit } from '@/app/api/search/route';
-import { useTypewriter } from './use-typewriter';
-import { searchPlaceholders } from '@/content/site';
+import { searchPlaceholder } from '@/content/site';
 import { cn, formatPrice } from '@/lib/utils';
 
 /**
@@ -33,7 +32,7 @@ import { cn, formatPrice } from '@/lib/utils';
  *  - **Results are announced, not streamed.** The count is written into an
  *    `aria-live` region once each settled query resolves. Announcing every
  *    keystroke would make a screen reader unusable, which is the same reason
- *    the assistant announces a finished reply rather than tokens.
+ *    nothing on this site streams text into a live region.
  *  - **Every request is superseded, not raced.** Typing "indigo" fires as many
  *    requests as it has letters; without the guard below, "ind" can land after
  *    "indigo" and the panel shows the wrong answer with the right query in the
@@ -71,7 +70,6 @@ export function SearchOverlayPanel({
    */
   const issued = useRef(0);
 
-  const placeholder = useTypewriter(searchPlaceholders, { active: open && query === '' });
 
   const trimmed = query.trim();
 
@@ -190,10 +188,10 @@ export function SearchOverlayPanel({
                 aria-label="Search for a piece, motif or cloth"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={placeholder}
+                placeholder={searchPlaceholder}
                 enterKeyHint="search"
                 className={cn(
-                  'h-14 w-full bg-transparent pl-12 text-base outline-none placeholder:text-muted-foreground/75',
+                  'h-14 w-full bg-transparent pl-12 text-base outline-none placeholder:text-muted-foreground',
                   query ? 'pr-36' : 'pr-24',
                 )}
               />

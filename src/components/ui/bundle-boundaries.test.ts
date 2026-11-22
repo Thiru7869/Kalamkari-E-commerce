@@ -47,13 +47,12 @@ describe('bundle boundaries', () => {
   });
 
   it('keeps the Radix Dialog out of the first-load bundle', () => {
-    // Four controls open a dialog. Each is a small shell (button + state) that
+    // Three controls open a dialog. Each is a small shell (button + state) that
     // requests its panel on first approach or press; only the panel may import
     // the dialog. Otherwise react-remove-scroll and the focus lock ship on every
     // page, to be parsed by visitors who never open anything.
     const shells = [
       'components/layout/mobile-menu.tsx',
-      'components/layout/explore-menu.tsx',
       'components/cart/cart-drawer.tsx',
       'components/shop/shop-filters.tsx',
     ];

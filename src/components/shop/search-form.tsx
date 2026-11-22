@@ -3,22 +3,15 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { useTypewriter } from './use-typewriter';
-import { searchPlaceholders } from '@/content/site';
+import { searchPlaceholder } from '@/content/site';
 import { cn } from '@/lib/utils';
 
 /**
  * The search field.
  *
- * The placeholder types itself through the dimensions this catalogue is
- * genuinely searchable by — the kinds of piece first, then the cloths, then
- * the motifs — which teaches the shape of the search without a line of
- * instructional copy. It stops on focus, because text moving underneath a
- * cursor somebody is typing into is a distraction, and it does not run at all
- * under reduced motion, where the first phrase simply stands.
- *
- * The field itself lifts slightly and draws its ring on focus. Small, and it
- * is the difference between a form control and something that feels answered.
+ * The placeholder is one static line naming what the catalogue is searchable
+ * by (pieces, cloths, motifs). It used to type itself through fourteen phrases;
+ * the field now draws its border and ring on focus and does nothing else.
  */
 export function SearchForm({
   defaultValue = '',
@@ -34,11 +27,6 @@ export function SearchForm({
   const [focused, setFocused] = useState(false);
   const [hasValue, setHasValue] = useState(Boolean(defaultValue));
 
-  // Paused while the visitor is typing, and while there is already a query.
-  const placeholder = useTypewriter(searchPlaceholders, {
-    active: !focused && !hasValue,
-  });
-
   return (
     <form
       role="search"
@@ -53,14 +41,7 @@ export function SearchForm({
         Search for a piece, motif or cloth
       </label>
 
-      <div
-        className={cn(
-          'relative rounded-sm transition-all duration-300 ease-out',
-          focused
-            ? 'shadow-[0_10px_30px_-16px_hsl(var(--primary)/0.55)] motion-safe:-translate-y-0.5'
-            : 'shadow-none',
-        )}
-      >
+      <div className="relative rounded-sm">
         <Search
           className={cn(
             'pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors duration-300',
@@ -83,25 +64,13 @@ export function SearchForm({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onChange={(e) => setHasValue(e.target.value.length > 0)}
-          placeholder={placeholder}
+          placeholder={searchPlaceholder}
           className={cn(
             'h-12 w-full rounded-sm border bg-card pl-10 pr-24 text-base transition-colors duration-300',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             focused ? 'border-primary/50' : 'border-input',
           )}
         />
-
-        {/* The caret. Purely decorative — the placeholder text carries the
-            meaning and is present whether or not this is drawn. */}
-        {!focused && !hasValue && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-10 top-1/2 hidden -translate-y-1/2 text-base text-transparent motion-safe:block"
-          >
-            <span className="invisible">{placeholder}</span>
-            <span className="ml-px inline-block h-[1.1em] w-px translate-y-[0.15em] bg-primary/70 motion-safe:animate-pulse" />
-          </span>
-        )}
 
         {hasValue && (
           <button

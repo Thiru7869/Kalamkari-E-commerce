@@ -9,7 +9,6 @@ import { AppliedFilters } from '@/components/shop/applied-filters';
 import { ShopSort } from '@/components/shop/shop-sort';
 import { Pagination } from '@/components/shop/pagination';
 import { ShopSubnav } from '@/components/shop/shop-subnav';
-import { GridStory } from '@/components/shop/grid-story';
 import { CollectionCards } from '@/components/home/collection-cards';
 import { ModuleCard } from '@/components/heritage/module-card';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
@@ -41,9 +40,6 @@ function asNumber(value: string | string[] | undefined): number | undefined {
   const n = Number(raw);
   return Number.isFinite(n) ? n : undefined;
 }
-
-/** Where the first story card sits: after a whole row at two, three and four across. */
-const STORY_AFTER = 6;
 
 const linkClass =
   'inline-flex min-h-[2.75rem] items-center text-primary underline-offset-4 hover:underline';
@@ -123,10 +119,6 @@ export async function ShopView({
     : activeCategory
       ? activeCategory.description
       : 'Everything finished and ready to send. Each piece was drawn once, freehand, and coloured with dyes made from iron, root, bark and flower. Nothing here is reprinted.';
-
-  const showStory = items.length > STORY_AFTER;
-  const first = showStory ? items.slice(0, STORY_AFTER) : items;
-  const rest = showStory ? items.slice(STORY_AFTER) : [];
 
   const bands = ['saree-making', 'our-heritage']
     .map((id) => heritageModules.find((m) => m.id === id))
@@ -230,13 +222,7 @@ export async function ShopView({
                   jump to; the offset clears the sticky header. */}
               <div id="pieces" className="scroll-mt-28 pt-6 md:scroll-mt-32">
                 <h2 className="sr-only">Pieces available</h2>
-                <ProductGrid products={first} wishlistIds={wishlistIds} />
-                {showStory && (
-                  <>
-                    <GridStory page={page} />
-                    <ProductGrid products={rest} wishlistIds={wishlistIds} priorityCount={0} />
-                  </>
-                )}
+                <ProductGrid products={items} wishlistIds={wishlistIds} />
               </div>
               <Pagination page={page} pageCount={pageCount} />
             </>

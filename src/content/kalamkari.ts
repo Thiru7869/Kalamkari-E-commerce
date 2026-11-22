@@ -2,7 +2,7 @@
  * "What is Kalamkari?" — the answer, in one place.
  *
  * This is the single most-searched question the site can answer, and until now
- * the answer was scattered: a sentence in the assistant's knowledge base, a
+ * the answer was scattered: a line in the FAQ, a
  * paragraph in `storyChapters`, a claim in the hero. Somebody who genuinely did
  * not know what the word meant had to read three pages to find out.
  *
@@ -14,7 +14,7 @@
  * already stated elsewhere on this site or is a matter of public record.
  *
  *   - kalam / kari, and the bamboo pen with its bound reservoir — `process.ts`
- *     step 9, and the assistant's `what-is-kalamkari` entry.
+ *     step 9, and the `what-is-kalamkari` FAQ.
  *   - Srikalahasti draws, Machilipatnam prints — `family.ts`, `storyChapters`.
  *   - Temple rather than export trade, narrative subjects — same.
  *   - Vijayanagara-period documentation and the registered GI — same.

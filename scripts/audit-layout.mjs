@@ -206,13 +206,6 @@ const PROBE = () => {
       its last three letters and nothing marks the loss.
     */
     if (cs.textOverflow === 'ellipsis') continue;
-    /*
-      A marquee is a box that clips content far wider than itself by design.
-      There is no way to infer that from geometry — it looks identical to a
-      section accidentally hiding its own text — so the markup declares it.
-      Currently just the announcement bar.
-    */
-    if (el.closest('[data-clips-intentionally]')) continue;
     const excess = el.scrollWidth - el.clientWidth;
     if (excess <= 8) continue;
     // Text is the tell. A clipped decoration is fine; clipped words are not.

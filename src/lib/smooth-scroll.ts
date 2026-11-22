@@ -4,8 +4,7 @@ import type Lenis from 'lenis';
  * A one-instance registry for the Lenis scroller.
  *
  * Lenis is mounted once, in SmoothScrollProvider, and owns the page's scroll
- * position. Anything that wants to move the page — the back-to-top button, an
- * in-page anchor, the process chapter rail — has to go through the same
+ * position. Anything that wants to move the page — an in-page anchor, the process chapter rail — has to go through the same
  * instance, or it fights it: `window.scrollTo({ behavior: 'smooth' })` and
  * Lenis both animate the same scrollTop and produce a visible stutter.
  *

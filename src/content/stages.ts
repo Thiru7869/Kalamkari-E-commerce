@@ -5,9 +5,8 @@
  *
  * It does not replace them. `processPhases` in `./process.ts` holds the
  * twenty-three individual operations, and twenty-three is a claim this site
- * makes in eight other places — `site.craft.steps`, `totalSteps`, the
- * announcement bar, the heritage figures, the assistant's knowledge base, the
- * HowTo structured data, /journal and the home page teaser. Changing that
+ * makes in several other places — `site.craft.steps`, `totalSteps`, the
+ * heritage figures, the FAQ, the HowTo structured data, /journal and the home page teaser. Changing that
  * number here would make the site disagree with itself.
  *
  * These fourteen are the *shape* of the work: the stages an artisan would name

@@ -402,12 +402,6 @@ const config: Config = {
           '66%': { strokeDashoffset: '0', opacity: '0.55' },
           '86%, 100%': { strokeDashoffset: '0', opacity: '0' },
         },
-        // The announcement bar. Translated rather than animating `left`, so it
-        // stays on the compositor.
-        marquee: {
-          from: { transform: 'translateX(0)' },
-          to: { transform: 'translateX(-50%)' },
-        },
         /**
          * The scroll cue at the foot of the hero — a short mark travelling
          * down a hairline, then gone.
@@ -500,51 +494,6 @@ const config: Config = {
           '65%': { opacity: '1' },
           to: { opacity: '1', filter: 'blur(0)', transform: 'translateY(0)' },
         },
-
-        /**
-         * The footer name, catching the light every two and a half seconds.
-         *
-         * The rule this has to obey is the one already written up on the
-         * wordmark: **the letters never move.** A wordmark that breathes,
-         * drifts or changes weight buys a moment of interest and pays for it
-         * with the only thing a name has to do, which is sit still and be
-         * read. So nothing here touches geometry — no scale, no translate, no
-         * tracking. A gold band travels across the glyphs through
-         * `background-clip: text` and the letterforms underneath are
-         * bit-for-bit identical at every frame.
-         *
-         * It is `background-position` only, which is paint, not layout: it
-         * cannot reflow the name and cannot shift the footer around it.
-         *
-         * Two thirds of the cycle is rest, exactly as `kalam-trail` and
-         * `scroll-hint` are. A 2.5s loop that is *moving* for 2.5s is a
-         * distraction sitting at the bottom of every page on the site; one
-         * that happens, stops, and happens again is a detail somebody notices
-         * once and then stops seeing.
-         */
-        'name-sheen': {
-          '0%': { backgroundPosition: '160% 0' },
-          '38%, 100%': { backgroundPosition: '-60% 0' },
-        },
-
-        /**
-         * The assistant panel, arriving from the launcher.
-         *
-         * A short lift with a small scale, not a fade. The panel is anchored to
-         * a button in the corner and should read as having come out of it; a
-         * cross-fade reads as a modal that was always there and has just become
-         * visible, which is the wrong relationship between a launcher and the
-         * thing it launches.
-         *
-         * `scale` is 0.98 rather than something dramatic — this opens on top of
-         * the page the reader is on, several times a session, and a panel that
-         * makes an entrance is a panel that becomes irritating by the third
-         * time. Under reduced motion the class is not applied at all.
-         */
-        'panel-open': {
-          from: { opacity: '0', transform: 'translateY(18px) scale(0.98)' },
-          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
-        },
       },
       animation: {
         'draw-stroke': 'draw-stroke 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards',
@@ -566,7 +515,6 @@ const config: Config = {
         shimmer: 'shimmer 1.8s infinite',
         'rule-draw': 'rule-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both',
         'kalam-trail': 'kalam-trail 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite',
-        marquee: 'marquee var(--marquee-duration, 42s) linear infinite',
         'scroll-hint': 'scroll-hint 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite',
         // `both`, for the same reason `enter-rise` uses it: every one of these
         // carries a stagger delay, and `forwards` would flash each line fully
@@ -578,19 +526,6 @@ const config: Config = {
         'petal-open': 'petal-open 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) both',
         'vine-breathe': 'vine-breathe 9s ease-in-out infinite',
         'ink-in': 'ink-in 1.15s cubic-bezier(0.16, 1, 0.3, 1) both',
-        // Exactly 2.5s, and mostly rest. See the keyframe note.
-        'name-sheen': 'name-sheen 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite',
-        /*
-          The assistant panel opening.
-
-          `rise-in` did this before and was borrowed from the page-load
-          entrance: a 14px lift over 600ms, which on a bottom sheet reads as the
-          sheet arriving late rather than as being opened. This is shorter, lifts
-          further, and settles on a spring-ish curve — the panel comes *up* from
-          the launcher instead of fading in where it already was. Opacity and
-          transform only, so it never leaves the compositor.
-        */
-        'panel-open': 'panel-open 0.34s cubic-bezier(0.16, 1, 0.3, 1) both',
       },
     },
   },

@@ -115,7 +115,7 @@ export default function HeritageHistoryPage() {
             >
               <RevealOnScroll>
                 <p className="eyebrow">
-                  <span className="tabular mr-2 text-primary/70">
+                  <span className="tabular mr-2 text-primary">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   {section.eyebrow}
@@ -193,16 +193,6 @@ export default function HeritageHistoryPage() {
           { label: 'New arrivals', href: '/collections/new-arrivals' },
         ]}
       />
-
-      {/*
-        No `<BackToTop />` here.
-
-        It is already mounted globally by `FloatingDock`, together with the
-        assistant. Adding a second one to this page — which is long enough to
-        want one, which is why it was nearly added — puts two controls doing one
-        job on top of each other in the same corner of a phone. `/faq` carries a
-        note saying the same thing, for the same reason.
-      */}
 
       {/*
         Structured data: an Article rather than a Product or a FAQPage.

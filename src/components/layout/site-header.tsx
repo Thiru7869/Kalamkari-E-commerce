@@ -10,7 +10,6 @@ import { Wordmark } from './wordmark';
 import { HeaderShell } from './header-shell';
 import { ThemeToggle } from './theme-toggle';
 import { AnnouncementBar } from './announcement-bar';
-import { ExploreMenu } from './explore-menu';
 import { HeaderSearch } from '@/components/shop/header-search';
 import { SearchOverlay } from '@/components/shop/search-overlay';
 
@@ -37,8 +36,7 @@ export async function SiteHeader() {
 
   return (
     <HeaderShell>
-      {/* Craft facts and shipping terms, moving. Pauses on hover and focus,
-          rotates rather than scrolls under reduced motion, and closes. */}
+      {/* Shipping cost and delivery time, static. Closes, and stays closed. */}
       <AnnouncementBar />
 
       {/* `relative`: the Shop mega panel is positioned against this row, so it
@@ -76,17 +74,6 @@ export async function SiteHeader() {
         <DesktopNav items={mainNav} />
 
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
-          {/* Explore sits immediately before search, as the map before the
-              index — one opens everything, the other finds one thing.
-
-              Below `sm` it is icon-only and its whole contents are already in
-              the menu drawer beside it, so it is the one header control that
-              can go to buy the wordmark the width it needs. The tour skips
-              steps whose target is absent, so it drops out cleanly too. */}
-          <div className="hidden sm:block">
-            <ExploreMenu />
-          </div>
-
           {/*
             Both of these open the panel over the current page rather than
             navigating to /search. Looking something up should not cost the

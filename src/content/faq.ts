@@ -9,12 +9,14 @@
  * Where the answers come from
  * ---------------------------------------------------------------------------
  *
- * An entry answers in one of two ways, and never both:
+ * Every answer is stated here, as `answer`. A few are template strings so a
+ * figure that exists elsewhere (the step count, the shipping terms, the hours)
+ * is read from `site` and `process` rather than typed a second time.
  *
- * - `knowledge: '<id>'` reads the answer out of `assistant.ts` at render time.
- *   Used wherever Lakshmi already answers the question, so the chat panel, the
- *   landing page and `/faq` are one set of words rather than three.
- * - `answer: '…'` states it here, for questions the assistant has no entry for.
+ * Twelve of these answers used to live in a separate chat assistant's knowledge
+ * base and were read from there at render time. The assistant was removed; its
+ * answers were moved here word for word, apart from two written in its own
+ * first-person voice ("tell me a budget"), which now speak as the store.
  *
  * ---------------------------------------------------------------------------
  * The editorial rule, and the four questions that were held back under it
@@ -41,9 +43,8 @@
  * To publish one: delete `draft: true` and write the `answer`.
  */
 
-import { knowledge, type KnowledgeEntry } from './assistant';
 import { site } from './site';
-import { totalSteps } from './process';
+import { naturalDyes, totalSteps, whatWeDoNotUse } from './process';
 
 export type FaqGroup =
   | 'the-craft'
@@ -91,9 +92,7 @@ export type FaqEntry = {
   group: FaqGroup;
   /** The question as a visitor puts it, not as a shop would file it. */
   question: string;
-  /** An id in `knowledge`. Mutually exclusive with `answer`. */
-  knowledge?: string;
-  /** Stated here, for questions the assistant has no entry for. */
+  /** The family's answer. Required unless the entry is a draft. */
   answer?: string;
   /** Where to go for the long version. */
   link?: { label: string; href: string };
@@ -110,19 +109,28 @@ export const faqs: FaqEntry[] = [
     id: 'what-is-kalamkari',
     group: 'the-craft',
     question: 'What does “Kalamkari” actually mean?',
-    knowledge: 'what-is-kalamkari',
+    answer:
+      `Kalamkari means "pen work" — kalam, a pen; kari, craftsmanship. The pen is a sharpened bamboo stick wrapped with wool that holds the dye like a reservoir. Srikalahasti Kalamkari, which is what we make, grew up around the temple rather than the export trade, so its subjects are narrative: episodes from the epics, deities, stories meant to be read across a room. Every line is drawn freehand, once, with no tracing and no block.`,
+    link: { label: 'Read our story', href: '/our-story' },
   },
   {
     id: 'the-process',
     group: 'the-craft',
     question: 'How long does one saree actually take?',
-    knowledge: 'the-process',
+    answer:
+      `There are ${totalSteps} steps, and the strangest thing about them is that the artist never touches a red pigment. The reds are painted on as a clear solution of alum, invisible on the cloth; days later the whole piece goes into a boiling bath of madder root, and the colour binds only where the alum went. Between stages the cloth is washed in the river and dried in the sun — up to ${site.craft.washCycles} times, most of them to remove colour rather than add it. A full saree takes ${site.craft.sareeDaysMin} to ${site.craft.sareeDaysMax} days.`,
+    link: { label: 'Walk through every step', href: '/process' },
   },
   {
     id: 'natural-dyes',
     group: 'the-craft',
     question: 'Where do the colours come from?',
-    knowledge: 'natural-dyes',
+    answer:
+      `Every colour on our cloth comes out of a plant, a bark, a root or rusted iron. ${naturalDyes
+        .slice(0, 5)
+        .map((d) => `${d.colour} from ${d.source.toLowerCase()}`)
+        .join('; ')}. Nothing synthetic is used at any stage — not in the cloth preparation, not in the outline, not in the fixing. That single rule is why a piece takes weeks instead of a day.`,
+    link: { label: 'See the full dye list', href: '/process#dyes' },
   },
   {
     id: 'why-23-steps',
@@ -154,13 +162,20 @@ export const faqs: FaqEntry[] = [
     id: 'block-vs-pen',
     group: 'telling-it-apart',
     question: 'How do I know this one isn’t printed?',
-    knowledge: 'block-vs-pen',
+    answer:
+      `Most cloth sold as "Kalamkari" is block-printed or screen-printed, and much of it uses chemical colour. There are two genuine traditions behind the name: one carved into wooden blocks and repeated, and one drawn freehand with a bamboo pen. Ours is the second, and it is what Srikalahasti is known for. The tell is repetition — on a printed piece the same motif recurs identically; on ours, two peacocks on the same saree are never the same peacock. Look also at the back of the cloth: hand-drawn dye penetrates the weave, print sits on the surface.`,
+    link: { label: 'Telling the difference', href: '/journal' },
   },
   {
     id: 'what-we-avoid',
     group: 'telling-it-apart',
     question: 'Is anything synthetic used at any stage?',
-    knowledge: 'what-we-avoid',
+    answer:
+      `What we never use is the shorter list, and the more useful one: ${whatWeDoNotUse
+        .slice(0, 4)
+        .map((item) => item.toLowerCase())
+        .join(', ')}, among others. The wash water goes back into the ground, so the rule is not only about the cloth.`,
+    link: { label: 'The full process', href: '/process' },
   },
   {
     id: 'irregularities',
@@ -183,19 +198,27 @@ export const faqs: FaqEntry[] = [
     id: 'price',
     group: 'buying',
     question: 'Why does it cost what it costs?',
-    knowledge: 'price',
+    answer:
+      `Price follows hand-hours and cloth, not brand. A stole or a small panel starts low; a fully painted silk saree with a narrative pallu is weeks of one person’s work and is priced as such. Nothing here is discounted seasonally — the cost is what the making cost. If you have a budget in mind, tell the store the kind of piece you want and it will say what fits.`,
+    link: { label: 'Browse everything', href: '/' },
   },
   {
     id: 'one-of-one',
     group: 'buying',
     question: 'Can I have the same one again?',
-    knowledge: 'one-of-one',
+    answer:
+      `Each piece is the only one of itself — the same drawing is never made twice, because there is no device in this craft that would let it be. If something has sold and you want its near relative, write to the store with which piece it was and a new one can be drawn in the same subject and cloth. It will be a sibling, not a copy.`,
+    link: { label: 'Design a custom piece', href: '/custom' },
   },
   {
     id: 'shipping',
     group: 'buying',
     question: 'Where do you ship, and how long does it take?',
-    knowledge: 'shipping',
+    answer:
+      `Within India, ${site.shipping.domesticDays}, flat rate, and free above ₹${(
+        site.shipping.freeAbove / 100
+      ).toLocaleString('en-IN')}. ${site.shipping.note} For an international address, send us a message with the destination before ordering — we quote it individually rather than averaging it into every price.`,
+    link: { label: 'Shipping and returns', href: '/shipping' },
   },
   {
     id: 'colour-on-screen',
@@ -234,7 +257,9 @@ export const faqs: FaqEntry[] = [
     id: 'care',
     group: 'care',
     question: 'Will the colour run when I wash it?',
-    knowledge: 'care',
+    answer:
+      `Natural dye is fixed, not fragile — but it is fixed by tannin and metal salts rather than by a chemical bond, so treat it gently. Cold water, mild soap, no detergent with bleach or optical brightener, and never wring it. Dry in shade rather than direct sun after the first year. Iron on the reverse. Naturally dyed cloth softens and settles over time; a little mellowing is the cloth behaving correctly, not a defect.`,
+    link: { label: 'Full care guide', href: '/care' },
   },
   {
     id: 'first-wash',
@@ -265,7 +290,9 @@ export const faqs: FaqEntry[] = [
     id: 'the-family',
     group: 'the-family',
     question: 'Who paints these?',
-    knowledge: 'the-family',
+    answer:
+      `The store was founded by M Muni Reddy and M Rajeshwari, and takes its name from their daughter. Their three children — M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — all learned the craft the way it passes through Srikalahasti households: not as a course taken, but by sitting beside it from childhood. M Viswanath Reddy received the National Award for pen Kalamkari in 2008. They work alongside roughly forty other artisans in the town.`,
+    link: { label: 'Meet the family', href: '/our-story' },
   },
   {
     id: 'who-started',
@@ -328,13 +355,17 @@ export const faqs: FaqEntry[] = [
     id: 'visit',
     group: 'visiting',
     question: 'Can I come and watch it being made?',
-    knowledge: 'visit',
+    answer:
+      `The store is a working home in ${site.location.town}, ${site.location.district}, ${site.location.state} — a short walk from the ${site.location.river}, where the cloth is washed. ${site.hours.note}`,
+    link: { label: 'Plan a visit', href: '/contact' },
   },
   {
     id: 'custom',
     group: 'visiting',
     question: 'Could you paint something for me?',
-    knowledge: 'custom',
+    answer:
+      `Because nothing here is printed, nothing has to be chosen from a catalogue. Tell us what you want painted — a subject, an occasion, a cloth, a rough budget and a timeline — and the store replies to talk it through before anything is agreed. It does not have to be precise; most commissions start vague and get specific in conversation. Two honest warnings: the monsoon stops everything, because every stage ends with the cloth going into the sun; and natural dye is not a colour picker, so we can promise madder red or indigo blue but not an exact paint-chip match.`,
+    link: { label: 'Design a custom piece', href: '/custom' },
   },
   {
     id: 'monsoon',
@@ -395,36 +426,22 @@ export const landingFaqIds = [
   'the-cluster',
 ] as const;
 
-export type ResolvedFaq = Omit<FaqEntry, 'knowledge'> & {
-  /** Always present after resolution, wherever it came from. */
+export type ResolvedFaq = Omit<FaqEntry, 'answer'> & {
+  /** Always present once resolved: a published entry cannot be blank. */
   answer: string;
-  /** The knowledge entry behind it, when there was one. */
-  entry?: KnowledgeEntry;
 };
 
 /**
- * Resolve an entry's answer, from the knowledge base or from this file.
+ * Check that a published entry has an answer.
  *
- * Throws on an unknown knowledge id, and on an entry that is neither answered
- * nor marked draft — the same reasoning as `resolvedArrivalQuestions`. A FAQ
- * page that quietly renders twenty-four questions instead of twenty-five when
- * somebody renames a knowledge entry is a page nobody notices is broken.
+ * Throws on an entry that is neither answered nor marked draft. A FAQ page
+ * that quietly renders twenty-four questions with one of them blank is a page
+ * nobody notices is broken.
  */
 export function resolveFaq(faq: FaqEntry): ResolvedFaq {
-  if (faq.knowledge) {
-    const entry = knowledge.find((k) => k.id === faq.knowledge);
-    if (!entry) {
-      throw new Error(
-        `faq.ts: no knowledge entry with id "${faq.knowledge}" (question "${faq.id}"). ` +
-          `Available: ${knowledge.map((k) => k.id).join(', ')}`,
-      );
-    }
-    return { ...faq, answer: entry.answer, link: faq.link ?? entry.link, entry };
-  }
-
   if (!faq.answer) {
     throw new Error(
-      `faq.ts: question "${faq.id}" has neither an answer nor a knowledge id. ` +
+      `faq.ts: question "${faq.id}" has no answer. ` +
         `If it is waiting on the family's own words, mark it \`draft: true\`.`,
     );
   }

@@ -11,7 +11,6 @@ import { SupportLinks } from '@/components/heritage/support-links';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { faqGroups, faqsByGroup, resolvedFaqs } from '@/content/faq';
-import { assistantIdentity } from '@/content/assistant';
 import { site } from '@/content/site';
 
 export const metadata: Metadata = {
@@ -25,18 +24,14 @@ export const metadata: Metadata = {
  * Every question, in one place.
  *
  * The landing page carries six of these; this is the rest. Both render from
- * `src/content/faq.ts`, which reads most of its answers out of the assistant's
- * knowledge base — so a visitor gets the same words here, on the home page and
- * from Lakshmi in the corner of the screen.
+ * `src/content/faq.ts`, so a visitor gets the same words here as on the home
+ * page.
  *
  * Deliberately plain. This is the page somebody lands on from a search with one
  * specific worry, and the job is to let them find their question and leave.
  * There is no hero image, no 3D, and nothing that moves except the accordions:
  * the banner is a rule, a heading and a sentence.
  *
- * **Back to top and the assistant are not mounted here.** Both are already
- * global, in `FloatingDock`. A second back-to-top button on this page would be
- * two controls doing one job, stacked on top of each other on a phone.
  */
 export default function FaqPage() {
   const all = resolvedFaqs();
@@ -164,9 +159,8 @@ export default function FaqPage() {
             <div className="mt-16 rounded-sm border border-border bg-cotton-100 p-6 md:p-8 dark:bg-card">
               <h2 className="font-display text-display-sm">Not answered here?</h2>
               <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">
-                Ask {assistantIdentity.name} in the corner of the screen — she answers from
-                these same notes — or write to the store and one of the family will reply.
-                Questions asked often enough end up on this page.
+                Write to the store and one of the family will reply. Questions asked often
+                enough end up on this page.
               </p>
 
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">

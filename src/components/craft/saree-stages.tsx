@@ -63,7 +63,7 @@ export type SareeStage = {
    * doing. These name the *things*, and they are a different kind of fact: a
    * reader who learns that the black is `kasim` and the alum is `patika` can
    * follow the rest of this site, because those are the words the product
-   * pages, the dye filter and the assistant already use.
+   * pages and the dye filter already use.
    *
    * Two rules, both to keep this honest rather than decorative:
    *
@@ -100,9 +100,8 @@ export type SareeStage = {
  *
  * Note that this is a *summary*, not a replacement. The site's central claim is
  * twenty-three operations, stated in `site.craft.steps`, counted from
- * `processPhases` by `totalSteps`, and quoted in the announcement bar, the
- * heritage figures, the assistant's knowledge base and the HowTo structured
- * data. Eight is how you tell somebody at a counter; twenty-three is what is
+ * `processPhases` by `totalSteps`, and quoted in the
+ * heritage figures, the FAQ and the HowTo structured data. Eight is how you tell somebody at a counter; twenty-three is what is
  * actually done.
  */
 export const sareeStages: SareeStage[] = [
