@@ -181,13 +181,15 @@ password and `EMAIL_FROM`, or `NEXT_PUBLIC_ASSISTANT_AI=1` without
 `ANTHROPIC_API_KEY` and a positive `ASSISTANT_DAILY_LIMIT`.
 
 **Releasing unpaid online orders.** Checkout takes a piece off sale when an
-online order is placed. `vercel.json` schedules `/api/cron/expire-orders` hourly;
+online order is placed. `vercel.json` schedules `/api/cron/expire-orders` daily at
+00:00 UTC (`"0 0 * * *"`), because the store's Vercel account is on the Hobby plan;
 it cancels (and restocks) online orders still unpaid after
 `unpaidOrderHoldMinutes` (60, `src/content/policy.ts`), but only after Razorpay
 confirms no payment for that order is captured, authorised or pending. Any
 unclear answer keeps the order. **Vercel's Hobby plan runs cron jobs at most once
-a day**; there the schedule must be changed to daily (e.g. `"17 3 * * *"`) or the
-deploy is rejected, and an abandoned order holds its piece for up to a day.
+a day** and rejects any deploy with a more frequent schedule, so an abandoned
+order can hold its piece for up to a day. On a Pro plan it can go back to hourly
+(`"17 * * * *"`).
 
 Optional — each feature switches off cleanly when the value is absent, so add
 them when you are ready:
