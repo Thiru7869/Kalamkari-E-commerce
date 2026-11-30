@@ -27,14 +27,24 @@ const nextConfig = {
   },
 
   async redirects() {
+    // The shop used to be the home page. Old links of the shape /?dye=… carry a
+    // shop filter, so they go to /shop with the query string intact (Next keeps
+    // it). A bare / is the home page and is not matched.
+    const legacyShopQueries = [
+      'dye', 'motif', 'fabric', 'min', 'max', 'sort', 'collection', 'q', 'page',
+    ].map((key) => ({
+      source: '/',
+      has: [{ type: 'query', key }],
+      destination: '/shop',
+      permanent: true,
+    }));
+
     return [
-      // The page moved from /commission to /custom when the nav label changed.
-      // Permanent, because the old URL was live and is linked from elsewhere.
-      { source: '/commission', destination: '/custom', permanent: true },
-      // The shop is the home page. Permanent (308), and Next carries the query
-      // string across, so /shop?motif=… and /shop?sort=… keep working.
-      // /shop/<category> is a separate route and is unaffected.
-      { source: '/shop', destination: '/', permanent: true },
+      ...legacyShopQueries,
+      // The store no longer takes commissions. Both URLs were live and linked
+      // from emails and elsewhere, so they go to the shop rather than a 404.
+      { source: '/custom', destination: '/shop', permanent: true },
+      { source: '/commission', destination: '/shop', permanent: true },
     ];
   },
 
@@ -87,7 +97,7 @@ const nextConfig = {
             // the Reporting API's `report-to`), which logs origin and path only.
             // The policy stays REPORT-ONLY until the store explicitly approves
             // enforcing it, and then only after a clean test-mode Razorpay
-            // checkout (docs/LAUNCH-CHECKLIST.md). Do not add a nonce system or
+            // checkout (docs/launch-checklist.md). Do not add a nonce system or
             // flip this header without that approval.
             //
             // Everything else is closed: no plugins, no framing, no form posts

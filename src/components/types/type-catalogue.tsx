@@ -86,7 +86,7 @@ export function TypeCatalogue({
       ) : (
         <p className="mt-6 max-w-xl leading-relaxed text-muted-foreground">
           Nothing on this cloth is finished at the moment. Each piece is one of one and takes
-          weeks, so a cloth empties and fills again — choose another, or have one painted.
+          weeks, so a cloth empties and fills again — choose another.
         </p>
       )}
 

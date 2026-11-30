@@ -38,14 +38,14 @@ export function AnnouncementBar() {
       // instead would either shift the whole page down on every first load, or
       // flash the bar at everyone who has already closed it.
       data-announce-bar
-      className="relative flex min-h-9 items-center justify-center border-b border-border/60 bg-kasim-900 py-2 pl-4 pr-12 text-cotton-200"
+      className="relative border-b border-border/60 bg-kasim-900 text-cotton-200"
     >
-      <p className="text-center text-label uppercase tracking-[0.14em]">
-        {announcement.shipping}
-        <span className="hidden sm:inline">
-          <span aria-hidden="true"> · </span>
-          {announcement.delivery}
-        </span>
+      {/* Edge to edge, on the header's own side margins: the two facts sit at
+          either end on a wider screen instead of one line bunched in the
+          middle. On a phone only the shipping line shows, centred. */}
+      <p className="mx-auto flex min-h-9 w-full items-center justify-center gap-6 py-2 pl-5 pr-12 text-label uppercase tracking-[0.14em] sm:justify-between sm:pl-6 sm:pr-14 lg:pl-8 lg:pr-16 xl:pl-10 2xl:pl-14 2xl:pr-20">
+        <span>{announcement.shipping}</span>
+        <span className="hidden sm:inline">{announcement.delivery}</span>
       </p>
 
       <button

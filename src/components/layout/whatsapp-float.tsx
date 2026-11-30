@@ -7,8 +7,8 @@ import { whatsappHref, site } from '@/content/site';
  * The floating WhatsApp button.
  *
  * Deliberately not on every page. It appears exactly where the visitor's next
- * step is a conversation rather than a purchase — the journal, the visit page,
- * contact, and a commission — and on those four pages the chat launcher is
+ * step is a conversation rather than a purchase — the journal
+ * and contact — and on those pages the chat launcher is
  * removed, because offering two ways to start the same conversation in the same
  * corner is how a page ends up with two floating buttons on top of each other.
  *

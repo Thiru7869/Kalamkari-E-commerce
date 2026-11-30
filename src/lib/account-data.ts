@@ -193,7 +193,7 @@ export function emailsMatch(typed: string, actual: string | null): boolean {
  * reviews, the newsletter subscription, and the account row itself.
  *
  * **Retained, and detached from the person's account:** orders (with their
- * address and item snapshots, refunds and timeline) and commission requests.
+ * address and item snapshots, refunds and timeline) and custom design requests.
  * Orders are the store's accounting record and the evidence in any dispute;
  * their `userId` is set to null explicitly so no row still points at an
  * account that no longer exists. They remain findable by order number and the

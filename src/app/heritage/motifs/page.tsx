@@ -81,7 +81,7 @@ export default async function MotifsPage() {
                           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
                         <Link
-                          href={`/?motif=${motif.slug}`}
+                          href={`/shop?motif=${motif.slug}`}
                           className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           See {motif.name} pieces
@@ -102,7 +102,7 @@ export default async function MotifsPage() {
         shop={[
           { label: 'Sarees', href: '/types/sarees' },
           { label: 'Paintings', href: '/types/paintings' },
-          { label: 'Shop all', href: '/' },
+          { label: 'Shop all', href: '/shop' },
         ]}
       />
     </>

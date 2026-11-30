@@ -44,8 +44,10 @@ const flatten = (items: readonly { href: string; children?: readonly { href: str
   items.flatMap((i) => [i.href, ...(i.children?.map((c) => c.href) ?? [])]);
 
 describe('navigation', () => {
-  it('has four doors, and Collections is inside the Shop menu rather than a door of its own', () => {
-    expect(mainNav.map((i) => i.label)).toEqual(['Shop', 'Heritage', 'Our Story', 'Commission']);
+  it('is five short doors, and Collections is inside the Shop menu rather than a door of its own', () => {
+    // No Home item: the wordmark is the home link (and the phone tab bar has its own).
+    expect(mainNav.map((i) => i.label)).toEqual(['Shop', 'New', 'About us', 'Heritage', 'Contact']);
+    expect(new Set(mainNav.map((i) => i.href)).size).toBe(mainNav.length);
     const shop = mainNav.find((i) => i.label === 'Shop');
     expect(shop?.children?.some((c) => c.href === '/collections')).toBe(true);
   });
@@ -68,9 +70,9 @@ describe('navigation', () => {
         seen.add(key);
       }
     }
-    // Commission, track-an-order and the shipping terms are each reachable from the footer.
+    // Track-an-order and the shipping terms are each reachable from the footer.
     const hrefs = footerNav.flatMap((g) => g.links.map((l) => l.href));
-    for (const needed of ['/custom', '/orders/track', '/shipping', '/care', '/faq', '/contact', '/account']) {
+    for (const needed of ['/orders/track', '/shipping', '/care', '/faq', '/contact', '/account']) {
       expect(hrefs, needed).toContain(needed);
     }
   });

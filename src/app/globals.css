@@ -114,7 +114,7 @@
     is what a vat does: the colour is deepest where the liquid is deepest.
     Reversing it makes cards look tinted rather than lit.
 
-    Every pair is measured, not judged. `node scripts/contrast.mjs` prints the
+    Every pair is measured, not judged. `node scripts/audit/contrast.mjs` prints the
     ratios; nothing below is under AA, and the weakest link is madder on a card
     at 5.69:1.
   */
@@ -551,4 +551,528 @@ html.lenis body {
     background: #fff;
     color: #000;
   }
+}
+
+/* ==========================================================================
+   Phase 1 motion — the home page
+   ==========================================================================
+   Every effect here imitates the craft: the outline is drawn first and the
+   colour filled after it; kasim darkens on the cloth as you watch; panels are
+   divided into registers by hand-ruled bands; dye travels along a thread.
+
+   Rules every block below follows:
+   - Opt-in by class. Nothing here touches a component until the home page
+     asks for it, so every other page renders exactly as before.
+   - Scroll-in effects key on `data-reveal`, which `RevealMark` sets only on an
+     element that starts below the fold. Without JS, above the fold or under
+     reduced motion the attribute never appears and nothing is ever hidden.
+   - The whole block sits inside `prefers-reduced-motion: no-preference`; the
+     static states outside it are the final states.
+   - `transform`, `opacity` and `clip-path` only. One easing curve, the site's
+     own (0.22, 1, 0.36, 1).
+   ========================================================================== */
+
+@layer components {
+  /* The kalam stroke: a tapered line under a heading (`KalamRule`). Not
+     `.kalam-rule`, which is the older full-width hairline above. */
+  .kalam-stroke {
+    display: block;
+    color: hsl(var(--primary));
+  }
+
+  /* The register rule between bands: two hairlines and a dotted ground
+     between them, the ruled border a Kalamkari panel is divided by. */
+  .register-rule {
+    display: block;
+    height: 7px;
+    border-top: 1px solid hsl(var(--border));
+    border-bottom: 1px solid hsl(var(--border));
+    background-image: radial-gradient(circle, hsl(var(--primary) / 0.42) 0.8px, transparent 1.3px);
+    background-size: 8px 5px;
+    background-position: 0 center;
+    background-repeat: repeat-x;
+    transform-origin: left center;
+  }
+
+  /* Buttons that soak: the deeper madder travels in from the left, the way
+     dye runs along a thread, instead of the whole face switching colour. */
+  .btn-soak {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .btn-soak::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: theme('colors.chay.700');
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  .btn-soak:hover::before {
+    transform: scaleX(1);
+  }
+  .btn-soak:active::before {
+    background-color: theme('colors.chay.800');
+  }
+
+  /* The veil the hero photograph's colour develops out of (`opacity: 0` at
+     rest, so under reduced motion it is simply never there). */
+  .colour-develop {
+    pointer-events: none;
+    opacity: 0;
+    background-color: hsl(var(--background));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---- 1 · Kalam-ruled heading ------------------------------------------- */
+
+  /* Hero: the headline is never hidden (it can be the LCP on a phone), so it
+     only settles a fraction of an em; the rule under it is drawn in after. */
+  .hero-rise {
+    animation: heading-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hero-rule {
+    animation: kalam-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+  }
+
+  /* Section headings: rise out of a mask, then the rule is drawn. The mask's
+     negative insets keep descenders and accents whole. */
+  [data-reveal] .kalam-heading {
+    clip-path: inset(-0.35em -0.5em -0.3em -0.5em);
+  }
+  [data-reveal] .kalam-heading-text {
+    display: block;
+  }
+  [data-reveal='armed'] .kalam-heading-text {
+    transform: translateY(140%);
+  }
+  [data-reveal='in'] .kalam-heading-text {
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-reveal='armed'] .kalam-stroke {
+    clip-path: inset(0 100% 0 0);
+  }
+  [data-reveal='in'] .kalam-stroke {
+    animation: kalam-draw 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+  }
+  [data-reveal='armed'] .kalam-fade {
+    opacity: 0;
+  }
+  [data-reveal='in'] .kalam-fade {
+    transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+  }
+
+  /* ---- 2 · Cards settle in ------------------------------------------------ */
+  /* The card rises a little as it fades in, and its photograph settles from a
+     slight zoom to rest, one card a beat after the next. Uses the individual
+     `translate` / `scale` properties, so the hover zoom (a `transform`) still
+     works once the reveal has finished. */
+  :is([data-reveal='armed'] .cloth-reveal, .cloth-reveal[data-reveal='armed']) {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+  :is([data-reveal='armed'] .cloth-reveal, .cloth-reveal[data-reveal='armed']) img {
+    scale: 1.12;
+  }
+  :is([data-reveal='in'] .cloth-reveal, .cloth-reveal[data-reveal='in']) {
+    animation: card-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1)
+      calc(var(--reveal-i, 0) * 110ms) both;
+  }
+  :is([data-reveal='in'] .cloth-reveal, .cloth-reveal[data-reveal='in']) img {
+    animation: card-settle 1.4s cubic-bezier(0.22, 1, 0.36, 1)
+      calc(var(--reveal-i, 0) * 110ms) both;
+  }
+
+  /* The stage's dye bar is drawn in after its row arrives, the way dye runs
+     along a thread. Keeps the hover's `width` transition. */
+  [data-reveal='armed'] .dye-draw {
+    transform: scaleX(0);
+  }
+  [data-reveal='in'] .dye-draw {
+    transition:
+      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--reveal-i, 0) * 110ms + 0.35s),
+      width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Depth: a photograph drifts a little against the page while it crosses the
+     screen. A CSS scroll timeline — no script, no scroll listener — and only
+     where the browser has one; elsewhere it simply stays put. */
+  @supports (animation-timeline: view()) {
+    .depth-drift {
+      inset: -4% 0;
+      animation: depth-drift linear both;
+      animation-timeline: view();
+    }
+  }
+
+  /* ---- 3 · The colour develops (hero, first frame) ------------------------ */
+
+  .colour-develop {
+    animation: colour-develop 1s cubic-bezier(0.4, 0, 0.2, 1) 0.15s both;
+  }
+
+  /* ---- 4 · Register rules -------------------------------------------------- */
+
+  .register-rule[data-reveal='armed'] {
+    transform: scaleX(0);
+  }
+  .register-rule[data-reveal='in'] {
+    transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* ---- 5 · Buttons that soak ------------------------------------------------ */
+
+  .btn-soak::before {
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-soak svg {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-soak:hover svg {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes depth-drift {
+  from { transform: translateY(-3%); }
+  to { transform: translateY(3%); }
+}
+@keyframes heading-rise {
+  from { transform: translateY(0.22em); }
+  to { transform: translateY(0); }
+}
+@keyframes kalam-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes cloth-fill {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes card-rise {
+  from { opacity: 0; translate: 0 1.25rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes card-settle {
+  from { scale: 1.12; }
+  to { scale: 1; }
+}
+@keyframes colour-develop {
+  from { opacity: 0.55; }
+  to { opacity: 0; }
+}
+
+/* ==========================================================================
+   Phase 2 motion — interaction polish
+   ==========================================================================
+   Same rules as Phase 1: opt-in classes, every movement inside
+   `no-preference`, `transform` / `opacity` / `clip-path` only (plus one slow
+   background-colour fade for the dye wash, which moves nothing).
+   ========================================================================== */
+
+@layer components {
+  /* `.link-underline` on a span inside a link: drawn when the *link* is
+     hovered or focused, so a padded row (the footer's 36px links) draws its
+     line from anywhere in its hit area, not only over the letters. */
+  a:is(:hover, :focus-visible) > .link-underline::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  /* The newsletter's check mark, drawn with the kalam rather than switched on. */
+  .check-draw path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---- 4 · The Shop and Heritage panels, unrolled like a cloth ------------- */
+  /* The panel unrolls from the header down (clip-path from the top edge), then
+     its links settle in reading order. Clip-path and opacity only; the panel
+     is interactive from the first frame. */
+  .mega-enter {
+    animation: mega-unroll 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .mega-rule {
+    animation: kalam-draw 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .mega-group {
+    animation: mega-fade 0.3s cubic-bezier(0.22, 1, 0.36, 1)
+      calc(110ms + var(--mega-i, 0) * 35ms) both;
+  }
+  /* The preview caption settles in each time the page under the pointer
+     changes (it is keyed on that page). */
+  .mega-caption {
+    animation: mega-fade 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .mega-feature img {
+    animation: cloth-fill 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  }
+
+  /* ---- 5 · Hero caption, moving with the cloth ------------------------------ */
+  .caption-from-next {
+    animation: caption-next 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .caption-from-prev {
+    animation: caption-prev 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .count-from-next {
+    animation: count-next 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .count-from-prev {
+    animation: count-prev 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* ---- 6 · Footer ------------------------------------------------------------ */
+  .check-draw path {
+    animation: check-stroke 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  }
+}
+
+@keyframes mega-unroll {
+  from { opacity: 0.4; clip-path: inset(0 -2rem 100% -2rem); }
+  to { opacity: 1; clip-path: inset(0 -2rem -2rem -2rem); }
+}
+@keyframes mega-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes caption-next {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes caption-prev {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+/* The counter's digit, rolling like a numbering stamp. */
+@keyframes count-next {
+  from { opacity: 0; transform: translateY(60%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes count-prev {
+  from { opacity: 0; transform: translateY(-60%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes check-stroke {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ==========================================================================
+   Phase 3 motion — the atelier pass (home page)
+   ==========================================================================
+   Same rules as Phases 1 and 2: opt-in classes, the static state is the final
+   state, and every movement sits inside `no-preference`. Line drawings are
+   drawn with one dash (`pathLength="1"`), photographs move by `transform`
+   only, and nothing loops.
+   ========================================================================== */
+
+@layer components {
+  /* The register band with a drawing on it is drawn out from the centre. */
+  .register-rule-centre {
+    transform-origin: center;
+  }
+
+  /* The hero's second sheet of cloth, lying under the photograph. */
+  .hero-sheet {
+    background-color: hsl(var(--card));
+    background-image: radial-gradient(circle, hsl(var(--primary) / 0.16) 0.8px, transparent 1.3px);
+    background-size: 9px 9px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---- Line drawings ------------------------------------------------------ */
+  [data-reveal='armed'] .motif-draw path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  [data-reveal='armed'] .motif-draw .motif-dot {
+    opacity: 0;
+  }
+  [data-reveal='in'] .motif-draw path {
+    stroke-dasharray: 1;
+    animation: motif-draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--stroke-i, 0) * 140ms + 150ms) both;
+  }
+  [data-reveal='in'] .motif-draw .motif-dot {
+    animation: motif-dot 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--stroke-i, 0) * 140ms + 300ms) both;
+  }
+
+  /* ---- Hero entrance --------------------------------------------------------
+     The headline is never hidden (it can be the LCP); the lines around it
+     arrive in order after it. The photograph is never hidden either. */
+  .hero-in {
+    animation: hero-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(0.12s + var(--i, 0) * 90ms) both;
+  }
+  .hero-sheet {
+    animation: hero-sheet 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+  }
+
+  /* ---- Saving a piece (home rails only) ------------------------------------ */
+  .home-cards [aria-pressed='true'] svg {
+    animation: heart-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* ---- Collection cards: the photograph opens out to the card's edges ---- */
+  .collection-plate {
+    clip-path: inset(0.5rem 0.5rem 0 0.5rem round 2px);
+    transition: clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .group:hover .collection-plate,
+  .group:focus-visible .collection-plate {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+
+  /* ---- Custom preview: the brief re-sets itself as a choice changes -------- */
+  .brief-line {
+    animation: hero-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes motif-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes motif-dot {
+  from { opacity: 0; transform: scale(0.4); transform-box: fill-box; transform-origin: center; }
+  to { opacity: 1; transform: scale(1); transform-box: fill-box; transform-origin: center; }
+}
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hero-sheet {
+  from { opacity: 0; translate: -10px -10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+
+/* -------------------------------------------------------------------------- */
+/* The shop: swing tags and dye pots                                          */
+/* -------------------------------------------------------------------------- */
+@layer components {
+  /*
+    A cloth swing tag: a pointed end with a punched hole, the label a handloom
+    piece is sold under. Shape only — `clip-path` would also clip a focus ring,
+    so a tag is never itself the focusable element; its link carries the ring.
+  */
+  .swing-tag {
+    --tag-ground: hsl(var(--primary) / 0.1);
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.625rem 0.125rem 1.125rem;
+    background:
+      radial-gradient(circle at 0.6rem 50%, hsl(var(--background)) 0 2px, transparent 2.6px),
+      var(--tag-ground);
+    clip-path: polygon(0.45rem 0, 100% 0, 100% 100%, 0.45rem 100%, 0 50%);
+  }
+
+  /* The larger tag the shop's type rail is made of. */
+  .tag-chip {
+    --tag-ground: hsl(var(--muted));
+    display: inline-flex;
+    align-items: center;
+    height: 2.25rem;
+    padding: 0 0.95rem 0 1.4rem;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    background:
+      radial-gradient(circle at 0.72rem 50%, hsl(var(--background)) 0 2.5px, transparent 3px),
+      var(--tag-ground);
+    clip-path: polygon(0.55rem 0, 100% 0, 100% 100%, 0.55rem 100%, 0 50%);
+    transition: background-color 0.2s ease;
+  }
+  @media (pointer: coarse) {
+    .tag-chip {
+      height: 2.75rem;
+    }
+  }
+  .tag-chip[data-active='true'] {
+    --tag-ground: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+  a:hover > .tag-chip:not([data-active='true']) {
+    --tag-ground: hsl(var(--primary) / 0.14);
+    color: hsl(var(--primary));
+  }
+
+  /* A dye pot: the round of colour the shop header filters by. */
+  .dye-pot {
+    box-shadow:
+      inset 0 -6px 10px rgb(0 0 0 / 0.18),
+      inset 0 3px 6px rgb(255 255 255 / 0.18);
+  }
+}
+
+/* The colour explorer's dwell ring: fills once per colour (colour-explorer.tsx). */
+@keyframes colour-dwell {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.colour-dwell {
+  stroke-dashoffset: 1;
+  animation: colour-dwell linear forwards;
+}
+
+/* A page that ends on a band of its own (`data-page-end`, the home page's craft
+   band) runs straight into the footer: no empty strip and no second painted
+   edge, since the band already opens on one. */
+body:has(main [data-page-end]) .site-footer-edge {
+  display: none;
+}
+
+/* The shelf's large frame: the current piece's segment fills (shelf-showcase.tsx). */
+@keyframes shelf-dwell {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.shelf-dwell {
+  width: 0;
+  animation: shelf-dwell linear forwards;
+}
+
+/* The colour panel, dip-dyed: solid dye under the story (to 38%, inside the
+   story column's right padding, so its text is always on the full dye), a
+   short bleed, then a pale tint of the same dye under the pieces, whose text
+   stays on a ground of at most 16% dye. Below `lg` the story carries its own
+   solid ground and the panel is the pale tint only. Only the panel takes the
+   colour, never the section. */
+.dye-dip {
+  background: linear-gradient(180deg,
+      color-mix(in srgb, var(--dip) 16%, hsl(var(--background))),
+      color-mix(in srgb, var(--dip) 8%, hsl(var(--background))));
+}
+@media (min-width: 1024px) {
+  .dye-dip {
+    background: linear-gradient(90deg,
+        var(--dip) 0%,
+        var(--dip) 38%,
+        color-mix(in srgb, var(--dip) 55%, hsl(var(--background))) 40.5%,
+        color-mix(in srgb, var(--dip) 16%, hsl(var(--background))) 43%,
+        color-mix(in srgb, var(--dip) 7%, hsl(var(--background))) 100%);
+  }
+}
+/* A new colour soaks in from the chosen pot, over the one already there. */
+@keyframes dye-soak {
+  from { clip-path: circle(0% at var(--soak-x, 0%) 0%); }
+  to { clip-path: circle(150% at var(--soak-x, 0%) 0%); }
+}
+.dye-soak {
+  animation: dye-soak 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dye-soak { animation-duration: 1ms; }
+}
+/* The rings of a pot seen from above, on the "how it is made" tile. */
+.dye-pot-rings {
+  background: repeating-radial-gradient(circle, rgb(255 255 255 / 0.16) 0 1px, transparent 1px 12px);
 }

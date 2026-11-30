@@ -22,6 +22,10 @@ const badgeVariants = cva(
         outline: 'border-foreground/25 text-foreground',
         muted: 'border-transparent bg-muted text-muted-foreground',
         gold: 'border-myrobalan-600/40 bg-myrobalan-100 text-myrobalan-800 dark:bg-myrobalan-950 dark:text-myrobalan-200',
+        /* On a photograph: a quiet cream label rather than a yellow chip, so a
+           grid where most pieces are signed does not turn into a row of tags. */
+        plate:
+          'border-transparent bg-cotton-50/90 text-kasim-900 shadow-[0_1px_2px_rgb(0_0_0/0.08)] backdrop-blur-sm',
       },
     },
     defaultVariants: { variant: 'default' },

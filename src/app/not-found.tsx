@@ -15,10 +15,10 @@ export default function NotFound() {
 
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Button asChild size="lg">
-            <Link href="/">See what is here now</Link>
+            <Link href="/shop">See what is here now</Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/">Back to the store</Link>
+            <Link href="/shop">Back to the store</Link>
           </Button>
         </div>
 

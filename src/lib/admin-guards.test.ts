@@ -53,7 +53,7 @@ describe('admin pages', () => {
 
 describe('admin route handlers', () => {
   it('finds the handlers', () => {
-    expect(routes.length).toBeGreaterThanOrEqual(3);
+    expect(routes.length).toBeGreaterThanOrEqual(2);
   });
 
   it.each(routes.map((f) => [rel(f), f]))('%s checks the caller before it reads anything', (_name, file) => {

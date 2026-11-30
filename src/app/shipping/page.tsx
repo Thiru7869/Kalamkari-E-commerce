@@ -22,7 +22,7 @@ export default function ShippingPage() {
           />
           <h1 className="text-display-lg">Shipping &amp; returns</h1>
 
-          <section className="mt-9">
+          <section id="shipping" className="mt-9 scroll-mt-28">
             <h2 className="text-display-sm">Shipping</h2>
             <dl className="mt-6 flex flex-col gap-5">
               <div>
@@ -58,15 +58,12 @@ export default function ShippingPage() {
                 <dt className="font-medium">Dispatch timing</dt>
                 <dd className="mt-1 leading-relaxed text-muted-foreground">
                   Finished pieces are dispatched within two working days.
-                  Commissions run to the timeline agreed with you — and,
-                  honestly, to the weather. Nothing in this craft dries without
-                  sun, so the monsoon stretches everything.
                 </dd>
               </div>
             </dl>
           </section>
 
-          <section className="mt-14">
+          <section id="returns" className="mt-14 scroll-mt-28">
             <h2 className="text-display-sm">Returns</h2>
 
             <div className="mt-6 flex flex-col gap-6">
@@ -124,9 +121,7 @@ export default function ShippingPage() {
                 <p className="mt-2 leading-relaxed text-muted-foreground">
                   Write to us within {site.shipping.returnWindowDays} days of delivery. If the piece comes back
                   unworn, unwashed and undamaged, we will refund it less the
-                  return postage. Commissioned pieces cannot be returned on
-                  change of mind — they were painted for you specifically, over
-                  several weeks, and cannot be sold to anyone else.
+                  return postage.
                 </p>
               </div>
             </div>

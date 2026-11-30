@@ -28,13 +28,10 @@ export default async function CartPage() {
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild size="lg">
-              <Link href="/">
+              <Link href="/shop">
                 Browse the store
                 <ArrowRight aria-hidden="true" />
               </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/custom">Commission a piece</Link>
             </Button>
           </div>
         </div>
@@ -165,7 +162,7 @@ export default async function CartPage() {
             </p>
 
             <Link
-              href="/"
+              href="/shop"
               className="mt-3 inline-flex min-h-[2.75rem] items-center text-sm text-primary underline-offset-4 hover:underline"
             >
               Keep looking

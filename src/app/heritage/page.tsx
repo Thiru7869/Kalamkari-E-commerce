@@ -48,7 +48,7 @@ export default function HeritagePage() {
           <Link href="/process">See how it is made</Link>
         </Button>
         <Button asChild size="lg" variant="outline" className="rounded-full">
-          <Link href="/">Shop the work</Link>
+          <Link href="/shop">Shop the work</Link>
         </Button>
       </PageHero>
 
@@ -103,14 +103,8 @@ export default function HeritagePage() {
             </Link>
           </li>
           <li>
-            <Link href="/" className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-primary underline-offset-4 hover:underline">
+            <Link href="/shop" className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-primary underline-offset-4 hover:underline">
               Everything in the store
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </li>
-          <li>
-            <Link href="/custom" className="inline-flex min-h-[2.75rem] items-center gap-1.5 text-primary underline-offset-4 hover:underline">
-              Have one painted for you
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </li>

@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { CATALOGUE_TAG } from '@/lib/catalogue-cache';
 
 /**
  * Tell Next what an admin write changed, so the public site shows it without a
@@ -14,6 +15,7 @@ import { revalidatePath } from 'next/cache';
  * piece, and getting it wrong shows a stale price.
  */
 export function revalidateCatalogue(product?: { slug: string; categorySlug?: string }) {
+  revalidateTag(CATALOGUE_TAG);
   revalidatePath('/');
   revalidatePath('/archive');
   revalidatePath('/sitemap.xml');

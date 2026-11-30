@@ -40,6 +40,7 @@ function givenName(name: string) {
   const parts = name.split(' ');
   return parts.length > 1 ? parts.slice(1).join(' ') : name;
 }
+
 export function FamilyCollage({ className }: { className?: string }) {
   const founders = family.filter((m) => m.role === 'Founder');
   const children = family.filter((m) => m.role !== 'Founder');

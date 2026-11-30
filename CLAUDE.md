@@ -16,8 +16,6 @@ For what the project *is*, see `README.md`.
 - It becomes text exactly once, in `formatPrice` (`src/lib/utils.ts`).
 - Nothing else divides by 100. If you find yourself writing `/ 100` outside that
   function, you are about to introduce a rounding bug in somebody's total.
-- Commission budgets are entered in rupees on the form and multiplied to paise
-  in the action, which is the only conversion in the other direction.
 
 Cart arithmetic lives in `src/lib/totals.ts`, deliberately free of the auth
 stack so it can be unit-tested. `src/lib/cart.ts` re-exports it.
@@ -76,7 +74,7 @@ Hence the split in `src/lib/cart.ts`:
 | `recordRecentlyViewed()` | Yes | Server actions only |
 
 `src/lib/recently-viewed.ts` follows the same split for the same reason. The
-rail is rendered on the shop (`/`, `/shop/<category>`) and every product page, so the read path must
+rail is rendered on the home page, the shop (`/shop`, `/shop/<category>`) and every product page, so the read path must
 never write; the write happens in `recordProductView` (`src/app/actions/`),
 called from an effect after paint.
 
@@ -195,6 +193,15 @@ server read the same rules.
   carry it as a unique `idempotencyKey`.
 - **`site.checkout.codMaxTotal` is unset on purpose.** It is the store's number
   to choose; the server enforces it, the form only hides the option.
+- **One contact may hold `codMaxOpenOrdersPerContact` open COD orders** (`policy.ts`,
+  3 by default), matched on email (a phone is often shared by a household), checked in `placeOrder` after a replay
+  check. Cash on delivery takes a one-of-one piece off sale with no money moved.
+- **Customer cancellation has one implementation**, `cancelAsCustomer`
+  (`src/lib/customer-cancel.ts`), used by the account action and by the guest
+  actions in `guest-orders.ts`. A guest proves ownership with the signed
+  `svl_orders` grant, never the order number alone, and only orders with no
+  `userId` are reachable that way; `openReturn({ userId: null })` means "a guest
+  order", not "any order".
 
 
 ## Email
@@ -238,7 +245,7 @@ uses for magic links.
 - **CSP is report-only until the store explicitly approves enforcing it.** No `unsafe-eval`,
   reports go to `/api/csp-report` (8 kB cap, rate limited, origin and path only, never
   echoed). No nonce, no enforcement. Enforcing is a separate, reviewed change that needs a
-  clean test-mode Razorpay checkout first (`docs/LAUNCH-CHECKLIST.md`). HSTS is sent only when
+  clean test-mode Razorpay checkout first (`docs/launch-checklist.md`). HSTS is sent only when
   `VERCEL_ENV === 'production'`, evaluated at build, with no `includeSubDomains` or
   `preload` while the domain is not final.
 - **Google sign-in is refused unless the address is verified** (`signIn` callback), because
@@ -280,8 +287,7 @@ uses for magic links.
   checks them against the same contrast ladder as the flooded dye colours; a
   ground that cannot carry text fails the check rather than shipping.
 - `catalogue.ts` — the editorial layer over the shop: the type and collection
-  pages, and the commission-first note on the narrative motifs.
-- `commission.ts` — the guided questions, the attachment limits, the timeline.
+  pages, and the one-of-one note on the narrative motifs.
 - `faq.ts` — every question the store answers, and the only place those answers
   live. It absorbed the twelve answers the chat assistant used to hold; they read
   figures (shipping days, the free-shipping threshold, the step count) from
@@ -354,9 +360,12 @@ somebody writes to it and believes they have reached the store.
 Vercel preview and the CI job, which builds with throwaway values. A rule keyed
 on it would fail both. `productionEnvProblems()` in `src/lib/env-production.ts` returns the
 problems (a weak `AUTH_SECRET`, a missing or localhost `NEXT_PUBLIC_SITE_URL`, a
-local or missing database URL, a half-configured Razorpay or SMTP block) and is
-empty everywhere except `VERCEL_ENV=production`. It runs in two places:
-`scripts/check-env.ts` (first step of `npm run build`, so the deploy fails) and
+local or missing database URL, a half-configured Razorpay block, missing SMTP or
+Upstash, a missing `CRON_SECRET` once Razorpay is on, the AI assistant switched on
+without a key and daily cap) and is empty everywhere except `VERCEL_ENV=production`.
+`productionContentProblems()` likewise refuses an empty `site.business` address or
+grievance contact; it never fills them in. It runs in two places:
+`scripts/build/check-env.ts` (first step of `npm run build`, so the deploy fails) and
 `register()` in `src/instrumentation.ts` (so a server that slipped through does
 not serve). Messages name the variable and never print a value. `NEXTAUTH_URL`
 is deliberately not required: Auth.js runs with `trustHost: true`.
@@ -393,6 +402,8 @@ are deliberate previews (sign-in links and mail in development) and the
 development branch of `report-client-error.ts`.
 
 **Unexpected errors go through `reportError()` (`src/lib/report-error.ts`).**
+With `ERROR_WEBHOOK_URL` (https) set it also posts the already-redacted log line
+there, fire and forget, throttled per source; nothing else leaves the server.
 It is the single place to wire an error-tracking service in, and it is server
 side on purpose: the two error boundaries post to `/api/client-error` (public,
 4 kB cap, schema-checked, rate-limited, never echoes) instead of loading an SDK,
@@ -444,6 +455,16 @@ deployment.
   `package.json`. That file has to load `.env` itself — the CLI stops doing it
   the moment a config file exists.
 
+## Cross-request caching
+
+The home page's hero and shelf reads (`getHeroPieces`, `getShelfViews`) are in
+the Next data cache for `HOME_CACHE_SECONDS` under the `catalogue` tag
+(`src/lib/catalogue-cache.ts`). `revalidateCatalogue`, checkout and customer
+cancellation call `revalidateTag(CATALOGUE_TAG)`. Anything cached this way must
+not return `Date` objects (the cache is JSON) and must not read cookies. The
+page itself stays dynamic (header session, recently viewed); only the queries
+are shared. The sitemap revalidates hourly.
+
 ## Per-request caching
 
 Anything read more than once in a single render is wrapped in `React.cache`:
@@ -484,6 +505,17 @@ Two shapes account for most of it, and both were live here:
   container's* min-content even when the input itself is `min-w-0 flex-1`. The
   newsletter row sized the whole footer column this way. `size={1}` removes the
   floor; `flex-1` still grows it.
+
+- **A row that holds a fixed-size control wraps.** The product card's price row
+  (price, the struck price of a piece on sale, rating, the 44px bag button) was one
+  line; on a 320px phone a small card is ~135px wide, the button went 49px past the
+  edge, and every phone width of `/shop/sarees` scrolled sideways. It is
+  `flex-wrap` now.
+- **A clipped box may not hold a scaled layer.** A `scale-105` picture inside an
+  `overflow-hidden` panel counts as content the panel clips (the family panels
+  failed `audit:layout` by 2.5% a side). Decorations are drawn inside the box
+  (the "Before you buy" rings fade out at the card's edge) rather than bled out
+  and clipped, and a hidden block of text is `hidden`, not merely invisible.
 
 Sections that genuinely need to clip a bleeding decoration carry
 `overflow-hidden` themselves, where the intent is local and visible.
@@ -546,6 +578,30 @@ Centre out-of-flow boxes with `inset-x-0` + `mx-auto` + a width instead
 (CSS 2.1 §10.3.7 splits the leftover space between two auto margins). That
 leaves `transform` free for the animation to own. The same trap applies to
 `-translate-y-1/2` on vertically centred absolute elements.
+
+## Scroll reveals
+
+`RevealOnScroll` (inline styles) and `RevealMark` (a `data-reveal="armed|in"`
+attribute that the "Phase 1 motion" block of `globals.css` animates) share one
+IntersectionObserver in `components/motion/reveal-on-scroll.tsx`.
+
+- **Content is visible by default.** Only an element entirely below the screen
+  on its first observation is hidden; without JS, above the fold, already
+  scrolled past, or under reduced motion, nothing is ever hidden.
+- **An observer only reports changes.** An element that jumps from below the
+  viewport to above it in one frame (End key, anchor, Back restoring scroll, a
+  programmatic scroll under Lenis) never intersects. Before the fix, such sections
+  stayed invisible for good. A shared, frame-throttled scroll check now
+  reveals anything hidden that has passed above the viewport. Do not remove it.
+- Motion classes (`kalam-*`, `cloth-reveal`, `register-rule`, `btn-soak`,
+  `colour-develop`) do nothing on their own, so `ProductCard` and `SectionHeader`
+  are unchanged on every page that does not opt in.
+- `.kalam-stroke` (the tapered SVG under a heading) is not `.kalam-rule` (the
+  older full-width hairline used by the shop sub-nav). They once shared a name,
+  and the hairline's gradient painted behind every stroke.
+- The desktop nav has **one** gliding stroke (`GlidingStroke`) for hover, focus
+  and the open menu, plus a static rule under the current page, so the current
+  page never relies on colour alone.
 
 ## `cn()` and the custom font sizes
 
@@ -631,18 +687,115 @@ packages back and follow these rules:
 - Lenis and GSAP share **one** rAF loop (GSAP's ticker drives Lenis). Lenis is
   not mounted at all under reduced motion, and touch scrolling is left native.
 
-## The shop is the home page
+## The shop is at /shop; / is the home page
 
-`/` renders the shop: `ShopView` (`src/components/shop/shop-view.tsx`), shared
-with `/shop/<category>`. `/shop` itself is a permanent (308) redirect to `/` in
-`next.config.mjs`, and Next carries the query string across, so old
-`/shop?motif=…` links still work. Internal links point at `/` directly.
+**The site is weighted 70 / 20 / 10: shopping, family, craft.** The owner's
+rule (2026-11-29). The home page measures roughly that by section height, the
+header has two shop doors to one each for the family and the craft, and the
+craft is one short band on the home page and one header link with no menu.
+Weigh anything new against it: craft copy is brief and leads to pieces.
 
+`/` is the home page (`src/app/page.tsx`, copy in `src/content/home.ts`), in this order (the recently-viewed rail, for a returning visitor only, sits directly under the hero): hero (the best signed work on sale via `getHeroPieces`, falling back to featured; on a phone the carousel comes first; it moves to the next piece every 4.5s (`DWELL` in `hero-carousel.tsx`, timed from the last advance, not the index change), the chosen segment filling as it waits, stops for good once the visitor moves it, pauses on keyboard focus, off screen and in a hidden tab, never moves under reduced motion, has a pause button by the counter, and its caption is not a live region while it moves; its proof row is buying terms — shipping, returns, one of one, payment), "Shop by type" (`shop-by-type.tsx`, five framed tiles with live counts from one cached grouped read, and under them "Or by price": the shared price bands with live counts from `readBandCounts`, a band with nothing on sale left out), "On the shelf now" (`shelf-showcase.tsx`: nine pieces a view — a large frame showing the piece pointed at or focused in the grid (it does not move on its own), sticky on a window too short for it — beside a 3 × 3 grid whose row height comes from the window so the view fits one screen; a plain click on a grid piece, a mouse moved onto it and resting 1s (only real movement arms it — content scrolled under a still pointer never opens it, and any scroll cancels a pending open; not reopened until the pointer leaves the piece just closed), or "View" on the large frame, opens a quick view (`quick-view.tsx`, loaded on first open) with one square photograph and the four as small squares under it (the square's side comes from the window's height so both always fit), the recorded facts and the terms from `site.shipping`, and "View full details" to the product page; a modified click still opens the link; focus returns to the opener; a tag shows a count only where the view narrows the shelf, and no visible heading, label or link text appears twice on the page; four views as swing tags across the top — new arrivals, most popular, under ₹15,000, most hand-work — the last chosen remembered in `localStorage` only; each tag's count is the total its "See all" page lists; most popular leaves out what new arrivals shows, the other two state their rule exactly; each view is one wide register of the shop, one feature and six, `wide`, `ShopRegisters` with `numbered={false}`, `fitViewport={false}` — beside the tab column the window rule squeezed the small plates into landscape strips, so there they keep 5:6 and the feature takes their height — `categoryLabel="mixed"` and `compactAdd`), "Shop by colour" (`shop-by-colour.tsx`, sized to one screen at 390×844, 1366×768 and up: the shop's round dye pots under the `Dye` table's names as a tablist (`colour-explorer.tsx`); from `lg` the pots sit in one tray with the number on sale under each name; the chosen dye's `note` from `colourStories` (one whole sentence, never clamped) on its own hex with that story's `ink`, the lowest–highest price on sale in it (`readDyePriceRanges`), three pieces in it (a dye with fewer fills the rest with one "How X is made" tile linking to its card on `/heritage/colours#colour-<id>`, never a gap) — preferring pieces no earlier colour showed, since most pieces carry several dyes — and "Shop N pieces"; it does not move on its own — only the hero does, so the page has one pause button; a dye with nothing on sale is left out; only the panel takes the dye, never the section; the panel has a minimum height from the window, never a fixed one, because a fixed one made the story's lines overlap on a short wide screen: it is dip-dyed (`.dye-dip`) — solid dye under the story to 38%, a short bleed, then at most 16% under the pieces, whose text therefore never depends on the dye; below `lg` the story carries its own solid ground and the panel is the pale tint; a new colour soaks in over the old one from the chosen pot (`.dye-soak`, a clip-path grown from `--soak-x`, measured in a layout effect), instant under reduced motion), the family, "Before you buy" (`before-you-buy.tsx`: six buying questions answered from `faq.ts` via `homeBuyingFaqs`, the first open, a resting mouse opening the next (`openOnHover`, single-open: leaving keeps the last one open); beside them an indigo card, sized to its content and sticky from `lg`, with three facts taken word for word from those answers and links to `/contact` and `/faq` — it answers nothing itself), and the craft in one band (`craft-band.tsx`: the workshop photograph, the six stage names from `processPhases`, `totalSteps`). The home page names dyes as the shop does ("Myrobalan yellow", "Katha brown"); the family's own names from `colourStories` stay on /heritage/colours. "Shop by type" shows each type's lowest price and is a swipeable row on a phone. Large surfaces on the home page (hero photograph and its sheet, family square, colour panel, the "Before you buy" card and questions) have 1.75rem / 1rem corners and every button, there and site-wide, is `rounded-btn` (6px, never a pill; chips and tags may be); cards in the shop grid stay square. Painted borders (`KalamBorder`, `components/motion/kalam-border.tsx`) edge the hero, the craft band and the top of every page's footer; `KalamFrame` rules the type tiles. The line drawings (`components/motion/kalam-motif.tsx`) are new drawings made for the site, not traditional motifs, and must never be described as one or given a meaning. The shop is `ShopView` (`src/components/shop/shop-view.tsx`) at `/shop` and `/shop/<category>`. Old shop-filter links of the shape `/?dye=…` are redirected (308) to `/shop` by `has`-query rules in `next.config.mjs`; a bare `/` is the home page. Internal links to the shop point at `/shop`, never `/`.
+
+- **Every piece, price and count on the home page comes from the shop's own
+  queries.** The hero reads `getHeroPieces()` (signed work, then featured, in stock
+  only) and falls back to the five category slides (`homeCategorySlides`) when fewer
+  than two can be bought — a reference-only production database has none. The shelf
+  is `getProducts({ inStockOnly: true })`; the colour pots' counts are one grouped
+  `getTypeDyes()` read, and each pot links to `/shop?dye=<slug>`; the price
+  bands' counts are one cached read of prices (`readBandCounts`). The hero's proof row (`homeHero.proof`) reads `totalSteps`,
+  `colourStories` and `site.shipping`; each figure links to the page that states it.
+  Nothing numeric is written into `home.ts`.
+- **Colour ids and dye slugs are joined in one place**, `colourDyeSlug` in
+  `src/content/process.ts`, read by `toPotStories` (`components/types/pot-stories.ts`,
+  the type pages) and `/heritage/colours`.
+- **The family section is `components/home/family-profiles.tsx`**: five panels side by side
+  (stacked below `lg`), one per person, each showing `familyPhoto` or else the dyed cloth swatch
+  (decorative, never called a portrait). A mouse resting 120ms on a panel opens it — it takes
+  five parts of the row's width to the others' one (`flex-grow`, 700ms; none under reduced
+  motion) — and leaving keeps the last one open; a tap or keyboard focus opens one too. A closed
+  panel is a strip with the number and given name (written up the strip from `lg`); the open one
+  shows generation, role, name, line, up to three pieces credited to the person
+  (`getArtisanProducts`, cached under `catalogue` in `page.tsx`, hidden on a phone) and "Read
+  more". Each panel is a `button` with `aria-expanded`. Nothing moves on its own: **only the hero
+  auto-advances on the home page**, so there is one pause button, not four; the shelf frame and the
+  colour explorer change only when the reader points or picks.
+  The craft band (`craft-band.tsx`) gives each stage its `question` from
+  `processPhases` and ends on "Shop pieces made this way"; it carries
+  `data-page-end`, so the footer follows it directly, with no gap and without its painted edge. Every field is mapped from `family.ts` in `page.tsx` via
+  the helpers in `family.ts` (`familyGeneration`, `familyGivenName`,
+  `familyPhoto`, `familyWorkshopNote`, `familyHref`); the component holds no
+  copy. Each profile links to the person's own page.
+- **Each family member has a page at `/our-story/<id>`**
+  (`src/app/our-story/[member]/page.tsx`): introduction, story (`body`), in the
+  workshop (`more`), on the record (honours/quote — only where they exist),
+  pieces credited by `Product.artisan` (`getArtisanProducts`), and the rest of
+  the family. Headings only; never add biography that `family.ts` lacks.
+- **Portraits:** `public/images/family/*.jpg` are still placeholders. While
+  `familyPortraitsReady` is false, `components/family/family-frame.tsx` shows a
+  real photo where `familyInterimPhotos` has one (Viswanath Reddy) and otherwise
+  a swatch of the workshop's painted cloth in the person's dye (decorative,
+  never alt-texted as a portrait). Set it to true when real portraits arrive.
+- **The store takes no commissions** (removed at the owner's request,
+  2026-11-29). There is no `/custom` page, form, upload route, admin screen or
+  email; `/custom` and `/commission` redirect (308) to `/shop`. The FAQ's
+  `custom` entry says no, so the assistant answers the question rather than
+  guessing. Do not add "have one painted", "drawn to order" or "custom design"
+  copy anywhere. The `CommissionRequest` and `CommissionReference` tables were
+  kept so earlier requests stay in the account export and are detached on
+  account deletion; dropping them is a separate, deliberate migration.
+- **The header is the same on every page**: five short doors (the owner's choice, 2026-11-30)
+  — Shop (mega menu), New, About us (`/our-story`), Heritage (a menu of `heritageModules` less
+  /our-story, the 23 steps among them) and Contact. Labels are small tracked capitals. The Shop
+  panel is the five kinds of piece as photograph tiles in one row (name and line under each,
+  wrapping, never truncated) beside a Collections column ending in "Shop everything".
+- **The shop is laid out as a painted register** (`shop-view.tsx`,
+  `shop-registers.tsx`). The header carries the title, the buying terms as
+  swing tags and the dye pots, each a link that toggles `?dye=` and keeps every
+  other filter. Each page of twenty (`SHOP_PAGE_SIZE`) is four registers of five: one framed feature
+  plate (two columns, two rows from `lg`; full width and landscape below it)
+  and four pieces, the feature swapping sides each register, with a
+  `KalamBorder` between them. From `lg` a full register is sized to the window
+  (`100svh` less the site header and the shop bar, which is one row from `lg`),
+  so the feature and its four are seen in one screen; the plates take the spare
+  height (`fillPlate`), never the text. Pieces carry a listing number from `from`, so it is
+  stable across pages. `.swing-tag` and `.tag-chip` (`globals.css`) are shapes cut
+  with `clip-path`, which also clips a focus ring, so the link around a tag
+  carries the ring, never the tag. A selected pot's `sr-only` note needs the
+  link to be `relative`; without it the note was placed off the edge of the
+  scrolling rail and widened the page on a phone.
+- **The shop header answers colour and price in one tap.** Dye pots and price
+  tags are links built by `shopHref` in `shop-view.tsx`, which keeps every other
+  filter and writes repeated values as repeated params (`?dye=a&dye=b`) — the
+  shape the filter panel and `AppliedFilters` read. A comma-joined value showed
+  as one unremovable chip. The price bands are one list, `src/lib/price-bands.ts`,
+  read by the header and the filter panel. The applied-filter chips live inside
+  the sticky bar (`appliedSlot`), so the reason a list is short stays on screen.
+- **The shop on a phone is its own layout, not the desktop one squeezed.** The
+  header drops the breadcrumbs and eyebrow (the "Everything" tag is the way up)
+  and states the buying terms as one line, so the first piece is on the first
+  screen. The sticky bar is two short rows — types, then Filter · Sort · count —
+  arranged with `order-*` in `shop-subnav.tsx` so the filter control renders
+  once and keeps its state; applied chips scroll on one line rather than
+  growing the bar. Feature plates run edge to edge (`max-sm:-mx-5`) and small
+  cards show only their number. Measured at 390px: bar 189px → 109px, first
+  piece 892px → 683px.
+- **Shop cards carry "Add to bag"** (`QuickAdd`, `quick-add.tsx`), above the
+  stretched link at `z-10` like the wishlist heart. It shares `useAddToCart` with
+  the product page's button; a failure (a piece sold meanwhile) refreshes the
+  grid so the card goes. The feature plate also shows the piece's `summary` and
+  `artisan`, both columns the card already selects.
 - **The grid lists only what can be bought.** `ShopView` always passes
   `inStockOnly: true`. Sold pieces live at `/archive` (`getSoldProducts`), keep
   their product pages, and are never in the grid beside available work.
 - **"Similar" never recommends a sold piece.** `getRelatedProducts` filters on
-  stock. `src/lib/shop-visibility.int.test.ts` pins both rules.
+  stock. The product page asks it for nine (one feature and eight) and adds
+  "Other kinds of piece" from `getOtherTypes`: every other type with something on sale
+  (a chip with its count) and eight in-stock pieces taken in turn from each type. The
+  rating sits under the name as five stars (`star-rating.tsx`) linking to `#reviews`;
+  with no reviews it says so and fills nothing. The detail accordion takes
+  `openOnHover`: a moving mouse resting 250ms opens an item, leaving the list closes
+  what hovering opened, a click keeps it, and scrolling never opens one. `src/lib/shop-visibility.int.test.ts` pins both rules.
 - **Best works** is on `/collections/premium`; the shop header links to it.
 - **The grid is for buying.** There are no story cards inside it; the two bands
   below it read `heritageModules`. Nothing is written in the component, so it
@@ -657,24 +810,40 @@ with `/shop/<category>`. `/shop` itself is a permanent (308) redirect to `/` in
 
 ## Chrome that was removed, and must not come back casually
 
-The chat assistant ("Lakshmi"), the typewriter search placeholder, the marquee,
-the grid story cards, the back-to-top button, the Explore menu and the footer's
-giant wordmark were removed in Phase 5. Each was decoration or a second way to
-reach something the page already offered, and the assistant was a generative
-feature the store did not need to run. `@anthropic-ai/sdk`, `ANTHROPIC_API_KEY`
-and the `assistant` rate limit went with it. If one is proposed again, the
-question is what it does that the page does not.
+The typewriter search placeholder, the marquee, the grid story cards, the
+Explore menu and the footer's giant wordmark were removed in Phase 5. Each was
+decoration or a second way to reach something the page already offered. If one
+is proposed again, the question is what it does that the page does not.
+
+**Restored at the owner's request (2026-11-28): the back-to-top button and the
+chat assistant ("Lakshmi").** Both live in `components/layout/floating-dock.tsx`
+again — back-to-top (`back-to-top.tsx`) on every page, the assistant
+(`components/assistant/store-assistant.tsx`, loaded lazily) everywhere except
+`/admin`. The panel has a maximize button (a large window on a desktop with a scrim and every suggestion in two columns, the whole screen on a phone); it restores on close. The endpoint is `app/api/assistant/route.ts`, rate-limited by the
+`assistant` limit. It answers from the written knowledge base
+(`content/assistant.ts`, `lib/assistant/local.ts`) unless the AI path is
+switched on with all of `NEXT_PUBLIC_ASSISTANT_AI=1`, `ANTHROPIC_API_KEY` and
+`ASSISTANT_DAILY_LIMIT` (`lib/assistant/ai-config.ts`); a key alone does
+nothing. Each paid call first claims one unit of a store-wide daily budget in
+Upstash (`daily-budget.ts`), which fails closed to the written answers. The
+privacy page names Anthropic only when the switch is on. Do not remove either again without the owner asking.
+The assistant no longer holds answers of its own: `content/assistant.ts` keeps
+only match keywords per FAQ id and joins each answer from `content/faq.ts`
+(throwing at import if an id is missing or drafted), and the model's reference
+is every published FAQ. The FAQ must not speak as the assistant. On a phone
+product page the launcher stays retracted over the gallery and appears when the
+reader scrolls back up.
 
 What remains, and why:
 
 - **The announcement bar** is one static line (`announcement` in `site.ts`):
   the free-shipping threshold and the delivery window, "from dispatch" because
   that is what `/shipping` says. It says nothing about the craft.
-- **The floating WhatsApp button** shows only on `/journal`, `/contact` and
-  `/custom`, where a visitor is reading or about to write. Everywhere else the
+- **The floating WhatsApp button** shows only on `/journal` and `/contact`,
+  where a visitor is reading or about to write. Everywhere else the
   mobile tab bar is enough and a fixed button covers content.
-- **Collections** is a child of the Shop menu, not a fifth door. The header has
-  four: Shop, Heritage, Our Story, Commission.
+- **Collections** is a child of the Shop menu, not a door of its own. The eight
+  heritage pages are reached from the Heritage menu, `/heritage` and the footer.
 
 ## Presentation rules that cost something to learn
 
@@ -698,7 +867,11 @@ What remains, and why:
 
 ## Interruptions
 
-**There are none, and one must not be added casually.** The preloader, welcome
+**There are none.** The first-visit welcome dialog on `/` (`welcome-popup.tsx`, which
+opened after 1.8s) was removed with the home-page refinement: it covered the hero just
+as a visitor began to read it and said nothing the hero did not. The audit, `shots` and
+e2e scripts still pre-set its old `svl_welcome` key; that is harmless and can go. No
+interruption may be added casually. The preloader, welcome
 overlay and quick tour were removed when the shop became the home page: a
 first-time buyer should land on product, not on a film. The announcement bar is
 server-rendered and hidden *before paint* by an inline script in the root
@@ -785,7 +958,7 @@ creates sessions by inserting `Session` rows, and tears everything down.
   `naturalWidth` 0 until scrolled to, so assert only on visible images.
 - The browser's Content-Security-Policy messages are appended to `.e2e-output/csp-messages.tsv`.
   That is the evidence for the report-only policy; an empty file across the run is the gate
-  for enforcing it, together with a test-mode Razorpay checkout (`docs/LAUNCH-CHECKLIST.md`).
+  for enforcing it, together with a test-mode Razorpay checkout (`docs/launch-checklist.md`).
 - `.e2e-output/` holds session tokens and screenshots and is git-ignored.
 
 ## Before you push

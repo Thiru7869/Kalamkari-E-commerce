@@ -118,19 +118,6 @@ export async function updateShipping(
   return { ok: true, message: 'Courier details saved.' };
 }
 
-export async function setCommissionStatus(id: string, status: string): Promise<Result> {
-  const { admin, denied } = await guard('setCommissionStatus');
-  if (denied) return denied;
-
-  const allowed = ['NEW', 'IN_DISCUSSION', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'DECLINED'];
-  if (!allowed.includes(status)) return { ok: false, error: 'Unknown status.' };
-
-  await prisma.commissionRequest.update({ where: { id }, data: { status } });
-  log.info('admin.commission_status', { admin: admin.id, commission: id, to: status });
-  revalidatePath('/admin/commissions');
-  return { ok: true, message: 'Updated.' };
-}
-
 export async function markEnquiryHandled(id: string, handled: boolean): Promise<Result> {
   const { admin, denied } = await guard('markEnquiryHandled');
   if (denied) return denied;

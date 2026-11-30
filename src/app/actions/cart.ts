@@ -41,7 +41,7 @@ export async function addToCart(productId: string, quantity = 1): Promise<Action
     return { ok: false, error: 'This piece is no longer available.' };
   }
   if (product.stock < 1) {
-    return { ok: false, error: 'This piece has sold. We can paint another — ask about a commission.' };
+    return { ok: false, error: 'This piece has sold. Nothing here is reprinted.' };
   }
 
   let cart;

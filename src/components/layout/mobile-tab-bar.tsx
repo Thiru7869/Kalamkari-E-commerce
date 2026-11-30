@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Heart, LayoutGrid, Search, ShoppingBag } from 'lucide-react';
+import { Heart, Home, LayoutGrid, Search, ShoppingBag } from 'lucide-react';
 import { SearchOverlay } from '@/components/shop/search-overlay';
 import { cn } from '@/lib/utils';
+import { isActiveHref } from '@/lib/nav-visibility';
 
 /**
- * Four things a phone shopper does most: browse (the shop is the home page), look for something,
+ * Five things a phone shopper does most: start from the home page, browse the shop, look for something,
  * come back to what they saved, and check out.
  *
  * Story, Process, Custom, Journal, Visit and the account are not here. They
@@ -23,7 +24,8 @@ type Tab =
   | { label: string; href?: undefined; Icon: typeof LayoutGrid; kind: 'search' };
 
 const tabs: Tab[] = [
-  { label: 'Shop', href: '/', Icon: LayoutGrid },
+  { label: 'Home', href: '/', Icon: Home },
+  { label: 'Shop', href: '/shop', Icon: LayoutGrid },
   { label: 'Search', Icon: Search, kind: 'search' },
   { label: 'Wishlist', href: '/wishlist', Icon: Heart },
   { label: 'Bag', href: '/cart', Icon: ShoppingBag },
@@ -50,14 +52,18 @@ export function MobileTabBar({ bagCount }: { bagCount?: React.ReactNode }) {
 
   if (hidden) return null;
 
+  // The same five tabs on every page, the home page included — the header lists
+  // Shop everywhere too, so the bar no longer changes shape on `/`.
+  const visibleTabs = tabs;
+
   return (
     <nav
       aria-label="Bottom navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <ul className="grid grid-cols-4">
-        {tabs.map((tab) => {
+      <ul className="grid grid-cols-5">
+        {visibleTabs.map((tab) => {
           const { label, Icon } = tab;
 
           const icon = (active: boolean) => (
@@ -95,8 +101,7 @@ export function MobileTabBar({ bagCount }: { bagCount?: React.ReactNode }) {
           }
 
           const href = tab.href;
-          const isActive =
-            href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+          const isActive = isActiveHref(href, pathname);
 
           return (
             <li key={label}>

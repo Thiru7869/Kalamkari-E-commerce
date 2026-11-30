@@ -11,15 +11,15 @@ const withDye = await prisma.product.count({ where: { status: 'ACTIVE', stock: {
 console.log('multi-stock piece:', multi.name, 'stock', multi.stock, '| one-of-one piece:', single.name);
 
 console.log('\n[Browsing and filtering]');
-await step('home renders product grid with a heading', async () => {
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+await step('shop renders product grid with a heading', async () => {
+  await page.goto(BASE + '/shop', { waitUntil: 'networkidle' });
   const h1 = await page.locator('h1').first().innerText();
   const cards = await page.locator('main a[href^="/product/"]').count();
   ok(cards >= 8, `only ${cards} product links`);
   return `h1="${h1.slice(0, 40)}", ${cards} product links`;
 }, page);
 await step('category chip filters to sarees', async () => {
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '/shop', { waitUntil: 'networkidle' });
   await Promise.all([page.waitForURL(/sarees/i, { timeout: 15000 }), page.getByRole('link', { name: 'Sarees', exact: true }).first().click()]);
   await page.waitForLoadState('networkidle');
   ok(/sarees/i.test(page.url()), 'url ' + page.url());

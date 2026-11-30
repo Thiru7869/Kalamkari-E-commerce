@@ -1,5 +1,6 @@
 'use client';
 
+import { bandsInScope, type PriceBand } from '@/lib/price-bands';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTransition } from 'react';
 import {
@@ -39,34 +40,7 @@ const FAMILY_LABELS: Record<string, string> = {
   sheer: 'Sheer',
 };
 
-/**
- * Price, in bands rather than on a slider.
- *
- * A two-handle range slider is the default here and it is the wrong control
- * for this catalogue. It needs a custom `role="slider"` pair with correct
- * `aria-valuetext` to be usable at all without sight, it is a precision drag
- * on a touchscreen, and it invites a reader to tune a boundary to the rupee
- * across a catalogue of forty-three pieces where the gaps between prices are
- * thousands wide. Four bands are one tap, need no ARIA beyond a native radio,
- * and answer the question somebody actually has.
- *
- * Struck against the real spread of the store — ₹1,450 to ₹68,000, median
- * around ₹11,500 — so each band holds a meaningful number of pieces rather
- * than splitting the range into four equal and mostly empty quarters. Bands
- * with nothing in the current scope are dropped before rendering, so a
- * category where everything is under ₹5,000 does not offer three dead options.
- *
- * Paise, like all money in this codebase. `formatPrice` is the only place it
- * becomes text.
- */
-type PriceBand = { id: string; label: string; min?: number; max?: number };
-
-const PRICE_BANDS: PriceBand[] = [
-  { id: 'under-5k', label: 'Under ₹5,000', max: 500_000 - 1 },
-  { id: '5k-15k', label: '₹5,000 – ₹15,000', min: 500_000, max: 1_500_000 },
-  { id: '15k-30k', label: '₹15,000 – ₹30,000', min: 1_500_000, max: 3_000_000 },
-  { id: 'over-30k', label: '₹30,000 and above', min: 3_000_000 },
-];
+// Price bands: `src/lib/price-bands.ts`, shared with the shop header.
 
 /**
  * Filters live entirely in the URL. That means a filtered view is shareable,
@@ -160,11 +134,7 @@ export function ShopFiltersPanel({
     two bands guaranteed to produce the empty state, which is a filter that
     lies about the catalogue.
   */
-  const bands = PRICE_BANDS.filter(
-    (band) =>
-      (band.min ?? 0) <= options.maxPrice &&
-      (band.max ?? Number.MAX_SAFE_INTEGER) >= options.minPrice,
-  );
+  const bands = bandsInScope(options.minPrice, options.maxPrice);
 
   /** Which band the URL currently describes, if it describes one exactly. */
   const activeBand =

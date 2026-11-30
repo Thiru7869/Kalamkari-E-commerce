@@ -76,6 +76,22 @@ export type ShopFilters = {
   page?: number;
   /** Hide sold pieces. Off by default — a sold piece still shows the work. */
   inStockOnly?: boolean;
+  /**
+   * Leave these pieces out. The home page uses it so a section further down
+   * does not repeat the pieces "On the shelf now" already shows.
+   */
+  excludeIds?: string[];
+  /**
+   * Signed (exhibition-grade) work only when true, none of it when false.
+   * Unset, both. The home shelf uses it to keep the long narrative pieces in
+   * a tab of their own instead of at the head of every view.
+   */
+  signed?: boolean;
+  /**
+   * How many pieces to read instead of a listing page's `PAGE_SIZE`. For a
+   * caller that filters the first rows itself (the home colour panels).
+   */
+  take?: number;
 };
 
 /**
@@ -110,6 +126,8 @@ function buildWhere(filters: ShopFilters): Prisma.ProductWhereInput {
   if (filters.collection === 'featured') where.featured = true;
   if (filters.collection === 'premium') where.masterpiece = true;
   if (filters.inStockOnly) where.stock = { gt: 0 };
+  if (filters.excludeIds?.length) where.id = { notIn: filters.excludeIds };
+  if (filters.signed !== undefined) where.masterpiece = filters.signed;
   if (filters.fabrics?.length) where.fabric = { slug: { in: filters.fabrics } };
   if (filters.motifs?.length) {
     where.motifs = { some: { motif: { slug: { in: filters.motifs } } } };
@@ -181,6 +199,11 @@ function buildOrderBy(sort?: string): Prisma.ProductOrderByWithRelationInput[] {
     case 'craft':
       // Most hand-work first — a genuinely useful sort for this catalogue.
       return [{ craftDays: 'desc' }, { price: 'desc' }];
+    case 'popular':
+      // Most often opened first. `viewCount` counts every visit to the
+      // piece's page; it is the only popularity figure a one-of-one catalogue
+      // has (nothing sells twice). Newest first on a tie.
+      return [{ viewCount: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }];
     default:
       // Default: the store's own view — signed pieces, then featured, then new.
       return [{ masterpiece: 'desc' }, { featured: 'desc' }, { createdAt: 'desc' }];
@@ -190,14 +213,15 @@ function buildOrderBy(sort?: string): Prisma.ProductOrderByWithRelationInput[] {
 export async function getProducts(filters: ShopFilters) {
   const page = Math.max(1, filters.page ?? 1);
   const where = buildWhere(filters);
+  const size = filters.take ?? PAGE_SIZE;
 
   const [items, total] = await Promise.all([
     prisma.product.findMany({
       where,
       select: productCardSelect,
       orderBy: buildOrderBy(filters.sort),
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+      skip: (page - 1) * size,
+      take: size,
     }),
     prisma.product.count({ where }),
   ]);
@@ -206,7 +230,7 @@ export async function getProducts(filters: ShopFilters) {
     items,
     total,
     page,
-    pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    pageCount: Math.max(1, Math.ceil(total / size)),
   };
 }
 
@@ -240,7 +264,7 @@ export const getProductBySlug = cache(async (slug: string) => {
  * Only pieces still in stock. Recommending a sold piece beside the one you are
  * looking at sends you to a dead end; the sold ones live in the archive.
  */
-export async function getRelatedProducts(productId: string, categoryId: string, motifIds: string[]) {
+export async function getRelatedProducts(productId: string, categoryId: string, motifIds: string[], limit = 4) {
   const byMotif = motifIds.length
     ? await prisma.product.findMany({
         where: {
@@ -250,11 +274,11 @@ export async function getRelatedProducts(productId: string, categoryId: string, 
           motifs: { some: { motifId: { in: motifIds } } },
         },
         select: productCardSelect,
-        take: 4,
+        take: limit,
       })
     : [];
 
-  if (byMotif.length >= 4) return byMotif;
+  if (byMotif.length >= limit) return byMotif;
 
   const fill = await prisma.product.findMany({
     where: {
@@ -264,10 +288,51 @@ export async function getRelatedProducts(productId: string, categoryId: string, 
       id: { not: productId, notIn: byMotif.map((p) => p.id) },
     },
     select: productCardSelect,
-    take: 4 - byMotif.length,
+    take: limit - byMotif.length,
   });
 
   return [...byMotif, ...fill];
+}
+
+/**
+ * The other kinds of piece, for a product page: every other category with
+ * something on sale (name, slug, count), and a few of their newest pieces in
+ * stock, taken in turn from each so no one type fills the row. Never a sold
+ * piece, like `getRelatedProducts`.
+ */
+export async function getOtherTypes(categoryId: string, take = 8) {
+  const [groups, categories] = await Promise.all([
+    prisma.product.groupBy({
+      by: ['categoryId'],
+      where: { status: 'ACTIVE', stock: { gt: 0 }, categoryId: { not: categoryId } },
+      _count: { _all: true },
+    }),
+    prisma.category.findMany({ select: { id: true, slug: true, name: true }, orderBy: { position: 'asc' } }),
+  ]);
+  const counts = new Map(groups.map((g) => [g.categoryId, g._count._all]));
+  const types = categories
+    .filter((c) => (counts.get(c.id) ?? 0) > 0)
+    .map((c) => ({ slug: c.slug, name: c.name, count: counts.get(c.id) ?? 0, id: c.id }));
+
+  const per = Math.max(1, Math.ceil(take / Math.max(1, types.length)));
+  const lists = await Promise.all(
+    types.map((t) =>
+      prisma.product.findMany({
+        where: { status: 'ACTIVE', stock: { gt: 0 }, categoryId: t.id },
+        select: productCardSelect,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        take: per,
+      }),
+    ),
+  );
+  // In turn: the newest of each type, then the next of each, until `take`.
+  const pieces: (typeof lists)[number] = [];
+  for (let round = 0; round < per && pieces.length < take; round++) {
+    for (const list of lists) {
+      if (list[round] && pieces.length < take) pieces.push(list[round]);
+    }
+  }
+  return { types: types.map(({ id: _id, ...t }) => t), pieces };
 }
 
 /**
@@ -498,11 +563,12 @@ export const getTypeVarieties = cache(async (categorySlug: string) => {
  * cloth, and offering a colour the page cannot produce is the same mistake as
  * offering a fabric the store cannot supply.
  */
-export const getTypeDyes = cache(async (categorySlug: string) => {
+export const getTypeDyes = cache(async (categorySlug?: string) => {
+  // Without a category: the whole store (the home page's colours section).
   const scope: Prisma.ProductWhereInput = {
     status: 'ACTIVE',
     stock: { gt: 0 },
-    category: { slug: categorySlug },
+    ...(categorySlug ? { category: { slug: categorySlug } } : {}),
   };
 
   return prisma.dye.findMany({
@@ -628,6 +694,28 @@ export const getTypeProducts = cache(async (categorySlug: string, take = 8, fabr
   if (fabric) base.fabric = { slug: fabric };
   // Purchasable pieces only. Sold ones are counted so the page can point at the
   // archive, and are never in the grid beside work that can be bought.
+  const [items, total, soldTotal] = await Promise.all([
+    prisma.product.findMany({
+      where: { ...base, stock: { gt: 0 } },
+      select: productCardSelect,
+      orderBy: [{ masterpiece: 'desc' }, { featured: 'desc' }, { createdAt: 'desc' }],
+      take,
+    }),
+    prisma.product.count({ where: { ...base, stock: { gt: 0 } } }),
+    prisma.product.count({ where: { ...base, stock: { lte: 0 } } }),
+  ]);
+  return { items, total, soldTotal };
+});
+
+/**
+ * The pieces credited to one family member by name, for their own page.
+ *
+ * `artisan` is set only where the store has confirmed who drew a piece, so a
+ * person with nothing credited gets an empty list — never somebody else's work.
+ * Purchasable pieces only; the sold count lets the page point at the archive.
+ */
+export const getArtisanProducts = cache(async (artisan: string, take = 4) => {
+  const base: Prisma.ProductWhereInput = { status: 'ACTIVE', artisan };
   const [items, total, soldTotal] = await Promise.all([
     prisma.product.findMany({
       where: { ...base, stock: { gt: 0 } },

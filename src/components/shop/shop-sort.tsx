@@ -32,14 +32,14 @@ export function ShopSort({ current }: { current?: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-sm text-muted-foreground">
+      <label htmlFor={id} className="text-sm text-muted-foreground max-sm:sr-only">
         Sort
       </label>
       <select
         id={id}
         value={current ?? 'featured'}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 [@media(pointer:coarse)]:h-11 rounded-sm border border-input bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="h-10 max-w-[8.75rem] [@media(pointer:coarse)]:h-11 rounded-sm border sm:max-w-none border-input bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         {SORTS.map((s) => (
           <option key={s.value} value={s.value}>

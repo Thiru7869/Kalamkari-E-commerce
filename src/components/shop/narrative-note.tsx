@@ -4,7 +4,7 @@ import { NARRATIVE_NOTE, narrativeMotifs, narrativeMotifNames } from '@/content/
 import { cn } from '@/lib/utils';
 
 /**
- * The commission-first note for the narrative traditions.
+ * The one-of-one note for the narrative traditions.
  *
  * Ramayana, Mahabharata, Krishna Leela and the Tree of Life are the pieces
  * people arrive asking for by name, and the ones most likely to be out of the
@@ -38,7 +38,7 @@ export function NarrativeNote({
       >
         <p className="text-sm leading-relaxed">
           <span className="font-medium">
-            {matched ?? 'Narrative'} pieces are drawn to order.
+            {matched ?? 'Narrative'} pieces exist once each.
           </span>{' '}
           <span className="text-muted-foreground">
             Whatever is in the store is what exists — the same composition is never painted
@@ -64,7 +64,7 @@ export function NarrativeNote({
       )}
       aria-labelledby="narrative-note-heading"
     >
-      <p className="eyebrow">Commission first</p>
+      <p className="eyebrow">One of one</p>
       <h2 id="narrative-note-heading" className="mt-3 font-display text-display-sm">
         {NARRATIVE_NOTE.heading}
       </h2>

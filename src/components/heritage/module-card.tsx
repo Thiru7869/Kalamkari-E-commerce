@@ -35,7 +35,7 @@ export function ModuleCard({
           alt={module.alt}
           fill
           sizes="(min-width: 1024px) 24vw, (min-width: 640px) 46vw, 92vw"
-          className="object-cover transition-transform duration-[600ms] ease-swift motion-safe:group-hover:scale-[1.04]"
+          className="object-cover transition-transform [transition-duration:600ms] ease-swift motion-safe:group-hover:scale-[1.04]"
         />
       </div>
       <div className={cn('flex flex-1 flex-col', compact ? 'p-4' : 'p-5')}>

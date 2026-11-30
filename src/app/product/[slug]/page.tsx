@@ -14,13 +14,21 @@ import { ReviewSection } from '@/components/shop/review-section';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import { getProductBySlug, getRelatedProducts, getReviewEligibility } from '@/lib/queries';
+import { getOtherTypes, getProductBySlug, getRelatedProducts, getReviewEligibility } from '@/lib/queries';
+import { StarRating } from '@/components/shop/star-rating';
 import { getWishlistIds } from '@/lib/cart';
 import { prisma } from '@/lib/prisma';
 import { toList, primaryImage } from '@/lib/serialize';
 import { mediaIdOf } from '@/lib/product-images';
 import { formatPrice, averageRating, absoluteUrl, cn } from '@/lib/utils';
 import { site } from '@/content/site';
+import { family, familyHref } from '@/content/family';
+
+/** A family member's own page if the credited name is one of theirs, else the family page. */
+function artistHref(name: string) {
+  const member = family.find((m) => m.name === name);
+  return member ? familyHref(member) : '/our-story';
+}
 
 type Params = Promise<{ slug: string }>;
 
@@ -54,14 +62,61 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
+/**
+ * Shipping and return terms for the Offer, from the same `site.shipping` values
+ * the shipping page prints, so the two cannot disagree. Within India only: an
+ * international address is quoted individually, which structured data cannot
+ * express. Delivery days are read from `domesticDays` ("4–7 working days") and
+ * left out if that text ever stops naming a range. Return fees and method are
+ * not stated because the store decides them case by case.
+ */
+function productOfferPolicies(pricePaise: number) {
+  const shippingPaise = pricePaise >= site.shipping.freeAbove ? 0 : site.shipping.flatRate;
+  const days = /(\d+)\s*[–-]\s*(\d+)/.exec(site.shipping.domesticDays);
+  return {
+    shippingDetails: {
+      '@type': 'OfferShippingDetails',
+      shippingRate: { '@type': 'MonetaryAmount', value: formatSchemaAmount(shippingPaise), currency: 'INR' },
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+      ...(days
+        ? {
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              transitTime: {
+                '@type': 'QuantitativeValue',
+                minValue: Number(days[1]),
+                maxValue: Number(days[2]),
+                unitCode: 'DAY',
+              },
+            },
+          }
+        : {}),
+    },
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'IN',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: site.shipping.returnWindowDays,
+    },
+  };
+}
+
+/** Paise to the decimal string schema.org expects, without float division. */
+function formatSchemaAmount(paise: number): string {
+  // String slicing rather than `/ 100`: CLAUDE.md keeps division in formatPrice.
+  const digits = String(paise).padStart(3, '0');
+  return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
 export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product || product.status !== 'ACTIVE') notFound();
 
   const motifIds = product.motifs.map((m) => m.motifId);
-  const [related, wishlistIds, reviewEligibility] = await Promise.all([
-    getRelatedProducts(product.id, product.categoryId, motifIds),
+  const [related, otherTypes, wishlistIds, reviewEligibility] = await Promise.all([
+    getRelatedProducts(product.id, product.categoryId, motifIds, 9),
+    getOtherTypes(product.categoryId, 8),
     getWishlistIds(),
     getReviewEligibility(product.id),
   ]);
@@ -80,7 +135,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       <div className="container pt-6 md:pt-8">
         <Breadcrumbs
           trail={[
-            { label: 'Shop', href: '/' },
+            { label: 'Shop', href: '/shop' },
             { label: product.category.name, href: `/shop/${product.category.slug}` },
             { label: product.name },
           ]}
@@ -101,6 +156,9 @@ export default async function ProductPage({ params }: { params: Params }) {
 
               <h1 className="mt-3 text-display-md leading-tight">{product.name}</h1>
 
+              {/* The rating as stars under the name, linking to the reviews below. */}
+              <StarRating average={rating} count={product.ratingCount} className="mt-2" />
+
               <p className="mt-3 text-body-lg text-muted-foreground">{product.summary}</p>
 
               <div className="mt-6 flex flex-wrap items-baseline gap-3">
@@ -108,13 +166,6 @@ export default async function ProductPage({ params }: { params: Params }) {
                 {onSale && (
                   <p className="tabular text-lg text-muted-foreground line-through">
                     {formatPrice(product.compareAtPrice!)}
-                  </p>
-                )}
-                {rating != null && (
-                  <p className="text-sm text-muted-foreground">
-                    <span aria-hidden="true">★ </span>
-                    {rating.toFixed(1)}
-                    <span className="sr-only"> out of 5</span> ({product.ratingCount})
                   </p>
                 )}
               </div>
@@ -217,8 +268,10 @@ export default async function ProductPage({ params }: { params: Params }) {
                       Painted by
                     </dt>
                     <dd className="mt-1">
+                      {/* The family is the reason to trust the shop: the name
+                          leads to the person's own page when it is one of them. */}
                       <Link
-                        href="/heritage/artisans"
+                        href={artistHref(product.artisan)}
                         className="inline-flex items-center py-3 -my-3 underline-offset-4 hover:text-primary hover:underline"
                       >
                         {product.artisan}
@@ -248,7 +301,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 </div>
               )}
 
-              <Accordion type="multiple" className="mt-8">
+              <Accordion type="multiple" openOnHover className="mt-8">
                 <AccordionItem value="description">
                   <AccordionTrigger>About this piece</AccordionTrigger>
                   <AccordionContent>
@@ -278,7 +331,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                               </Link>
                               <Link
-                                href={`/?motif=${motif.slug}`}
+                                href={`/shop?motif=${motif.slug}`}
                                 className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
                               >
                                 See other {motif.name} pieces
@@ -302,7 +355,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                             <h3 className="font-medium text-foreground">{dye.name}</h3>
                             <p className="mt-1">{dye.source}</p>
                             <Link
-                              href={`/?dye=${dye.slug}`}
+                              href={`/shop?dye=${dye.slug}`}
                               className="mt-2 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
                             >
                               See other pieces in this colour
@@ -393,10 +446,6 @@ export default async function ProductPage({ params }: { params: Params }) {
                 <Link href="/process" className="text-primary underline underline-offset-4">
                   the same twenty-three steps
                 </Link>
-                . If you would like something painted specifically for you instead,{' '}
-                <Link href="/custom" className="text-primary underline underline-offset-4">
-                  tell us what you have in mind
-                </Link>
                 .
               </p>
             </div>
@@ -438,13 +487,67 @@ export default async function ProductPage({ params }: { params: Params }) {
                 .
               </p>
             )}
-            <ul className={cn('mt-7 grid grid-cols-2 md:grid-cols-4', PRODUCT_GRID_GAP)}>
-              {related.map((p) => (
-                <li key={p.id} className="flex">
-                  <ProductCard product={p} wishlisted={wishlistIds.has(p.id)} className="w-full" />
+            {/* One feature and eight: two columns on a phone, six from `lg`
+                with the feature across two of them and two rows. */}
+            <ul className={cn('mt-7 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6', PRODUCT_GRID_GAP)}>
+              {related.map((p, i) => (
+                <li
+                  key={p.id}
+                  className={cn('flex', i === 0 && related.length > 4 && 'col-span-2 md:row-span-2')}
+                >
+                  <ProductCard
+                    product={p}
+                    wishlisted={wishlistIds.has(p.id)}
+                    className="w-full"
+                    sizes={
+                      i === 0 && related.length > 4
+                        ? '(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw'
+                        : '(min-width: 1024px) 16vw, (min-width: 768px) 25vw, 50vw'
+                    }
+                  />
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+      )}
+
+      {/* The other kinds of piece the store makes, each type a way in. */}
+      {otherTypes.types.length > 0 && (
+        <section className="border-t border-border bg-cotton-100 section-y dark:bg-card" aria-labelledby="other-types-heading">
+          <div className="container">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <h2 id="other-types-heading" className="text-display-sm">
+                Other kinds of piece
+              </h2>
+              <ul className="flex flex-wrap gap-2" aria-label="Shop by type">
+                {otherTypes.types.map((t) => (
+                  <li key={t.slug}>
+                    <Link
+                      href={`/shop/${t.slug}`}
+                      className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:fine)]:min-h-[2.25rem]"
+                    >
+                      {t.name}
+                      <span className="tabular text-xs text-muted-foreground">{t.count}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {otherTypes.pieces.length > 0 && (
+              <ul className={cn('mt-7 grid grid-cols-2 md:grid-cols-4', PRODUCT_GRID_GAP)}>
+                {otherTypes.pieces.map((p) => (
+                  <li key={p.id} className="flex">
+                    <ProductCard
+                      product={p}
+                      wishlisted={wishlistIds.has(p.id)}
+                      className="w-full"
+                      sizes="(min-width: 768px) 25vw, 50vw"
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
       )}
@@ -482,6 +585,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 : 'https://schema.org/InStock',
               itemCondition: 'https://schema.org/NewCondition',
               seller: { '@type': 'Organization', name: site.name },
+              ...productOfferPolicies(product.price),
             },
             ...(rating != null && product.ratingCount > 0
               ? {

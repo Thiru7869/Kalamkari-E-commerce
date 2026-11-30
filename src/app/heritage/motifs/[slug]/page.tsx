@@ -72,7 +72,7 @@ export default async function MotifPage({ params }: { params: Params }) {
           </h2>
           {available.length === 0 && (
             <p className="mt-3 max-w-xl text-muted-foreground">
-              Each piece is drawn once. You can commission one on this subject.
+              Each piece is drawn once. New work with this motif appears in the shop as it is finished.
             </p>
           )}
         </RevealOnScroll>
@@ -90,11 +90,8 @@ export default async function MotifPage({ params }: { params: Params }) {
               {soldCount === 1 ? 'has' : 'have'} already found a home
             </Link>
           )}
-          <Link href={`/?motif=${motif.slug}`} className={linkClass}>
+          <Link href={`/shop?motif=${motif.slug}`} className={linkClass}>
             Filter the shop by this motif
-          </Link>
-          <Link href="/custom" className={linkClass}>
-            Commission a piece
           </Link>
         </p>
       </section>
@@ -104,7 +101,7 @@ export default async function MotifPage({ params }: { params: Params }) {
         shop={[
           { label: 'Sarees', href: '/types/sarees' },
           { label: 'Paintings', href: '/types/paintings' },
-          { label: 'Shop all', href: '/' },
+          { label: 'Shop all', href: '/shop' },
         ]}
       />
     </>

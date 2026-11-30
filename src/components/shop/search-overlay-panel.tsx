@@ -27,7 +27,7 @@ import { cn, formatPrice } from '@/lib/utils';
  *
  *  - **The full page still exists.** Enter, or "see all", goes to `/search`
  *    with the query — that page has the filters, the pagination and the
- *    narrative note about commissioned motifs, and this panel does not try to
+ *    narrative note about the one-of-one motifs, and this panel does not try to
  *    reimplement any of it. It is a shortcut, not a replacement.
  *  - **Results are announced, not streamed.** The count is written into an
  *    `aria-live` region once each settled query resolves. Announcing every
@@ -234,15 +234,14 @@ export function SearchOverlayPanel({
                   <p className="font-display text-lg">Nothing under that name</p>
                   <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
                     Almost everything here is one of one, so a piece you saw before may
-                    already be gone. The four narrative traditions are painted to order
-                    rather than stocked.
+                    already be gone.
                   </p>
                   <Link
-                    href="/custom"
+                    href="/shop"
                     onClick={() => setOpen(false)}
                     className="mt-4 inline-flex min-h-[2.75rem] items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
                   >
-                    Have one painted for you
+                    See everything in the store
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>

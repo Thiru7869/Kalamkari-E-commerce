@@ -40,9 +40,24 @@ type Mode =
     };
 
 type AccordionProps = Mode &
-  Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange'>;
+  Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange'> & {
+    /**
+     * With a mouse, resting on an item opens it; leaving the whole list closes
+     * whatever hovering opened (in a single-open list, the last one stays). A click on an item hovering opened keeps it
+     * open. Items close only when the pointer leaves the list, never as it
+     * moves between items, so nothing slides up under the cursor.
+     */
+    openOnHover?: boolean;
+  };
 
-type Context = { isOpen: (value: string) => boolean; toggle: (value: string) => void };
+type Context = {
+  isOpen: (value: string) => boolean;
+  toggle: (value: string) => void;
+  hover?: { enter: (value: string, e: React.PointerEvent) => void; leave: () => void };
+};
+
+/** How long the pointer rests on an item before hovering opens it. */
+const HOVER_DELAY = 250;
 
 const AccordionContext = React.createContext<Context | null>(null);
 const ItemContext = React.createContext<{ value: string; open: boolean; triggerId: string; panelId: string } | null>(
@@ -68,6 +83,7 @@ export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(functi
     defaultValue,
     onValueChange,
     collapsible: collapsibleProp,
+    openOnHover = false,
     ...divProps
   } = props as AccordionProps & { collapsible?: boolean };
   const collapsible = type === 'multiple' ? true : (collapsibleProp ?? false);
@@ -77,8 +93,45 @@ export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(functi
   const controlled = value !== undefined;
   const open = controlled ? toList(value) : inner;
 
+  const commit = React.useCallback(
+    (next: string[]) => {
+      if (!controlled) setInner(next);
+      if (type === 'multiple') (onValueChange as ((v: string[]) => void) | undefined)?.(next);
+      else (onValueChange as ((v: string) => void) | undefined)?.(next[0] ?? '');
+    },
+    [controlled, type, onValueChange],
+  );
+
+  // Items hovering opened (not clicked), and the pending open.
+  const hovered = React.useRef<Set<string>>(new Set());
+  const timer = React.useRef<number | undefined>(undefined);
+  const pendingFor = React.useRef<string | null>(null);
+  const lastScroll = React.useRef(0);
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Scrolling slides items under a pointer that has not moved; that is not a
+  // hover, so any scroll cancels a pending open and blocks one for a moment.
+  React.useEffect(() => {
+    if (!openOnHover) return;
+    const onScroll = () => {
+      lastScroll.current = performance.now();
+      window.clearTimeout(timer.current);
+      pendingFor.current = null;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onScroll);
+    };
+  }, [openOnHover]);
+
   const toggle = React.useCallback(
     (item: string) => {
+      // A click on an item hovering opened keeps it: it becomes the reader's own.
+      if (hovered.current.has(item) && open.includes(item)) {
+        hovered.current.delete(item);
+        return;
+      }
       const isOpen = open.includes(item);
       let next: string[];
       if (type === 'multiple') {
@@ -89,14 +142,55 @@ export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(functi
       } else {
         next = [item];
       }
-      if (!controlled) setInner(next);
-      if (type === 'multiple') (onValueChange as ((v: string[]) => void) | undefined)?.(next);
-      else (onValueChange as ((v: string) => void) | undefined)?.(next[0] ?? '');
+      commit(next);
     },
-    [open, type, collapsible, controlled, onValueChange],
+    [open, type, collapsible, commit],
   );
 
-  const context = React.useMemo<Context>(() => ({ isOpen: (v) => open.includes(v), toggle }), [open, toggle]);
+  const hover = React.useMemo<Context['hover']>(() => {
+    if (!openOnHover) return undefined;
+    return {
+      enter: (item, e) => {
+        // Only the mouse actually moving arms it.
+        if (e.pointerType !== 'mouse' || open.includes(item)) return;
+        if (e.movementX === 0 && e.movementY === 0) return;
+        if (performance.now() - lastScroll.current < 400 || pendingFor.current === item) return;
+        window.clearTimeout(timer.current);
+        pendingFor.current = item;
+        timer.current = window.setTimeout(() => {
+          pendingFor.current = null;
+          hovered.current.add(item);
+          commit(type === 'multiple' ? [...open, item] : [item]);
+        }, HOVER_DELAY);
+      },
+      leave: () => {
+        window.clearTimeout(timer.current);
+        pendingFor.current = null;
+      },
+    };
+  }, [openOnHover, open, commit, type]);
+
+  const onListLeave = (e: React.PointerEvent<HTMLDivElement>) => {
+    divProps.onPointerLeave?.(e);
+    if (!openOnHover) return;
+    window.clearTimeout(timer.current);
+    // A single-open list keeps whatever was last opened: leaving it should not
+    // leave the section with nothing answered. A multiple list puts back what
+    // hovering opened.
+    if (type === 'single') {
+      hovered.current.clear();
+      return;
+    }
+    if (hovered.current.size === 0) return;
+    const next = open.filter((v) => !hovered.current.has(v));
+    hovered.current.clear();
+    if (next.length !== open.length) commit(next);
+  };
+
+  const context = React.useMemo<Context>(
+    () => ({ isOpen: (v) => open.includes(v), toggle, hover }),
+    [open, toggle, hover],
+  );
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     divProps.onKeyDown?.(event);
@@ -123,7 +217,7 @@ export const Accordion = React.forwardRef<HTMLDivElement, AccordionProps>(functi
 
   return (
     <AccordionContext.Provider value={context}>
-      <div ref={ref} {...divProps} onKeyDown={onKeyDown} />
+      <div ref={ref} {...divProps} onKeyDown={onKeyDown} onPointerLeave={onListLeave} />
     </AccordionContext.Provider>
   );
 });
@@ -132,12 +226,14 @@ export const AccordionItem = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & { value: string }
 >(function AccordionItem({ className, value, ...props }, ref) {
-  const { isOpen } = useAccordion();
+  const { isOpen, hover } = useAccordion();
   const id = React.useId();
   const open = isOpen(value);
   return (
     <ItemContext.Provider value={{ value, open, triggerId: `${id}-trigger`, panelId: `${id}-panel` }}>
       <div
+        onPointerMove={hover ? (e) => hover.enter(value, e) : undefined}
+        onPointerLeave={hover ? () => hover.leave() : undefined}
         ref={ref}
         data-state={open ? 'open' : 'closed'}
         className={cn('border-b border-border', className)}

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/lib/prisma';
 import { addToCart, removeCartItem, toggleWishlist, updateCartItem } from '@/app/actions/cart';
 import { placeOrder } from '@/app/actions/checkout';
-import { submitCommission, submitEnquiry, subscribeNewsletter } from '@/app/actions/forms';
+import { submitEnquiry, subscribeNewsletter } from '@/app/actions/forms';
 import { hasOrderAccess } from '@/lib/order-access';
 import { RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
 import { runAs, testState, TestRedirect } from '@/test/state';
@@ -412,16 +412,11 @@ describe('rate limits on public mutations', () => {
     expect(outcomes.at(-1)).toBe(false);
   });
 
-  it('limits enquiries, commissions and newsletter sign-ups', async () => {
+  it('limits enquiries and newsletter sign-ups', async () => {
     const enquiry: (string | undefined)[] = [];
     for (let i = 0; i < 6; i += 1) enquiry.push((await submitEnquiry(initial, new FormData())).message);
     expect(enquiry[5]).toBe(RATE_LIMITED_MESSAGE);
     expect(enquiry[4]).not.toBe(RATE_LIMITED_MESSAGE);
-
-    const commission: (string | undefined)[] = [];
-    for (let i = 0; i < 4; i += 1) commission.push((await submitCommission(initial, new FormData())).message);
-    expect(commission[3]).toBe(RATE_LIMITED_MESSAGE);
-    expect(commission[2]).not.toBe(RATE_LIMITED_MESSAGE);
 
     const newsletter: (string | undefined)[] = [];
     for (let i = 0; i < 6; i += 1) newsletter.push((await subscribeNewsletter(initial, new FormData())).message);

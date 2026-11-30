@@ -6,13 +6,11 @@ import { makeOrder, makeProduct, makeUser, orderOf, stockOf } from '@/test/fixtu
 import { cancelOrder, deleteAddress, saveAddress, setDefaultAddress, updateProfile } from '@/app/actions/account';
 import {
   markEnquiryHandled,
-  setCommissionStatus,
   setProductStatus,
   setProductStock,
   updateOrderStatus,
   updateShipping,
 } from '@/app/actions/admin';
-import { updateCommissionStatus } from '@/app/actions/forms';
 import { initialFormState } from '@/lib/form-state';
 
 /**
@@ -117,12 +115,11 @@ describe('admin actions, called by people who are not administrators', () => {
   async function scene() {
     const piece = await makeProduct({ stock: 2 });
     const order = await makeOrder({ status: 'CONFIRMED', paymentMethod: 'COD' });
-    const commission = await prisma.commissionRequest.create({ data: { name: 'A', email: `a-${tag()}@example.test`, pieceType: 'saree', brief: 'A border of peacocks.' } });
     const enquiry = await prisma.enquiry.create({ data: { name: 'A', email: `a-${tag()}@example.test`, subject: 'Hello there', message: 'A longer question here.' } });
-    return { piece, order, commission, enquiry };
+    return { piece, order, enquiry };
   }
 
-  /** The admin actions answer `{ ok }`; the one in forms.ts answers a form state. */
+  /** The admin actions answer `{ ok }`. */
   const refused = (r: object) =>
     ('ok' in r && r.ok === false) || ('status' in r && r.status === 'error');
   const succeeded = (r: object) =>
@@ -132,18 +129,15 @@ describe('admin actions, called by people who are not administrators', () => {
     return [
       await updateOrderStatus(s.order.number, 'CANCELLED'),
       await updateShipping(s.order.number, 'DTDC', 'TRK-1'),
-      await setCommissionStatus(s.commission.id, 'DECLINED'),
       await markEnquiryHandled(s.enquiry.id, true),
       await setProductStatus(s.piece.id, 'ARCHIVED'),
       await setProductStock(s.piece.id, 999),
-      await updateCommissionStatus(s.commission.id, 'DECLINED', 'hijacked'),
     ];
   }
 
   async function untouched(s: Awaited<ReturnType<typeof scene>>) {
     expect((await orderOf(s.order.id)).status).toBe('CONFIRMED');
     expect((await orderOf(s.order.id)).courier).toBeNull();
-    expect((await prisma.commissionRequest.findUniqueOrThrow({ where: { id: s.commission.id } })).status).toBe('NEW');
     expect((await prisma.enquiry.findUniqueOrThrow({ where: { id: s.enquiry.id } })).handled).toBe(false);
     const piece = await prisma.product.findUniqueOrThrow({ where: { id: s.piece.id } });
     expect(piece.stock).toBe(2);

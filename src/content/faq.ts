@@ -82,8 +82,8 @@ export const faqGroups: { id: FaqGroup; label: string; blurb: string }[] = [
   },
   {
     id: 'visiting',
-    label: 'Visiting and commissions',
-    blurb: 'Coming to Srikalahasti, and having something painted for you.',
+    label: 'Visiting',
+    blurb: 'Coming to Srikalahasti, and what the store does and does not make.',
   },
 ];
 
@@ -200,15 +200,15 @@ export const faqs: FaqEntry[] = [
     question: 'Why does it cost what it costs?',
     answer:
       `Price follows hand-hours and cloth, not brand. A stole or a small panel starts low; a fully painted silk saree with a narrative pallu is weeks of one person’s work and is priced as such. Nothing here is discounted seasonally — the cost is what the making cost. If you have a budget in mind, tell the store the kind of piece you want and it will say what fits.`,
-    link: { label: 'Browse everything', href: '/' },
+    link: { label: 'Browse everything', href: '/shop' },
   },
   {
     id: 'one-of-one',
     group: 'buying',
     question: 'Can I have the same one again?',
     answer:
-      `Each piece is the only one of itself — the same drawing is never made twice, because there is no device in this craft that would let it be. If something has sold and you want its near relative, write to the store with which piece it was and a new one can be drawn in the same subject and cloth. It will be a sibling, not a copy.`,
-    link: { label: 'Design a custom piece', href: '/custom' },
+      `Each piece is the only one of itself — the same drawing is never made twice, because there is no device in this craft that would let it be. When a piece has sold, it has gone; new work is added to the shop as it is finished.`,
+    link: { label: 'See what is available', href: '/shop' },
   },
   {
     id: 'shipping',
@@ -232,16 +232,15 @@ export const faqs: FaqEntry[] = [
     group: 'buying',
     question: 'Why is there so little in stock?',
     answer:
-      'Because each piece is weeks of one person’s hand, and there is one of everything. The store holds a small number at any time and always has — a large permanent catalogue would mean either repetition, which this craft has no device for, or somebody else’s cloth. If what you wanted has gone, a commission is usually the answer rather than a wait.',
-    link: { label: 'Commission a piece', href: '/custom' },
+      'Because each piece is weeks of one person’s hand, and there is one of everything. The store holds a small number at any time and always has — a large permanent catalogue would mean either repetition, which this craft has no device for, or somebody else’s cloth. New work is added as it comes off the line.',
+    link: { label: 'Browse everything', href: '/shop' },
   },
   {
     id: 'payment',
     group: 'buying',
     question: 'How do I pay, and is it safe?',
     answer:
-      'Through Razorpay — cards, UPI, net banking and the usual wallets. The card details are entered on Razorpay’s own form and never reach this site or the store; what comes back here is a payment reference, and that is what the order is matched against. If you would rather not pay online at all, write to the store and arrange it directly. A commission takes no payment to begin with either way.',
-    link: { label: 'Start a commission', href: '/custom' },
+      'Through Razorpay — cards, UPI, net banking and the usual wallets. The card details are entered on Razorpay’s own form and never reach this site or the store; what comes back here is a payment reference, and that is what the order is matched against. If you would rather not pay online at all, write to the store and arrange it directly.',
   },
   {
     id: 'returns',
@@ -350,7 +349,7 @@ export const faqs: FaqEntry[] = [
       'They keep working. Somebody who leaves the house, most often after marriage, carries the craft with them and continues it from their own home — and several have gone on to teach their own neighbours, with this family’s guidance when it is wanted. The knowledge is not held in this house. It travels with whoever learned it.',
   },
 
-  /* ---- Visiting and commissions ---------------------------------------- */
+  /* ---- Visiting ------------------------------------------------------------ */
   {
     id: 'visit',
     group: 'visiting',
@@ -364,24 +363,16 @@ export const faqs: FaqEntry[] = [
     group: 'visiting',
     question: 'Could you paint something for me?',
     answer:
-      `Because nothing here is printed, nothing has to be chosen from a catalogue. Tell us what you want painted — a subject, an occasion, a cloth, a rough budget and a timeline — and the store replies to talk it through before anything is agreed. It does not have to be precise; most commissions start vague and get specific in conversation. Two honest warnings: the monsoon stops everything, because every stage ends with the cloth going into the sun; and natural dye is not a colour picker, so we can promise madder red or indigo blue but not an exact paint-chip match.`,
-    link: { label: 'Design a custom piece', href: '/custom' },
+      'No. The store does not take commissions or custom orders. Every piece is drawn by the family as the work itself decides, and offered in the shop once it is finished — what is there is what exists.',
+    link: { label: 'See what is available', href: '/shop' },
   },
   {
     id: 'monsoon',
     group: 'visiting',
-    question: 'Is there a bad time of year to order or visit?',
+    question: 'Is there a bad time of year to visit?',
     answer:
       'The monsoon. Every stage of this process ends with the cloth going into the sun, so in a wet week there is drawing but very little colour — nothing can be dried, and the dyeing simply stops. If you are travelling specifically to watch the dyeing, send a message first and the family will tell you what is actually going on that week rather than what usually is.',
     link: { label: 'Plan a visit', href: '/contact' },
-  },
-  {
-    id: 'commission-time',
-    group: 'visiting',
-    question: 'How long does a commission take?',
-    answer:
-      'Longer than you would like, and the honest answer depends on the piece and the season. The drawing time is set by density rather than size, so a crowded pallu can take longer than a whole sparse saree — and the sun sets the rest of the schedule. The store agrees a timeline in conversation before anything starts, and would rather quote a real date than a short one.',
-    link: { label: 'Start a commission', href: '/custom' },
   },
 ];
 
@@ -464,6 +455,24 @@ export function landingFaqs(): ResolvedFaq[] {
           `A drafted question cannot be featured on the landing page.`,
       );
     }
+    return resolveFaq(faq);
+  });
+}
+
+/**
+ * "Before you buy" on the home page: the questions a first-time buyer has at
+ * the point of deciding, in the order they come up — will it look like the
+ * photograph, what if it is not right, how to wash it, when it arrives, how to
+ * pay, and whether there is another. The answers are these entries'; the home
+ * page restates nothing.
+ */
+export const homeBuyingFaqIds = ['colour-on-screen', 'returns', 'care', 'shipping', 'payment', 'one-of-one'] as const;
+
+/** The home page's buying questions, in the order above. */
+export function homeBuyingFaqs(): ResolvedFaq[] {
+  return homeBuyingFaqIds.map((id) => {
+    const faq = publishedFaqs.find((f) => f.id === id);
+    if (!faq) throw new Error(`faq.ts: homeBuyingFaqIds names "${id}", which is not a published question.`);
     return resolveFaq(faq);
   });
 }

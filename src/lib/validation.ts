@@ -54,23 +54,6 @@ export const enquirySchema = z.object({
   website: z.string().max(0).optional(),
 });
 
-export const commissionSchema = z.object({
-  name: z.string().trim().min(2, 'Name is required').max(120),
-  email: emailSchema,
-  phone: z.string().trim().max(20).optional().or(z.literal('')),
-  pieceType: z.enum(['saree', 'dupatta', 'blouse', 'painting', 'home-decor', 'other']),
-  fabric: z.string().trim().max(80).optional().or(z.literal('')),
-  brief: z
-    .string()
-    .trim()
-    .min(20, 'Please describe what you would like painted — even a few sentences helps')
-    .max(3000),
-  budgetMin: z.coerce.number().int().min(0).max(100_000_000).optional(),
-  budgetMax: z.coerce.number().int().min(0).max(100_000_000).optional(),
-  timeline: z.string().trim().max(200).optional().or(z.literal('')),
-  website: z.string().max(0).optional(),
-});
-
 export const reviewSchema = z.object({
   productId: z.string().min(1),
   rating: z.coerce.number().int().min(1).max(5),
@@ -113,5 +96,4 @@ export const trackOrderSchema = z.object({
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
-export type CommissionInput = z.infer<typeof commissionSchema>;
 export type EnquiryInput = z.infer<typeof enquirySchema>;

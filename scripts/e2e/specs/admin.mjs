@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASE, OUT, launch, prisma, sessions, step, ok, summary } from '../harness.mjs';
 
-const adminRoutes = ['/admin', '/admin/orders', '/admin/products', '/admin/products/new', '/admin/customers', '/admin/returns', '/admin/commissions', '/admin/enquiries'];
+const adminRoutes = ['/admin', '/admin/orders', '/admin/products', '/admin/products/new', '/admin/customers', '/admin/returns', '/admin/enquiries'];
 const anyOrder = await prisma.order.findFirst({ select: { number: true, email: true } });
 const leakMarkers = [anyOrder?.number, anyOrder?.email, 'Test Buyer', 'guest@example.com'].filter(Boolean);
 

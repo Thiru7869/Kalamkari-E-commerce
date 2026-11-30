@@ -86,8 +86,8 @@ function destinations(): Map<string, string> {
   add('saree', '/types/sarees');
   add('sari', '/types/sarees');
   add('saris', '/types/sarees');
-  add('shop', '/');
-  add('everything', '/');
+  add('shop', '/shop');
+  add('everything', '/shop');
 
   return map;
 }

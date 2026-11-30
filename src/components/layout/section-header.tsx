@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { KalamRule } from '@/components/motion/kalam-rule';
+import { RevealMark } from '@/components/motion/reveal-on-scroll';
 
 /**
  * The eyebrow → heading → optional action cluster this site is built out of.
@@ -23,7 +25,15 @@ export function SectionHeader({
   align = 'start',
   className,
   id,
+  reveal = false,
 }: {
+  /**
+   * The kalam-ruled reveal (home page): a kalam rule under the heading, and —
+   * when the header starts below the fold — the heading rising out of a mask
+   * and the rule drawn after it. Off by default, so every other page renders
+   * exactly as it did.
+   */
+  reveal?: boolean;
   eyebrow?: string;
   title: React.ReactNode;
   /** One or two sentences under the heading. */
@@ -38,8 +48,10 @@ export function SectionHeader({
   const sizeClass =
     size === 'lg' ? 'text-display-lg' : size === 'sm' ? 'text-display-sm' : 'text-display-md';
 
+  const Root = reveal ? RevealMark : 'div';
+
   return (
-    <div
+    <Root
       className={cn(
         'flex flex-wrap gap-4',
         align === 'center'
@@ -49,15 +61,22 @@ export function SectionHeader({
       )}
     >
       <div className={align === 'center' ? undefined : 'max-w-2xl'}>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <Heading id={id} className={cn(eyebrow ? 'mt-3' : undefined, sizeClass)}>
-          {title}
+        {eyebrow && <p className={cn('eyebrow', reveal && 'kalam-fade')}>{eyebrow}</p>}
+        <Heading
+          id={id}
+          className={cn(eyebrow ? 'mt-3' : undefined, sizeClass, reveal && 'kalam-heading')}
+        >
+          {reveal ? <span className="kalam-heading-text">{title}</span> : title}
         </Heading>
+        {reveal && (
+          <KalamRule className={cn('mt-4', align === 'center' && 'mx-auto')} />
+        )}
         {lead && (
           <p
             className={cn(
               'mt-4 text-body-lg text-muted-foreground',
               align === 'center' ? 'mx-auto max-w-xl' : 'max-w-xl',
+              reveal && 'kalam-fade',
             )}
           >
             {lead}
@@ -74,6 +93,6 @@ export function SectionHeader({
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       )}
-    </div>
+    </Root>
   );
 }

@@ -1,7 +1,6 @@
 /**
- * The order lifecycle, written for a store that paints to order rather than
- * picks from a warehouse. IN_PRODUCTION is a real state here, not decoration —
- * a commissioned piece genuinely sits in it for weeks.
+ * The order lifecycle, written for a store of hand-made pieces rather than a
+ * warehouse. IN_PRODUCTION is kept for orders already in it.
  *
  * Deliberately free of `server-only` and of any database import: the admin
  * status controls are a client component and need these labels too.

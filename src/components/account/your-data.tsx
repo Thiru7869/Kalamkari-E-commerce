@@ -38,7 +38,7 @@ export function YourData({ email }: { email: string }) {
       <div>
         <h3 className="font-display text-lg">Download your data</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Your details, addresses, orders, wishlist, reviews, commission requests and
+          Your details, addresses, orders, wishlist, reviews, custom design requests and
           enquiries, as one file.
         </p>
         <Button asChild variant="outline" className="mt-4">
@@ -57,7 +57,7 @@ export function YourData({ email }: { email: string }) {
           <p className="text-sm leading-relaxed text-muted-foreground">
             This removes your sign-in, saved addresses, wishlist, bag, reviews and newsletter
             subscription. It cannot be undone. Records of orders you have placed, and of any
-            commission you asked for, are kept for accounting and in case of a dispute; they are
+            custom design you asked for, are kept for accounting and in case of a dispute; they are
             no longer linked to an account. You can delete your account once nothing is still
             on its way to you.
           </p>

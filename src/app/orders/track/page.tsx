@@ -6,6 +6,9 @@ import { OrderDetail } from '@/components/orders/order-detail';
 import { TrackOrderForm } from '@/components/orders/track-order-form';
 import { trackOrderSchema } from '@/lib/validation';
 import { statusLabel } from '@/lib/orders';
+import { OrderActions } from '@/components/account/order-actions';
+import { returnEligibility } from '@/lib/returns';
+import { site } from '@/content/site';
 
 export const metadata: Metadata = {
   title: 'Track an order',
@@ -36,7 +39,11 @@ export default async function TrackOrderPage({ searchParams }: { searchParams: S
     session?.user?.id && sp.number && !sp.email
       ? await prisma.order.findFirst({
           where: { number: sp.number.toUpperCase(), userId: session.user.id },
-          include: { items: true, events: { orderBy: { createdAt: 'desc' } } },
+          include: {
+            items: true,
+            events: { orderBy: { createdAt: 'desc' } },
+            returns: { orderBy: { requestedAt: 'desc' }, select: { status: true, receivedAt: true } },
+          },
         })
       : null;
 
@@ -46,7 +53,11 @@ export default async function TrackOrderPage({ searchParams }: { searchParams: S
           number: parsed.data.number,
           email: parsed.data.email,
         },
-        include: { items: true, events: { orderBy: { createdAt: 'desc' } } },
+        include: {
+            items: true,
+            events: { orderBy: { createdAt: 'desc' } },
+            returns: { orderBy: { requestedAt: 'desc' }, select: { status: true, receivedAt: true } },
+          },
       })
     : null;
 
@@ -57,7 +68,11 @@ export default async function TrackOrderPage({ searchParams }: { searchParams: S
     !bySession && !sp.email && sp.number && (await hasOrderAccess(sp.number))
       ? await prisma.order.findFirst({
           where: { number: sp.number.toUpperCase() },
-          include: { items: true, events: { orderBy: { createdAt: 'desc' } } },
+          include: {
+            items: true,
+            events: { orderBy: { createdAt: 'desc' } },
+            returns: { orderBy: { requestedAt: 'desc' }, select: { status: true, receivedAt: true } },
+          },
         })
       : null;
 
@@ -106,6 +121,24 @@ export default async function TrackOrderPage({ searchParams }: { searchParams: S
             <p className="text-sm text-muted-foreground">{statusLabel(order.status)}</p>
           </div>
           <OrderDetail order={order} />
+          {/* Self-service for a guest order, shown only when this browser holds
+              the signed grant (a lookup by reference and email, or checkout).
+              Account orders are managed from /account; the legacy
+              ?number&email link shows the order but offers no actions. */}
+          {byGrant && !byGrant.userId && (
+            <div className="mt-8 border-t border-border pt-6">
+              <OrderActions
+                guest
+                number={order.number}
+                status={order.status}
+                returnStatus={order.returns[0]?.status ?? null}
+                returnWindowOpen={
+                  returnEligibility({ ...order, pieceReceived: order.returns.some((r) => r.receivedAt) }).ok
+                }
+                returnWindowDays={site.shipping.returnWindowDays}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

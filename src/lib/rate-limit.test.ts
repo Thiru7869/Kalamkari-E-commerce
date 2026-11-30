@@ -124,10 +124,10 @@ describe('shared limits across independent instances', () => {
 
   it('keeps different operations in different buckets', async () => {
     const a = await freshInstance();
-    for (let i = 0; i < a.LIMITS.commission.limit + 1; i += 1) {
-      await a.checkRateLimit('commission', '198.51.100.9');
+    for (let i = 0; i < a.LIMITS.newsletter.limit + 1; i += 1) {
+      await a.checkRateLimit('newsletter', '198.51.100.9');
     }
-    expect((await a.checkRateLimit('commission', '198.51.100.9')).ok).toBe(false);
+    expect((await a.checkRateLimit('newsletter', '198.51.100.9')).ok).toBe(false);
     expect((await a.checkRateLimit('enquiry', '198.51.100.9')).ok).toBe(true);
   });
 
@@ -141,7 +141,6 @@ describe('shared limits across independent instances', () => {
 
   it('uses stricter limits for expensive and sensitive operations than for reads', async () => {
     const { LIMITS } = await freshInstance();
-    expect(LIMITS.commission.limit).toBeLessThan(LIMITS.enquiry.limit);
     expect(LIMITS.checkout.limit).toBeLessThan(LIMITS.search.limit);
     expect(LIMITS.signin.limit).toBeLessThan(LIMITS.search.limit);
     expect(LIMITS.guestCart.limit).toBeLessThan(LIMITS.cartWrite.limit);
@@ -168,9 +167,9 @@ describe('when the shared limiter is unavailable', () => {
     const a = await freshInstance();
     shared.fault = 'timeout';
 
-    const { limit } = a.LIMITS.commission;
-    for (let i = 0; i < limit; i += 1) await a.checkRateLimit('commission', 'caller');
-    expect((await a.checkRateLimit('commission', 'caller')).ok).toBe(false);
+    const { limit } = a.LIMITS.newsletter;
+    for (let i = 0; i < limit; i += 1) await a.checkRateLimit('newsletter', 'caller');
+    expect((await a.checkRateLimit('newsletter', 'caller')).ok).toBe(false);
   });
 
   it('says so in the logs, once, without leaking the token', async () => {

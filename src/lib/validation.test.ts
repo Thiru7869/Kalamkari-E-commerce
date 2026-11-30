@@ -4,7 +4,6 @@ import {
   emailSchema,
   pincodeSchema,
   checkoutSchema,
-  commissionSchema,
   reviewSchema,
   trackOrderSchema,
   profileSchema,
@@ -100,40 +99,6 @@ describe('checkoutSchema', () => {
     expect(checkoutSchema.safeParse({ ...valid, customerNote: 'x'.repeat(601) }).success).toBe(
       false,
     );
-  });
-});
-
-describe('commissionSchema', () => {
-  const valid = {
-    name: 'A Customer',
-    email: 'customer@example.com',
-    pieceType: 'saree' as const,
-    brief: 'A Tree of Life across the pallu, in madder and indigo, on tussar.',
-  };
-
-  it('accepts a real brief', () => {
-    expect(commissionSchema.safeParse(valid).success).toBe(true);
-  });
-
-  it('asks for more than a couple of words', () => {
-    expect(commissionSchema.safeParse({ ...valid, brief: 'a saree' }).success).toBe(false);
-  });
-
-  it('accepts only piece types the store makes', () => {
-    expect(commissionSchema.safeParse({ ...valid, pieceType: 'rug' }).success).toBe(false);
-  });
-
-  it('coerces budget figures from form strings', () => {
-    const parsed = commissionSchema.parse({ ...valid, budgetMin: '5000', budgetMax: '20000' });
-    expect(parsed.budgetMin).toBe(5000);
-    expect(parsed.budgetMax).toBe(20000);
-  });
-
-  it('treats a filled honeypot as a value the action must check', () => {
-    // Non-empty `website` fails the schema; an empty one passes. Either way the
-    // submission is never silently stored as a real enquiry.
-    expect(commissionSchema.safeParse({ ...valid, website: 'http://spam' }).success).toBe(false);
-    expect(commissionSchema.safeParse({ ...valid, website: '' }).success).toBe(true);
   });
 });
 

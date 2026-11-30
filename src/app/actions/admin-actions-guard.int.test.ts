@@ -4,7 +4,6 @@ import { testState } from '@/test/state';
 import { makeOrder, makeProduct, makeUser } from '@/test/fixtures';
 import {
   markEnquiryHandled,
-  setCommissionStatus,
   setProductStatus,
   setProductStock,
   updateOrderStatus,
@@ -32,7 +31,6 @@ describe('authorisation on every admin action', () => {
     const attempts = () => [
       () => updateOrderStatus(order.number, 'SHIPPED'),
       () => updateShipping(order.number, 'Courier', 'TRACK1'),
-      () => setCommissionStatus('x', 'ACCEPTED'),
       () => markEnquiryHandled('x', true),
       () => setProductStatus(piece.id, 'ARCHIVED'),
       () => setProductStock(piece.id, 99),

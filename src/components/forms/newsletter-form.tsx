@@ -12,7 +12,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-sm bg-cotton-200 px-4 text-sm font-medium text-kasim-900 transition-colors hover:bg-cotton-50 disabled:opacity-60"
+      className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-sm bg-cotton-200 px-5 text-base font-medium text-kasim-900 transition-colors hover:bg-cotton-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cotton-200 focus-visible:ring-offset-2 focus-visible:ring-offset-kasim-900 disabled:opacity-60"
     >
       {pending ? 'Sending…' : 'Join'}
       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -25,10 +25,10 @@ export function NewsletterForm() {
 
   return (
     <form action={formAction} className="max-w-sm">
-      <label htmlFor="newsletter-email" className="block text-sm font-medium text-cotton-100">
+      <label htmlFor="newsletter-email" className="block text-base font-medium text-cotton-100">
         Notes from the store
       </label>
-      <p className="mt-1 text-xs leading-relaxed text-cotton-200/65">
+      <p className="mt-1 text-sm leading-relaxed text-cotton-200/85">
         A few times a year — when a large piece is finished, when the dye season turns.
         Nothing else.
       </p>
@@ -53,7 +53,7 @@ export function NewsletterForm() {
           size={1}
           aria-describedby={state.status !== 'idle' ? 'newsletter-status' : undefined}
           aria-invalid={state.status === 'error'}
-          className="h-11 min-w-0 flex-1 rounded-sm border border-cotton-200/25 bg-transparent px-3 text-base text-cotton-50 placeholder:text-cotton-200/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cotton-200 focus-visible:ring-offset-2 focus-visible:ring-offset-kasim-900"
+          className="h-12 min-w-0 flex-1 rounded-sm border border-cotton-200/35 bg-transparent px-3.5 text-base text-cotton-50 placeholder:text-cotton-200/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cotton-200 focus-visible:ring-offset-2 focus-visible:ring-offset-kasim-900"
         />
         <SubmitButton />
       </div>
@@ -68,9 +68,28 @@ export function NewsletterForm() {
         id="newsletter-status"
         role="status"
         aria-live="polite"
-        className={`mt-2 text-xs ${state.status === 'error' ? 'text-chay-300' : 'text-cotton-200/80'}`}
+        className={`mt-2 flex items-start gap-2 text-sm ${state.status === 'error' ? 'text-chay-300' : 'text-cotton-200/90'}`}
       >
-        {state.message}
+        {/* On success, a check mark drawn by the kalam (`.check-draw`); under
+            reduced motion it is simply there. Decorative: the message says it. */}
+        {state.status === 'success' && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="check-draw mt-0.5 h-4 w-4 shrink-0 text-cotton-50"
+            fill="none"
+          >
+            <path
+              d="M3 8.5 6.5 12 13 4.5"
+              pathLength={1}
+              stroke="currentColor"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
+        <span>{state.message}</span>
       </p>
     </form>
   );

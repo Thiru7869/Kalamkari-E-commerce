@@ -14,7 +14,7 @@ import { Parallax } from '@/components/motion/parallax';
 import { ProductCard } from '@/components/shop/product-card';
 import { getBestWorks } from '@/lib/queries';
 import { getWishlistIds } from '@/lib/cart';
-import { family, storyChapters, storyMethod, workshopNotes } from '@/content/family';
+import { family, familyHref, storyChapters, storyMethod, workshopNotes } from '@/content/family';
 import { site } from '@/content/site';
 
 /**
@@ -350,6 +350,14 @@ export default async function OurStoryPage() {
                           </blockquote>
                         )}
                       </KnowMore>
+
+                      <Link
+                        href={familyHref(member)}
+                        className="mt-3 inline-flex min-h-[2.75rem] items-center gap-1.5 self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {member.name}&rsquo;s page
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
                     </div>
                   </article>
                 </RevealOnScroll>
@@ -464,13 +472,12 @@ export default async function OurStoryPage() {
           <RevealOnScroll delay={0.08}>
             <div className="mt-12 flex flex-col gap-4 border-t border-border pt-7 sm:flex-row sm:items-center sm:justify-between">
               <p className="max-w-xl leading-relaxed text-muted-foreground">
-                The four narrative traditions are drawn to order. The same composition is
-                never painted twice, so a piece of your own is a commission rather than a
-                restock.
+                The same composition is never painted twice, so every narrative piece in the
+                store is the only one of itself.
               </p>
               <Button asChild size="lg" variant="outline" className="shrink-0">
-                <Link href="/custom">
-                  Start a commission
+                <Link href="/shop">
+                  See the finished work
                   <ArrowRight aria-hidden="true" />
                 </Link>
               </Button>

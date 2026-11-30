@@ -42,10 +42,11 @@ export const LIMITS = {
   trackNumber: { limit: 10, seconds: 3600 },
   // Anything that sends the store (or the visitor) an email
   enquiry: { limit: 5, seconds: 3600 },
-  commission: { limit: 3, seconds: 3600 },
   newsletter: { limit: 5, seconds: 3600 },
   review: { limit: 10, seconds: 3600 },
   returnRequest: { limit: 5, seconds: 3600 },
+  // A guest cancelling their own order (proved by the signed order cookie), per address
+  guestOrderWrite: { limit: 10, seconds: 600 },
   signin: { limit: 6, seconds: 600 },
   // A signed-in customer changing their own record: profile, addresses, cancelling
   accountWrite: { limit: 40, seconds: 600 },
@@ -60,7 +61,8 @@ export const LIMITS = {
   cspReport: { limit: 60, seconds: 600 },
   // Admin writes that change the public catalogue, per admin account
   adminWrite: { limit: 120, seconds: 600 },
-  // Reads that walk the catalogue
+  // Reads that cost money or walk the catalogue
+  assistant: { limit: 12, seconds: 60 },
   search: { limit: 90, seconds: 60 },
 } as const satisfies Record<string, Window>;
 

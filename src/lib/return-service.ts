@@ -36,7 +36,13 @@ export type OpenReturnResult =
 
 export async function openReturn(params: {
   orderNumber: string;
-  userId: string;
+  /**
+   * The owner's id, or `null` for a guest order. A guest caller must already
+   * have proved access with the signed order cookie (`guest-orders.ts`); `null`
+   * then matches only orders that belong to no account, so a guest grant can
+   * never open a return on an account holder's order.
+   */
+  userId: string | null;
   reason: string;
 }): Promise<OpenReturnResult> {
   const days = site.shipping.returnWindowDays;

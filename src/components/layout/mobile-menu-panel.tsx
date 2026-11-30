@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { site, contactPhone } from '@/content/site';
 import { mainNav } from '@/content/nav';
+import { isActiveHref } from '@/lib/nav-visibility';
 import { ThemeToggle } from './theme-toggle';
 import { cn } from '@/lib/utils';
 
@@ -64,8 +65,7 @@ export function MobileMenuPanel({
 
           <ul className="flex flex-col">
             {mainNav.map((item) => {
-              const isActive =
-                pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+              const isActive = isActiveHref(item.href, pathname);
               return (
                 <li key={item.href} className="py-0.5">
                   <Link

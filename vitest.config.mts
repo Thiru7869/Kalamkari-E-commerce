@@ -13,7 +13,7 @@ import { defineConfig } from 'vitest/config';
  * and order paths — is `*.int.test.ts` and runs under
  * `vitest.integration.config.mts` (`npm run test:integration`).
  *
- * The end-to-end purchase path is also covered by scripts/smoke-purchase.mjs,
+ * The end-to-end purchase path is also covered by scripts/smoke/smoke-purchase.mjs,
  * which drives the real server actions over HTTP against a production build.
  */
 export default defineConfig({

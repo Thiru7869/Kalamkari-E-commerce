@@ -147,25 +147,6 @@ export async function notifyEnquiry(enquiry: {
   return { store, customer };
 }
 
-export async function notifyCommission(commission: {
-  attachmentCount?: number;
-  name: string;
-  email: string;
-  phone: string | null;
-  pieceType: string;
-  fabric: string | null;
-  brief: string;
-  budgetMin: number | null;
-  budgetMax: number | null;
-  timeline: string | null;
-}) {
-  const [store, customer] = await Promise.all([
-    toStore(templates.storeCommissionNotice(commission)),
-    sendMail(templates.commissionAcknowledgement(commission)),
-  ]);
-  return { store, customer };
-}
-
 /** Tell a customer, at the address on the account, that it has been deleted. */
 export async function notifyAccountDeleted(email: string) {
   return sendMail(templates.accountDeleted(email));

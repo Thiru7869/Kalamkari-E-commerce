@@ -20,7 +20,7 @@ import { getWishlistIds } from '@/lib/cart';
 export const metadata: Metadata = {
   title: 'Sold archive',
   description:
-    'Pieces drawn once and already sold. Each keeps its page; none will be reprinted. See what is still available, or commission something similar.',
+    'Pieces drawn once and already sold. Each keeps its page; none will be reprinted. See what is still available.',
   alternates: { canonical: '/archive' },
 };
 
@@ -44,23 +44,15 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
     <>
       <header className="border-b border-border bg-cotton-100 pb-10 pt-10 md:pb-14 md:pt-12 dark:bg-card">
         <div className="container">
-          <Breadcrumbs trail={[{ label: 'Shop', href: '/' }, { label: 'Sold archive' }]} />
+          <Breadcrumbs trail={[{ label: 'Shop', href: '/shop' }, { label: 'Sold archive' }]} />
           <SectionHeader
             as="h1"
             size="lg"
             eyebrow="Already found a home"
             title="Sold archive"
-            lead="Each of these was drawn once and is now with its owner. They stay here as a record of the work. If one of them was the piece you wanted, a sibling can be drawn on purpose."
+            lead="Each of these was drawn once and is now with its owner. They stay here as a record of the work."
             className="mt-5"
           />
-          <p className="mt-5">
-            <Link
-              href="/custom"
-              className="inline-flex min-h-[2.75rem] items-center text-sm font-medium text-primary underline underline-offset-4"
-            >
-              Commission something similar
-            </Link>
-          </p>
         </div>
       </header>
 
@@ -73,7 +65,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
               id="available-heading"
               eyebrow="Still available"
               title="Newest pieces you can buy now"
-              action={{ label: 'See the whole shop', href: '/' }}
+              action={{ label: 'See the whole shop', href: '/shop' }}
             />
             <div className="mt-6">
               <ProductGrid products={stillAvailable} wishlistIds={wishlistIds} />
@@ -103,7 +95,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Sear
             <p className="mx-auto mt-3 max-w-md text-muted-foreground">
               Every piece in the shop is still available.
             </p>
-            <Link href="/" className="mt-6 inline-block text-primary underline underline-offset-4">
+            <Link href="/shop" className="mt-6 inline-block text-primary underline underline-offset-4">
               Back to the shop
             </Link>
           </div>

@@ -1,30 +1,26 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
 import { RecentlyViewed } from '@/components/shop/recently-viewed';
-import { ProductGrid } from '@/components/shop/product-card';
+import { ShopRegisters, SHOP_PAGE_SIZE } from '@/components/shop/shop-registers';
+import { KalamBorder } from '@/components/motion/kalam-border';
 import { ShopFilters } from '@/components/shop/shop-filters';
 import { AppliedFilters } from '@/components/shop/applied-filters';
 import { ShopSort } from '@/components/shop/shop-sort';
 import { Pagination } from '@/components/shop/pagination';
-import { ShopSubnav } from '@/components/shop/shop-subnav';
-import { CollectionCards } from '@/components/home/collection-cards';
-import { ModuleCard } from '@/components/heritage/module-card';
+import { ScrollRail, ShopSubnav } from '@/components/shop/shop-subnav';
+import { activeBand, bandsInScope } from '@/lib/price-bands';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
-import { SectionHeader } from '@/components/layout/section-header';
 import {
   getProducts,
   getCategoryBySlug,
   getFilterOptions,
   collections,
   isCollection,
-  PAGE_SIZE,
 } from '@/lib/queries';
 import { getWishlistIds } from '@/lib/cart';
-import { homeCollectionCards } from '@/content/catalogue';
-import { heritageModules } from '@/content/heritage-modules';
-import { absoluteUrl } from '@/lib/utils';
+import { absoluteUrl, cn, formatPrice } from '@/lib/utils';
+import { site } from '@/content/site';
 
 export type ShopSearchParams = Record<string, string | string[] | undefined>;
 
@@ -41,21 +37,54 @@ function asNumber(value: string | string[] | undefined): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-const linkClass =
-  'inline-flex min-h-[2.75rem] items-center text-primary underline-offset-4 hover:underline';
+/**
+ * The same listing with one change applied. Every other filter is kept and
+ * the page is dropped, because the result is a different list. Repeated
+ * values stay repeated params (`?dye=a&dye=b`), the shape the filter panel and
+ * the applied-filter chips read.
+ */
+function shopHref(
+  basePath: string,
+  sp: ShopSearchParams,
+  change: (params: URLSearchParams) => void,
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(sp)) {
+    if (key === 'page' || value === undefined) continue;
+    for (const v of asArray(value)) params.append(key, v);
+  }
+  change(params);
+  const query = params.toString();
+  return `${basePath}${query ? `?${query}` : ''}#pieces`;
+}
+
+/** Add `value` to a repeated param, or take it away if it is there. */
+function toggleValue(params: URLSearchParams, key: string, value: string) {
+  const current = params.getAll(key);
+  params.delete(key);
+  const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+  for (const v of next) params.append(key, v);
+}
+
+const railHeadingClass =
+  'font-inscription text-xs uppercase tracking-[0.18em] text-muted-foreground';
+
+const quickLinkClass =
+  'inline-flex min-h-[2.75rem] items-center text-sm font-medium text-primary underline-offset-4 hover:underline';
+
+const quickLinks = [
+  { label: 'Featured sarees', href: '/collections/featured-sarees' },
+  { label: 'Best works', href: '/collections/premium' },
+  { label: 'Sold archive', href: '/archive' },
+];
 
 /**
- * The shop: the home page at `/` and the category pages at `/shop/<category>`.
+ * The shop: `/shop` and the category pages at `/shop/<category>`. The home page at `/` is a separate, editorial page.
  *
  * It lists what can be bought. Sold pieces are not in this grid — they live in
  * the archive at `/archive`, so a card here is always something a visitor can
- * act on. The sold archive, the premium collection and the commission page are
+ * act on. The sold archive and the premium collection are
  * linked from the header block below rather than mixed into the run of pieces.
- *
- * On the unfiltered first page it also carries the doors to the rest of the
- * site (collections and two heritage modules). Anything narrower than that —
- * a category, a filter, a second page — is somebody mid-search, and gets the
- * grid and nothing after it.
  */
 export async function ShopView({
   categorySlug,
@@ -84,6 +113,8 @@ export async function ShopView({
     sort: typeof sp.sort === 'string' ? sp.sort : undefined,
     q: typeof sp.q === 'string' ? sp.q : undefined,
     page: asNumber(sp.page) ?? 1,
+    // Four registers of five: see `ShopRegisters`.
+    take: SHOP_PAGE_SIZE,
   };
 
   const [{ items, total, page, pageCount }, options, wishlistIds] = await Promise.all([
@@ -92,90 +123,179 @@ export async function ShopView({
     getWishlistIds(),
   ]);
 
-  const isHome = !categorySlug;
-  const isPlainHome =
-    isHome &&
-    !activeCollection &&
-    page === 1 &&
-    !filters.fabrics.length &&
-    !filters.motifs.length &&
-    !filters.dyes.length &&
-    filters.minPrice == null &&
-    filters.maxPrice == null &&
-    !filters.q;
+  const priceBands = bandsInScope(options.minPrice, options.maxPrice);
+  const currentBand = activeBand(filters.minPrice, filters.maxPrice);
 
-  const basePath = categorySlug ? `/shop/${categorySlug}` : '/';
-  const from = (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, total);
+  const basePath = categorySlug ? `/shop/${categorySlug}` : '/shop';
+  const from = (page - 1) * SHOP_PAGE_SIZE + 1;
+  const to = Math.min(page * SHOP_PAGE_SIZE, total);
 
   const heading = activeCollection
     ? activeCollection.title
     : activeCategory
       ? activeCategory.name
-      : 'Hand-drawn Kalamkari, from Srikalahasti';
+      : 'Everything in the store';
 
   const lede = activeCollection
     ? activeCollection.blurb
     : activeCategory
       ? activeCategory.description
-      : 'Everything finished and ready to send. Each piece was drawn once, freehand, and coloured with dyes made from iron, root, bark and flower. Nothing here is reprinted.';
-
-  const bands = ['saree-making', 'our-heritage']
-    .map((id) => heritageModules.find((m) => m.id === id))
-    .filter((m): m is (typeof heritageModules)[number] => Boolean(m));
+      : 'Every piece here is finished and ready to send. Each was drawn once, by hand, in natural dyes — when it sells, it is gone.';
 
   return (
     <>
-      <header className="border-b border-border bg-cotton-100 pb-7 pt-8 md:pb-9 md:pt-10 dark:bg-card">
-        <div className="container">
-          {!isHome && (
-            <Breadcrumbs
-              trail={
-                activeCategory
-                  ? [{ label: 'Shop', href: '/' }, { label: activeCategory.name }]
-                  : [{ label: 'Shop' }]
-              }
-            />
-          )}
+      {/*
+        The header: on the left what this is and the terms of buying; on the
+        right the two questions a buyer asks first, each answered in one tap —
+        which colour, and how much. Kept short so the first register of pieces
+        starts on the first screen.
+      */}
+      <header className="bg-cotton-100 dark:bg-card">
+        <div className="container pb-5 pt-4 md:pb-7 md:pt-6">
+          {/* On a phone the "Everything" tag in the bar is the way back up. */}
+          <Breadcrumbs
+            className="max-sm:hidden"
+            trail={
+              activeCategory
+                ? [{ label: 'Shop', href: '/shop' }, { label: activeCategory.name }]
+                : [{ label: 'Shop' }]
+            }
+          />
 
-          <h1 className={isHome ? 'text-display-md' : 'mt-5 text-display-lg'}>
-            {heading}
-            {!activeCollection && activeCategory?.teluguName && (
-              <span className="ml-3 font-telugu text-2xl text-muted-foreground">
-                {activeCategory.teluguName}
-              </span>
-            )}
-          </h1>
+          <div className="grid gap-5 sm:mt-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-end lg:gap-12">
+            <div className="min-w-0">
+              <p className="eyebrow max-sm:hidden">{activeCollection ? 'Collection' : 'The painted register'}</p>
+              <h1 className="text-[1.75rem] leading-tight sm:mt-2 sm:text-display-md">
+                {heading}
+                {!activeCollection && activeCategory?.teluguName && (
+                  <span className="ml-3 font-telugu text-2xl text-muted-foreground">
+                    {activeCategory.teluguName}
+                  </span>
+                )}
+              </h1>
+              <p className="mt-2 line-clamp-2 max-w-xl text-[0.9375rem] leading-relaxed text-muted-foreground sm:line-clamp-3 sm:text-base">
+                {lede}
+              </p>
 
-          <p className="mt-3 max-w-2xl text-body-lg text-muted-foreground">{lede}</p>
+              {/* The terms of buying, and the store's other shelves, on one line. */}
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+                <p className="text-sm text-foreground sm:hidden">
+                  <span className="tabular font-medium">{total}</span> {total === 1 ? 'piece' : 'pieces'} ·
+                  one of each · free shipping above {formatPrice(site.shipping.freeAbove)}
+                </p>
+                <ul className="flex flex-wrap gap-2 text-sm max-sm:hidden" aria-label="Buying here">
+                  <li className="swing-tag">
+                    <span className="tabular font-medium">{total}</span>&nbsp;
+                    {total === 1 ? 'piece' : 'pieces'} ready to send
+                  </li>
+                  <li className="swing-tag">One of each</li>
+                  <li className="swing-tag">Free shipping above {formatPrice(site.shipping.freeAbove)}</li>
+                </ul>
+                {activeCollection ? (
+                  <Link href={basePath} className={quickLinkClass}>
+                    ← Back to everything in the store
+                  </Link>
+                ) : (
+                  <ul className="flex gap-x-5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap" aria-label="Also in the store">
+                    {quickLinks.map((l) => (
+                      <li key={l.href} className="shrink-0">
+                        <Link href={l.href} className={quickLinkClass}>
+                          {l.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
 
-          {activeCollection ? (
-            <Link
-              href={basePath}
-              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              ← Back to everything in the store
-            </Link>
-          ) : (
-            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              <Link href="/collections/featured-sarees" className={linkClass}>
-                Featured sarees
-              </Link>
-              <Link href="/collections/premium" className={linkClass}>
-                Best works
-              </Link>
-              <Link href="/archive" className={linkClass}>
-                Sold archive
-              </Link>
-              <Link href="/custom" className={linkClass}>
-                Commission a piece
-              </Link>
-            </p>
-          )}
+            <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+              {options.dyes.length > 1 && (
+                <div className="min-w-0">
+                  <p className={railHeadingClass}>Shop by dye</p>
+                  <ScrollRail label="Shop by dye" noun="dyes" ground="from-cotton-100 dark:from-card">
+                    <ul className="snap-rail mt-2 gap-0.5 pb-1 md:flex-wrap">
+                      {options.dyes.map((dye) => {
+                        const on = filters.dyes.includes(dye.slug);
+                        return (
+                          <li key={dye.slug} className="shrink-0">
+                            <Link
+                              href={shopHref(basePath, sp, (p) => toggleValue(p, 'dye', dye.slug))}
+                              aria-current={on ? 'true' : undefined}
+                              scroll={false}
+                              className="group relative flex w-[3.75rem] flex-col items-center gap-1.5 rounded-sm px-0.5 py-1.5 sm:w-[4.25rem] sm:px-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  'dye-pot block h-9 w-9 rounded-full sm:h-10 sm:w-10 transition-transform motion-safe:group-hover:-translate-y-0.5',
+                                  on
+                                    ? 'ring-2 ring-primary ring-offset-2 ring-offset-cotton-100 dark:ring-offset-card'
+                                    : // Stronger in dark mode, or the kasim black pot vanishes into the ground.
+                                      'ring-1 ring-foreground/15 dark:ring-foreground/40',
+                                )}
+                                style={{ backgroundColor: dye.hex ?? undefined }}
+                              />
+                              <span
+                                className={cn(
+                                  'text-xs leading-tight',
+                                  on
+                                    ? 'font-semibold text-foreground'
+                                    : 'text-muted-foreground group-hover:text-foreground',
+                                )}
+                              >
+                                {dye.name}
+                                {on && <span className="sr-only"> (selected — choose again to remove)</span>}
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </ScrollRail>
+                </div>
+              )}
+
+              {priceBands.length > 1 && (
+                <div className="min-w-0">
+                  <p className={railHeadingClass}>Shop by price</p>
+                  <ScrollRail label="Shop by price" noun="prices" ground="from-cotton-100 dark:from-card">
+                    <ul className="snap-rail mt-2 gap-1.5 pb-1 md:flex-wrap">
+                      {priceBands.map((band) => {
+                        const on = currentBand?.id === band.id;
+                        return (
+                          <li key={band.id} className="shrink-0">
+                            <Link
+                              href={shopHref(basePath, sp, (p) => {
+                                p.delete('min');
+                                p.delete('max');
+                                if (on) return;
+                                if (band.min != null) p.set('min', String(band.min));
+                                if (band.max != null) p.set('max', String(band.max));
+                              })}
+                              aria-current={on ? 'true' : undefined}
+                              scroll={false}
+                              className="relative inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                            >
+                              <span className="tag-chip tabular" data-active={on ? 'true' : undefined}>
+                                {band.label}
+                              </span>
+                              {on && <span className="sr-only"> (selected — choose again to remove)</span>}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </ScrollRail>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
+        <KalamBorder />
       </header>
 
-      <div className="container section-y-sm">
+      <div className="container pb-16 pt-2 md:pb-20 md:pt-5">
         <div>
           <ShopSubnav
             basePath={basePath}
@@ -192,29 +312,36 @@ export async function ShopView({
                 price={{ min: filters.minPrice, max: filters.maxPrice }}
               />
             }
-            sortSlot={<ShopSort current={filters.sort} />}
+            /* Keyed: these are built here, on the server, and rendered side by
+               side by the client `ShopSubnav`, where React checks them as a list. */
+            sortSlot={<ShopSort key="sort" current={filters.sort} />}
+            appliedSlot={
+              <AppliedFilters
+                key="applied"
+                basePath={basePath}
+                fabrics={options.fabrics}
+                motifs={options.motifs}
+                dyes={options.dyes}
+                className="order-4 min-w-0 basis-full px-5 pt-2 md:px-0 lg:order-none lg:pt-1"
+              />
+            }
             countSlot={
-              <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+              <p key="count" className="whitespace-nowrap text-sm text-muted-foreground" role="status" aria-live="polite">
                 {total === 0 ? (
                   'No pieces match these filters'
                 ) : (
                   <>
-                    Showing <span className="tabular">{from}</span>&ndash;
+                    <span className="max-sm:hidden">Showing </span>
+                    <span className="tabular">{from}</span>&ndash;
                     <span className="tabular">{to}</span> of{' '}
-                    <span className="tabular">{total}</span> {total === 1 ? 'piece' : 'pieces'}
+                    <span className="tabular">{total}</span>
+                    <span className="max-sm:sr-only"> {total === 1 ? 'piece' : 'pieces'}</span>
                   </>
                 )}
               </p>
             }
           />
 
-          <AppliedFilters
-            basePath={basePath}
-            fabrics={options.fabrics}
-            motifs={options.motifs}
-            dyes={options.dyes}
-            className="mt-4"
-          />
 
           {items.length > 0 ? (
             <>
@@ -222,7 +349,7 @@ export async function ShopView({
                   jump to; the offset clears the sticky header. */}
               <div id="pieces" className="scroll-mt-28 pt-6 md:scroll-mt-32">
                 <h2 className="sr-only">Pieces available</h2>
-                <ProductGrid products={items} wishlistIds={wishlistIds} />
+                <ShopRegisters items={items} wishlistIds={wishlistIds} firstNumber={from} />
               </div>
               <Pagination page={page} pageCount={pageCount} />
             </>
@@ -231,74 +358,24 @@ export async function ShopView({
               <h2 className="font-display text-display-sm">Nothing matches that combination</h2>
               <p className="mx-auto mt-3 max-w-md text-muted-foreground">
                 The store holds a small number of pieces at any time, because each one takes weeks.
-                Try widening the filters &mdash; look in the{' '}
+                Try widening the filters, or look in the{' '}
                 <Link href="/archive" className="text-primary underline underline-offset-4">
                   sold archive
-                </Link>{' '}
-                &mdash; or ask us to paint what you had in mind.
+                </Link>
+                .
               </p>
               <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link
                   href={basePath}
-                  className="inline-flex h-11 items-center justify-center rounded-sm border border-foreground/25 px-5 text-sm font-medium transition-colors hover:bg-foreground/5"
-                >
-                  Clear all filters
-                </Link>
-                <Link
-                  href="/custom"
                   className="inline-flex h-11 items-center justify-center rounded-sm bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-chay-700"
                 >
-                  Commission a piece
+                  Clear all filters
                 </Link>
               </div>
             </div>
           )}
         </div>
       </div>
-
-      {isPlainHome && (
-        <>
-          <section className="section-y border-t border-border" aria-labelledby="collections-heading">
-            <div className="container">
-              <SectionHeader
-                eyebrow="Browse"
-                title="Collections"
-                action={{ label: 'All collections', href: '/collections' }}
-                id="collections-heading"
-              />
-              <div className="mt-8">
-                <CollectionCards cards={homeCollectionCards} />
-              </div>
-            </div>
-          </section>
-
-          <section className="section-y border-t border-border bg-cotton-100 dark:bg-card">
-            <div className="container">
-              <SectionHeader
-                eyebrow="The craft"
-                title="Made slowly, by hand"
-                action={{ label: 'Heritage of Kalamkari', href: '/heritage' }}
-              />
-              <ul className="mt-8 grid gap-5 md:grid-cols-2">
-                {bands.map((m) => (
-                  <li key={m.id}>
-                    <ModuleCard module={m} compact />
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-6 text-sm text-muted-foreground">
-                <Link
-                  href="/archive"
-                  className="inline-flex items-center gap-1.5 py-3 -my-3 text-primary underline underline-offset-4"
-                >
-                  See pieces that have already found a home
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </p>
-            </div>
-          </section>
-        </>
-      )}
 
       {/* Below the grid: a way back, not a way in. */}
       <Suspense fallback={null}>

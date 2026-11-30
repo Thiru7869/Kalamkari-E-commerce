@@ -255,7 +255,7 @@ symmetric at 320, 390, 430 and 1280px.</p>
 
 <h3>3.5 — The regression harness</h3>
 
-<p><code>scripts/audit-layout.mjs</code> (<code>npm run audit:layout</code>) drives headless Chromium over ten routes at
+<p><code>scripts/audit/audit-layout.mjs</code> (<code>npm run audit:layout</code>) drives headless Chromium over ten routes at
 320 / 375 / 390 / 430px and reports <em>both</em> failure modes: documents that scroll sideways, and elements that
 clip their own text. It reports the shallowest offending element rather than the deepest, because the shallow
 one is the cause and everything under it is a symptom. It exits non-zero so it can gate a build.</p>
@@ -702,7 +702,7 @@ Nodemailer · Vitest · Zod.</p>
   <li><code>src/components/home/welcome-film.tsx</code> — the fitted, reduced-motion-aware film</li>
   <li><code>src/components/motion/entrance.tsx</code> — staggered page-load entrance</li>
   <li><code>src/components/motion/parallax.tsx</code> — shared-loop parallax primitive</li>
-  <li><code>scripts/audit-layout.mjs</code>, <code>scripts/shots.mjs</code>, <code>scripts/probe-sizes.mjs</code>, <code>scripts/probe-hero.mjs</code></li>
+  <li><code>scripts/audit/audit-layout.mjs</code>, <code>scripts/audit/shots.mjs</code>, <code>scripts/probe-sizes.mjs</code>, <code>scripts/probe-hero.mjs</code></li>
 </ul>
 
 <h2>12 · Deployment</h2>
@@ -713,7 +713,7 @@ Nodemailer · Vitest · Zod.</p>
   <tr><td>Branch</td><td><code>master</code> — pushed <code>9e848b7..1501592</code></td></tr>
   <tr><td>Commits</td><td><code>e8b390c</code> cn() font-size fix · <code>627116f</code> overflow + audit tooling · <code>b206bba</code> type scale and rhythm · <code>1501592</code> welcome film, motion, palette</td></tr>
   <tr><td>Hosting</td><td>Vercel, auto-deploying from <code>master</code>. The push above triggers a production build.</td></tr>
-  <tr><td>Build command</td><td><code>prisma generate &amp;&amp; prisma migrate deploy &amp;&amp; next build &amp;&amp; node scripts/snapshot-actions.mjs</code></td></tr>
+  <tr><td>Build command</td><td><code>prisma generate &amp;&amp; prisma migrate deploy &amp;&amp; next build &amp;&amp; node scripts/build/snapshot-actions.mjs</code></td></tr>
   <tr><td>Database</td><td>PostgreSQL. Two URLs: <code>DATABASE_URL</code> pooled for queries, <code>DIRECT_DATABASE_URL</code> unpooled for migrations only — a transaction pooler cannot hold the advisory lock <code>prisma migrate</code> takes.</td></tr>
   <tr><td>Migrations</td><td>None in this change set. It is presentation-layer only; no schema, query or server-action signature was touched.</td></tr>
   <tr><td>Env vars</td><td>No new variables. Nothing to configure in Vercel before or after this deploy.</td></tr>

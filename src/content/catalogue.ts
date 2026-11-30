@@ -13,7 +13,7 @@
  */
 
 /* -------------------------------------------------------------------------- */
-/* Narrative motifs — the commission note                                     */
+/* Narrative motifs — the one-of-one note                                    */
 /* -------------------------------------------------------------------------- */
 
 /**
@@ -22,8 +22,7 @@
  * These are the hardest drawing the store does: a full Ramayana pallu or a
  * Kurukshetra panel is weeks of one person's undivided attention, and because
  * nothing here is repeated from a block, the same composition is never made
- * twice. Whatever is in the store is what exists — a piece of your own is a
- * commission, not a restock.
+ * twice. Whatever is in the store is what exists, and it is not restocked.
  *
  * Surfaced on the type pages, on the collections, and in search.
  */
@@ -37,13 +36,13 @@ export const narrativeMotifNames: Record<(typeof narrativeMotifs)[number], strin
 };
 
 export const NARRATIVE_NOTE = {
-  heading: 'The narrative pieces are drawn to order',
-  body: 'Ramayana, Mahabharata, Krishna Leela and Tree of Life subjects take weeks of one person’s work, drawn freehand with no block or tracing. The same composition is never painted twice, so a piece of your own is a commission, not a restock.',
-  cta: 'Start a commission',
-  href: '/custom',
+  heading: 'The narrative pieces exist once each',
+  body: 'Ramayana, Mahabharata, Krishna Leela and Tree of Life subjects take weeks of one person’s work, drawn freehand with no block or tracing. The same composition is never painted twice, so whatever is in the store is what exists — none is restocked.',
+  cta: 'See what is in the store',
+  href: '/shop',
 } as const;
 
-/** Does this motif slug belong to the commission-first group? */
+/** Does this motif slug belong to the four narrative traditions? */
 export function isNarrativeMotif(slug: string): boolean {
   return (narrativeMotifs as readonly string[]).includes(slug);
 }
@@ -272,8 +271,8 @@ export const typeDefs: TypeDef[] = [
         body: 'Panels are sent unframed unless something else is agreed, because framing is easier to do well locally than to survive a courier. If you frame behind glass, ask for UV-filtering glass and a mount that keeps the cloth off the glazing. Then place it out of direct sun. Natural dye is light-sensitive in a way synthetic dye is not: madder and myrobalan will lift over years of afternoon sunlight, and unlike a fade in a printed piece it cannot be corrected. A wall that never takes direct sun is worth more than any treatment.',
       },
       {
-        title: 'Asking for a specific episode',
-        body: 'Panels suit commissioning, and naming the scene helps — the exile, the golden deer, Hanuman crossing, Kaliya subdued, the discourse at the chariot. The composition is laid out in registers to be read left to right, so the number of scenes changes the size before it changes the price. Two honest warnings, both of which are on the commission page: the monsoon stops all drying and therefore all work, and a natural dye palette is not a colour picker.',
+        title: 'Reading the episode',
+        body: 'Panels usually carry a named scene — the exile, the golden deer, Hanuman crossing, Kaliya subdued, the discourse at the chariot. The composition is laid out in registers to be read left to right, so the number of scenes changes the size before it changes the price.',
       },
     ],
     familyOrder: ['cotton', 'silk', 'blended', 'sheer'],
@@ -306,7 +305,7 @@ export const typeDefs: TypeDef[] = [
       },
       {
         title: 'Sizing a piece to a room',
-        body: 'Runners, bedspreads and panels are easy to commission in a size the store does not have finished, because the drawing scales without being redesigned. Send the measurement and, if it matters, the direction the piece will be seen from — a runner read from both long sides is composed differently from a wall panel read from one. Sold as singles or pairs, and which one is stated on every piece rather than left to be discovered at checkout.',
+        body: 'Runners, bedspreads and panels are easy to have made in a size the store does not have finished, because the drawing scales without being redesigned. Send the measurement and, if it matters, the direction the piece will be seen from — a runner read from both long sides is composed differently from a wall panel read from one. Sold as singles or pairs, and which one is stated on every piece rather than left to be discovered at checkout.',
       },
     ],
     familyOrder: ['cotton', 'blended', 'silk', 'sheer'],
@@ -374,28 +373,28 @@ export const FAMILY_NOTES: Record<string, string> = {
   sheer: 'Kota, organza, Chanderi. Hardest to paint on, lightest to wear.',
 };
 
-/** The two named collections and the commission door shown on the landing page. */
-export const homeCollectionCards = [
+/**
+ * The three collections shown on the home page, by slug into `collectionDefs`.
+ *
+ * Only the short line and the photograph are home-page specific; the title,
+ * the route and what the collection selects on all come from the definition, so
+ * the card cannot describe a collection differently from its own page. The
+ * live count beside each is read from the catalogue when the page renders.
+ */
+export const homeCollectionCards: { slug: string; blurb: string; image: string }[] = [
   {
-    title: 'Featured Sarees',
-    blurb:
-      'The pieces the family would show you first.',
-    href: '/collections/featured-sarees',
+    slug: 'featured-sarees',
+    blurb: 'The sarees the family would show you first.',
     image: '/images/products/hero-sarees.jpg',
   },
   {
-    title: 'Premium',
-    blurb:
-      'Signed and exhibition-grade work: narrative pallus and dense jaal.',
-    href: '/collections/premium',
+    slug: 'premium',
+    blurb: 'Signed and exhibition-grade work: narrative pallus and dense jaal.',
     image: '/images/products/hero-paintings.jpg',
   },
   {
-    title: 'Custom Items',
-    blurb:
-      'Tell us the subject, the cloth and the occasion, and have it painted.',
-    href: '/custom',
+    slug: 'new-arrivals',
+    blurb: 'The most recently finished work, newest first.',
     image: '/images/products/hero-dupattas.jpg',
-    accent: true,
   },
 ];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isProductionDeployment, mailDeliveryAllowed } from '@/lib/env';
-import { assertProductionEnv, productionEnvProblems } from '@/lib/env-production';
+import { assertProductionEnv, productionContentProblems, productionEnvProblems } from '@/lib/env-production';
 
 /**
  * The production safeguards. Every rule is keyed on VERCEL_ENV=production, never
@@ -16,12 +16,56 @@ const goodProduction = (over: Record<string, string | undefined> = {}) => ({
   NEXT_PUBLIC_SITE_URL: 'https://www.example-store.in',
   DATABASE_URL: 'postgresql://u:p@ep-cool-123-pooler.neon.tech/db',
   DIRECT_DATABASE_URL: 'postgresql://u:p@ep-cool-123.neon.tech/db',
+  EMAIL_SERVER_HOST: 'smtp.example.test',
+  EMAIL_SERVER_USER: 'mailer',
+  EMAIL_SERVER_PASSWORD: 'mail-password',
+  EMAIL_FROM: 'Store <orders@example-store.in>',
+  UPSTASH_REDIS_REST_URL: 'https://eu1-example.upstash.io',
+  UPSTASH_REDIS_REST_TOKEN: 'upstash-token',
   ...over,
 });
 
+const RAZORPAY = { RAZORPAY_KEY_ID: 'a', RAZORPAY_KEY_SECRET: 'b', RAZORPAY_WEBHOOK_SECRET: 'c' };
+const CRON = 'a-long-random-cron-secret-0123456789abcdef';
+
 describe('productionEnvProblems', () => {
-  it('accepts a sound production configuration, with cash on delivery only and no mail', () => {
+  it('accepts a sound production configuration, with cash on delivery only', () => {
     expect(productionEnvProblems(goodProduction())).toEqual([]);
+  });
+
+  it('requires mail: without it nobody can sign in by link and the store hears of no order', () => {
+    const text = productionEnvProblems(goodProduction({ EMAIL_SERVER_HOST: undefined })).join(' ');
+    expect(text).toContain('EMAIL_SERVER_HOST is not set');
+  });
+
+  it.each(['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'])('requires %s for shared rate limits', (name) => {
+    expect(productionEnvProblems(goodProduction({ [name]: '' })).join(' ')).toContain(`${name} is not set`);
+  });
+
+  it('requires a long CRON_SECRET once online payment is on, and not before', () => {
+    expect(productionEnvProblems(goodProduction({ ...RAZORPAY })).join(' ')).toContain('CRON_SECRET is not set');
+    expect(productionEnvProblems(goodProduction({ ...RAZORPAY, CRON_SECRET: 'short' })).join(' ')).toContain(
+      'CRON_SECRET is shorter',
+    );
+    expect(productionEnvProblems(goodProduction({ ...RAZORPAY, CRON_SECRET: CRON }))).toEqual([]);
+    expect(productionEnvProblems(goodProduction())).toEqual([]);
+  });
+
+  it('allows the AI assistant only with a key and an explicit daily cap', () => {
+    const on = { NEXT_PUBLIC_ASSISTANT_AI: '1' };
+    const text = productionEnvProblems(goodProduction(on)).join(' ');
+    expect(text).toContain('ANTHROPIC_API_KEY');
+    expect(text).toContain('ASSISTANT_DAILY_LIMIT');
+    for (const bad of ['0', '-5', '2.5', 'lots']) {
+      expect(
+        productionEnvProblems(goodProduction({ ...on, ANTHROPIC_API_KEY: 'k', ASSISTANT_DAILY_LIMIT: bad })).join(' '),
+      ).toContain('ASSISTANT_DAILY_LIMIT');
+    }
+    expect(productionEnvProblems(goodProduction({ ...on, ANTHROPIC_API_KEY: 'k', ASSISTANT_DAILY_LIMIT: '200' }))).toEqual(
+      [],
+    );
+    // A key alone, with the switch off, is not an error and does not turn anything on.
+    expect(productionEnvProblems(goodProduction({ ANTHROPIC_API_KEY: 'k' }))).toEqual([]);
   });
 
   it('checks nothing outside the production deployment, whatever is wrong', () => {
@@ -83,15 +127,13 @@ describe('productionEnvProblems', () => {
   it('rejects partly configured Razorpay and names what is missing', () => {
     const partial = productionEnvProblems(goodProduction({ RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 's' }));
     expect(partial.join(' ')).toContain('RAZORPAY_WEBHOOK_SECRET');
-    expect(
-      productionEnvProblems(
-        goodProduction({ RAZORPAY_KEY_ID: 'a', RAZORPAY_KEY_SECRET: 'b', RAZORPAY_WEBHOOK_SECRET: 'c' }),
-      ),
-    ).toEqual([]);
+    expect(productionEnvProblems(goodProduction({ ...RAZORPAY, CRON_SECRET: CRON }))).toEqual([]);
   });
 
   it('rejects an SMTP host without its credentials and sender', () => {
-    const text = productionEnvProblems(goodProduction({ EMAIL_SERVER_HOST: 'smtp.example.test' })).join(' ');
+    const text = productionEnvProblems(
+      goodProduction({ EMAIL_SERVER_USER: '', EMAIL_SERVER_PASSWORD: undefined, EMAIL_FROM: ' ' }),
+    ).join(' ');
     expect(text).toContain('EMAIL_SERVER_USER');
     expect(text).toContain('EMAIL_SERVER_PASSWORD');
     expect(text).toContain('EMAIL_FROM');
@@ -105,6 +147,40 @@ describe('productionEnvProblems', () => {
   });
 });
 
+const seller = (over: Partial<Parameters<typeof productionContentProblems>[0]> = {}) => ({
+  registeredAddress: ['1 Example Street', 'Srikalahasti 517644'],
+  grievanceOfficer: 'A Person',
+  grievanceContact: 'grievance@example-store.in',
+  ...over,
+});
+
+describe('productionContentProblems', () => {
+  it('accepts published seller and grievance details', () => {
+    expect(productionContentProblems(seller(), goodProduction())).toEqual([]);
+  });
+
+  it.each([
+    ['registeredAddress', { registeredAddress: [] }],
+    ['registeredAddress', { registeredAddress: ['  ', ''] }],
+    ['grievanceOfficer', { grievanceOfficer: ' ' }],
+    ['grievanceContact', { grievanceContact: '' }],
+  ])('refuses an empty %s', (field, over) => {
+    expect(productionContentProblems(seller(over), goodProduction()).join(' ')).toContain(field);
+  });
+
+  it('checks nothing outside the production deployment', () => {
+    const empty = { registeredAddress: [], grievanceOfficer: '', grievanceContact: '' };
+    expect(productionContentProblems(empty, { VERCEL_ENV: 'preview' })).toEqual([]);
+    expect(productionContentProblems(empty, {})).toEqual([]);
+  });
+
+  it('is what the real site content currently fails, until the store fills it', async () => {
+    const { site } = await import('@/content/site');
+    // When the store supplies its details this assertion flips; delete it then.
+    expect(productionContentProblems(site.business, goodProduction()).length).toBeGreaterThan(0);
+  });
+});
+
 describe('assertProductionEnv', () => {
   it('throws one error that lists every problem', () => {
     expect(() => assertProductionEnv(goodProduction({ AUTH_SECRET: '', NEXT_PUBLIC_SITE_URL: '' }))).toThrow(
@@ -112,8 +188,13 @@ describe('assertProductionEnv', () => {
     );
   });
 
+  it('includes the seller details when given them', () => {
+    expect(() => assertProductionEnv(goodProduction(), seller({ grievanceOfficer: '' }))).toThrow(/grievanceOfficer/);
+  });
+
   it('is silent when fine', () => {
     expect(() => assertProductionEnv(goodProduction())).not.toThrow();
+    expect(() => assertProductionEnv(goodProduction(), seller())).not.toThrow();
   });
 });
 

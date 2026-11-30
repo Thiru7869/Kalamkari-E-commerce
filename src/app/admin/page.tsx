@@ -23,7 +23,6 @@ export default async function AdminOverviewPage() {
     revenue,
     productCount,
     lowStock,
-    newCommissions,
     unhandledEnquiries,
     openReturns,
     refundsOwed,
@@ -41,7 +40,6 @@ export default async function AdminOverviewPage() {
     }),
     prisma.product.count({ where: { status: 'ACTIVE' } }),
     prisma.product.count({ where: { status: 'ACTIVE', stock: 0 } }),
-    prisma.commissionRequest.count({ where: { status: 'NEW' } }),
     prisma.enquiry.count({ where: { handled: false } }),
     prisma.returnRequest.count({ where: { status: { in: ['REQUESTED', 'APPROVED', 'RECEIVED'] } } }),
     // Money owed back and not fully returned: a paid order that was cancelled, a
@@ -68,7 +66,6 @@ export default async function AdminOverviewPage() {
     { label: 'Revenue, all time', value: formatPrice(revenue._sum.total ?? 0), href: '/admin/orders' },
     { label: 'Pieces listed', value: String(productCount), href: '/admin/products' },
     { label: 'Sold out', value: String(lowStock), href: '/admin/products' },
-    { label: 'New commissions', value: String(newCommissions), href: '/admin/commissions' },
     { label: 'Unread enquiries', value: String(unhandledEnquiries), href: '/admin/enquiries' },
     { label: 'Open returns', value: String(openReturns), href: '/admin/returns' },
     { label: 'Refunds owed', value: String(refundsOwed), href: '/admin/orders' },

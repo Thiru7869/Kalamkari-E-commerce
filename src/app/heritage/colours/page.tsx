@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { PageHero } from '@/components/heritage/page-hero';
 import { HeritagePageFooter } from '@/components/heritage/page-footer';
-import { colourStories, whatWeDoNotUse } from '@/content/process';
+import { colourDyeSlug, colourStories, whatWeDoNotUse } from '@/content/process';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -17,16 +17,7 @@ export const metadata: Metadata = {
 export const revalidate = 86400;
 
 /** The shop's dye filter uses its own slugs; the colour stories use shorter ids. */
-const DYE_SLUG: Record<string, string> = {
-  cream: 'myrobalan-cream',
-  black: 'kasim-black',
-  red: 'madder-red',
-  pink: 'pink',
-  yellow: 'myrobalan-yellow',
-  blue: 'indigo',
-  green: 'green',
-  brown: 'katha-brown',
-};
+const DYE_SLUG = colourDyeSlug;
 
 export default function ColoursPage() {
   return (
@@ -51,7 +42,7 @@ export default function ColoursPage() {
       <section className="container section-y" aria-label="The colours">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
           {colourStories.map((c, i) => (
-            <li key={c.id}>
+            <li key={c.id} id={`colour-${c.id}`} className="scroll-mt-28">
               <RevealOnScroll delay={(i % 4) * 0.05} className="h-full">
                 <article className="flex h-full flex-col overflow-hidden rounded-sm border border-border bg-card transition-colors duration-swift ease-swift hover:border-primary/40">
                   <div
@@ -76,7 +67,7 @@ export default function ColoursPage() {
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.source}</p>
                     <p className="mt-3 text-sm leading-relaxed">{c.note}</p>
                     <Link
-                      href={`/?dye=${DYE_SLUG[c.id] ?? ''}`}
+                      href={`/shop?dye=${DYE_SLUG[c.id] ?? ''}`}
                       className="mt-auto inline-flex min-h-[2.75rem] items-center gap-1 pt-3 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Shop this colour
@@ -110,7 +101,7 @@ export default function ColoursPage() {
         shop={[
           { label: 'Sarees', href: '/types/sarees' },
           { label: 'Dupattas', href: '/types/dupattas' },
-          { label: 'Shop all', href: '/' },
+          { label: 'Shop all', href: '/shop' },
         ]}
       />
     </>

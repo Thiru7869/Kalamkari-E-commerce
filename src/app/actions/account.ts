@@ -6,11 +6,11 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { addressSchema, profileSchema, cancelOrderSchema, returnRequestSchema } from '@/lib/validation';
-import { notifyAccountDeleted, notifyOrderCancelled } from '@/lib/mail';
+import { notifyAccountDeleted } from '@/lib/mail';
+import { cancelAsCustomer } from '@/lib/customer-cancel';
 import { deleteAccount } from '@/lib/account-data';
 import { log } from '@/lib/log';
 import { openReturn } from '@/lib/return-service';
-import { transitionOrder } from '@/lib/order-state';
 import { limitByKey, RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
 
 // FormState lives in lib/form-state.ts — a 'use server' module may only export
@@ -248,46 +248,8 @@ export async function cancelOrder(_prev: FormState, formData: FormData): Promise
     return { status: 'error', message: 'That order is already cancelled.' };
   }
 
-  // The state service decides whether a customer may cancel from where the
-  // order is *now*, and lets exactly one of any concurrent attempts through.
-  const result = await transitionOrder({
-    orderNumber: owned.number,
-    to: 'CANCELLED',
-    actor: 'customer',
-    note: parsed.data.reason
-      ? `Cancelled at the customer's request — ${parsed.data.reason}`
-      : "Cancelled at the customer's request.",
-  });
-
-  if (!result.ok) {
-    if (result.reason === 'conflict') {
-      return { status: 'error', message: 'This order just changed. Please reload and try again.' };
-    }
-    if (result.reason === 'not-found') {
-      return { status: 'error', message: 'That order is not on your account.' };
-    }
-    if (result.from === 'CANCELLED') {
-      return { status: 'error', message: 'That order is already cancelled.' };
-    }
-    return {
-      status: 'error',
-      message:
-        'This piece is already being worked on, so it cannot be cancelled here. Tell us what has changed and someone will reply.',
-    };
-  }
-
-  const wasPaid = result.refundPending;
-  await notifyOrderCancelled({ number: result.before.number, email: result.before.email }, wasPaid);
-
-  revalidatePath('/account');
-  revalidatePath('/admin/orders');
-  revalidatePath('/shop');
-  return {
-    status: 'success',
-    message: wasPaid
-      ? 'Cancelled. You had paid for this order, so a refund is due. The store will start it and email you once it has been sent.'
-      : 'Cancelled. Nothing was charged.',
-  };
+  // Shared with the guest path, so both cancel by the same rules.
+  return cancelAsCustomer(owned.number, parsed.data.reason);
 }
 
 /**

@@ -16,7 +16,7 @@ import { site } from '@/content/site';
 export const metadata: Metadata = {
   title: 'Questions people ask',
   description:
-    'How to tell hand-painted Kalamkari from a print, what a piece costs and why, how to wash it, who paints it, and how to commission one. Answered by the family in Srikalahasti.',
+    'How to tell hand-painted Kalamkari from a print, what a piece costs and why, how to wash it and who paints it. Answered by the family in Srikalahasti.',
   alternates: { canonical: '/faq' },
 };
 

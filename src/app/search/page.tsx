@@ -127,19 +127,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
               </h2>
               <p className="mx-auto mt-3 max-w-md leading-relaxed text-muted-foreground">
                 These are the hardest drawing the workshop does and they sell as they are
-                finished. A piece of your own starts with a conversation about the episode,
-                the cloth and a realistic timeline.
+                finished. New ones appear in the shop as they come off the line.
               </p>
               <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <Link
-                  href="/custom"
+                  href="/shop"
                   className="inline-flex h-11 items-center justify-center rounded-sm bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-chay-700"
-                >
-                  Commission one
-                </Link>
-                <Link
-                  href="/"
-                  className="inline-flex h-11 items-center justify-center rounded-sm border border-foreground/25 px-5 text-sm font-medium transition-colors hover:bg-foreground/5"
                 >
                   See everything
                 </Link>
@@ -186,16 +179,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
 
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
-              href="/"
-              className="inline-flex h-11 items-center justify-center rounded-sm border border-foreground/25 px-5 text-sm font-medium transition-colors hover:bg-foreground/5"
-            >
-              See everything
-            </Link>
-            <Link
-              href="/custom"
+              href="/shop"
               className="inline-flex h-11 items-center justify-center rounded-sm bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-chay-700"
             >
-              Commission it
+              See everything
             </Link>
           </div>
         </div>

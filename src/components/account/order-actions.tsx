@@ -3,7 +3,8 @@
 import { useActionState, useState } from 'react';
 import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
 import { cancelOrder, requestReturn } from '@/app/actions/account';
-import { initialFormState } from '@/lib/form-state';
+import { cancelGuestOrder, requestGuestReturn } from '@/app/actions/guest-orders';
+import { initialFormState, type FormState } from '@/lib/form-state';
 import { RETURN_DESCRIPTIONS, isOpenReturn, returnLabel, type ReturnStatus } from '@/lib/returns';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
@@ -34,6 +35,10 @@ function ConfirmButton({
  * button becomes a conversation instead — which is also what a delivered order
  * gets, because hand-painted work has no returnable-condition checklist a form
  * could apply.
+ *
+ * `guest` switches to the actions for an order placed without an account, used
+ * on the tracking page; those check the signed order cookie instead of a
+ * session (`guest-orders.ts`). Everything the customer sees is the same.
  */
 export function OrderActions({
   number,
@@ -41,8 +46,10 @@ export function OrderActions({
   returnStatus,
   returnWindowOpen,
   returnWindowDays,
+  guest = false,
 }: {
   number: string;
+  guest?: boolean;
   status: string;
   /** The latest return on this order, if any. */
   returnStatus?: string | null;
@@ -51,7 +58,7 @@ export function OrderActions({
   returnWindowDays?: number;
 }) {
   const cancellable = status === 'PENDING' || status === 'CONFIRMED';
-  if (cancellable) return <CancelForm number={number} />;
+  if (cancellable) return <CancelForm number={number} action={guest ? cancelGuestOrder : cancelOrder} />;
   if (status !== 'DELIVERED') return null;
 
   const live = returnStatus ? isOpenReturn(returnStatus) : false;
@@ -64,7 +71,9 @@ export function OrderActions({
           {RETURN_DESCRIPTIONS[returnStatus as ReturnStatus]}
         </p>
       )}
-      {!live && returnWindowOpen && <ReturnForm number={number} />}
+      {!live && returnWindowOpen && (
+        <ReturnForm number={number} action={guest ? requestGuestReturn : requestReturn} />
+      )}
       {!live && !returnWindowOpen && !returnStatus && (
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
           Returns can be opened within {returnWindowDays} days of delivery, and that time has passed. If something
@@ -75,8 +84,10 @@ export function OrderActions({
   );
 }
 
-function CancelForm({ number }: { number: string }) {
-  const [state, formAction, pending] = useActionState(cancelOrder, initialFormState);
+type OrderFormAction = (prev: FormState, data: FormData) => Promise<FormState>;
+
+function CancelForm({ number, action }: { number: string; action: OrderFormAction }) {
+  const [state, formAction, pending] = useActionState(action, initialFormState);
   const submit = useRetainedSubmit(formAction);
   const [open, setOpen] = useState(false);
 
@@ -136,8 +147,8 @@ function CancelForm({ number }: { number: string }) {
   );
 }
 
-function ReturnForm({ number }: { number: string }) {
-  const [state, formAction, pending] = useActionState(requestReturn, initialFormState);
+function ReturnForm({ number, action }: { number: string; action: OrderFormAction }) {
+  const [state, formAction, pending] = useActionState(action, initialFormState);
   const submit = useRetainedSubmit(formAction);
   const [open, setOpen] = useState(false);
 

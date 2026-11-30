@@ -2,12 +2,44 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Loader2, ShoppingBag } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { addToCart } from '@/app/actions/cart';
 import { requestCartDrawer } from '@/components/cart/cart-events';
+
+/**
+ * Adding one piece to the bag: the cart call, the error toast, the bag drawer
+ * (or a toast where none is mounted) and the refresh. Shared by the product
+ * page's button and the shop card's quick add so they cannot drift apart.
+ */
+export function useAddToCart(productId: string) {
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  const add = (quantity = 1) => {
+    startTransition(async () => {
+      const result = await addToCart(productId, quantity);
+      if (!result.ok) {
+        toast.error(result.error);
+        // A piece that sold while the page was open: refreshing takes the card
+        // out of the grid, so the grid stops offering it.
+        router.refresh();
+        return;
+      }
+      if (!requestCartDrawer()) {
+        toast.success(result.message ?? 'Added to your bag', {
+          action: { label: 'View bag', onClick: () => router.push('/cart') },
+        });
+      }
+      router.refresh();
+    });
+  };
+
+  return { add, pending };
+}
 
 export function AddToCart({
   productId,
@@ -26,30 +58,13 @@ export function AddToCart({
   compact?: boolean;
 }) {
   const [quantity, setQuantity] = useState(1);
-  const [pending, startTransition] = useTransition();
-  const router = useRouter();
+  const { add, pending } = useAddToCart(productId);
 
   const soldOut = stock < 1;
   // Nearly everything here is unique, so a stepper would be noise on most pages.
   const showStepper = stock > 1;
 
-  const onAdd = () => {
-    startTransition(async () => {
-      const result = await addToCart(productId, quantity);
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
-      }
-      // The bag drawer opens if one is mounted on this page; otherwise the
-      // original toast stands in.
-      if (!requestCartDrawer()) {
-        toast.success(result.message ?? 'Added to your bag', {
-          action: { label: 'View bag', onClick: () => router.push('/cart') },
-        });
-      }
-      router.refresh();
-    });
-  };
+  const onAdd = () => add(quantity);
 
   if (compact) {
     return (
@@ -84,11 +99,10 @@ export function AddToCart({
           Sold
         </Button>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          This piece has found its owner. Nothing here is reprinted — but the same
-          motif can be painted again for you, on cloth you choose.{' '}
-          <a href="/custom" className="text-primary underline underline-offset-4">
-            Ask about a commission
-          </a>
+          This piece has found its owner. Nothing here is reprinted.{' '}
+          <Link href="/shop" className="text-primary underline underline-offset-4">
+            See what is still available
+          </Link>
           .
         </p>
       </div>

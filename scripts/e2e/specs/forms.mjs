@@ -26,22 +26,6 @@ await step('contact: corrected email sends, shows the success view, and stores o
   return 'success view shown; 1 enquiry stored';
 }, page);
 
-console.log('\n[Commission]');
-await step('commission: budget max below min errors server-side and keeps the long brief', async () => {
-  await page.goto(BASE + '/custom', { waitUntil: 'networkidle' });
-  const brief = 'I would like a Tree of Life panel, about one metre wide, in madder red and indigo, for a south-facing wall. '.repeat(3);
-  await page.fill('#c-name', 'Form Tester'); await page.fill('#c-email', 'formtester@example.com');
-  await page.fill('#c-brief', brief);
-  await page.fill('#c-budget-min', '40000'); await page.fill('#c-budget-max', '10000');
-  await page.getByRole('button', { name: /send|submit|request/i }).last().click();
-  await page.waitForTimeout(2000);
-  const kept = await page.inputValue('#c-brief').catch(() => '<gone>');
-  const err = await page.locator('#c-budget-error').innerText().catch(() => '');
-  ok(kept === brief, `brief lost (${kept.length} of ${brief.length} chars)`);
-  ok(err, 'no budget error shown');
-  return `error "${err.slice(0, 60)}"; ${brief.length}-char brief kept`;
-}, page);
-
 console.log('\n[Review]');
 const buyer = sessions.customer;
 const delivered = await prisma.order.findFirst({ where: { userId: buyer.id, status: 'DELIVERED' }, include: { items: true }, orderBy: { placedAt: 'desc' } });

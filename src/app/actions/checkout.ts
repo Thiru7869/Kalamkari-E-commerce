@@ -1,7 +1,8 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { CATALOGUE_TAG } from '@/lib/catalogue-cache';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
 import { resolveCart, computeTotals } from '@/lib/cart';
@@ -17,6 +18,7 @@ import { Prisma } from '@prisma/client';
 import { storedQuantitySchema } from '@/lib/schemas/cart';
 import { limitByIp, limitByPrivateKey, RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
 import { codAllowed, codMaxTotal, parseIdempotencyKey } from '@/lib/checkout-rules';
+import { codMaxOpenOrdersPerContact } from '@/content/policy';
 import { formatPrice } from '@/lib/utils';
 
 // CheckoutState and initialCheckoutState live in lib/form-state.ts — see the
@@ -186,6 +188,35 @@ export async function placeOrder(
     };
   }
 
+  // Cash on delivery confirms at once and takes a one-of-one piece off sale
+  // with no money moved, so one contact may hold only a few open COD orders at
+  // a time. A real buyer meets this almost never; a run of fake orders under
+  // one email does at once. Checked before placement and re-checked
+  // against a replay first, so a double-submitted order is never refused.
+  if (input.paymentMethod === 'COD') {
+    const open = await prisma.order.count({
+      where: {
+        paymentMethod: 'COD',
+        status: { in: ['CONFIRMED', 'IN_PRODUCTION', 'PACKED', 'SHIPPED'] },
+        // Email only: a phone is often shared by a household, and refusing a
+        // second family member's order is worse than the abuse it would stop.
+        email: input.email,
+      },
+    });
+    if (open >= codMaxOpenOrdersPerContact) {
+      await replay();
+      log.warn('checkout.cod_open_limit', { open });
+      return {
+        status: 'error',
+        message: `There are already ${open} cash-on-delivery orders open under this email address. ${
+          isRazorpayConfigured()
+            ? 'Please pay online for this one, or wait until an earlier order arrives.'
+            : 'Please write to us and we will arrange it with you.'
+        }`,
+      };
+    }
+  }
+
   // Locked in a fixed order, so two orders that share pieces cannot each take
   // one lock and wait for the other's.
   const lockOrder = [...lines].sort((a, b) => a.productId.localeCompare(b.productId));
@@ -323,6 +354,7 @@ export async function placeOrder(
 
   revalidatePath('/cart');
   revalidatePath('/', 'layout');
+  revalidateTag(CATALOGUE_TAG); // stock changed
 
   // Entitle this browser to read the order, so the confirmation URL does not
   // have to carry the email address that protects it.

@@ -30,6 +30,8 @@ const UNLIMITED: Record<string, string> = {
   'app/api/health/route.ts::HEAD': 'Same probe.',
   'app/api/razorpay/webhook/route.ts::POST':
     'Authenticated by signature over the raw body, and at-least-once: throttling it would drop real payment events.',
+  'app/api/cron/expire-orders/route.ts::GET':
+    'Scheduled job: refuses every call without the CRON_SECRET bearer token, compared in constant time, and is idempotent.',
   'app/media/product/[id]/route.ts::GET':
     'Public, immutable, ETag-cached photographs; a repeat request is answered 304 without reading the blob.',
 };

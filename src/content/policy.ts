@@ -20,3 +20,27 @@ export const returnWindowDays = 7;
  * the store decides: with no value there is no limit, and none is invented.
  */
 export const codMaxTotalPaise: number | null = null;
+
+/**
+ * Minutes an online order may wait for payment before its pieces go back on
+ * sale. Checkout takes a one-of-one piece off sale the moment an online order
+ * is placed; a visitor who closes the payment window would otherwise hold it
+ * forever. Razorpay is asked first, so an order with a captured or authorised
+ * payment is never released. A payment that still arrives afterwards is
+ * recorded as a late payment and the store is alerted (`order-payment.ts`).
+ *
+ * 60 is a starting value chosen in code, not a store decision; change it here.
+ * The job that applies it runs on the schedule in `vercel.json`, so the real
+ * hold is this plus up to one schedule interval.
+ */
+export const unpaidOrderHoldMinutes = 60;
+
+/**
+ * How many cash-on-delivery orders one email address may have
+ * open (confirmed, in production, packed or shipped) at once. Cash on delivery takes a
+ * one-of-one piece off sale with no money moved, so this is the brake on a run
+ * of fake orders. 3 is a starting value chosen in code, not a store decision:
+ * a real customer with more than three undelivered COD orders is rare, and is
+ * asked to pay online or write in. Change it here; the checkout reads it.
+ */
+export const codMaxOpenOrdersPerContact = 3;

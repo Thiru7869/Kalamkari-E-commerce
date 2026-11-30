@@ -235,6 +235,8 @@ export type NavItem = {
   href: string;
   /** Shown in the mega-menu / mobile drawer under the label. */
   hint?: string;
+  /** The photograph the desktop menu previews when this child is pointed at. */
+  image?: string;
   children?: NavItem[];
   /**
    * Render the children as a wide panel on desktop instead of a short list.
@@ -262,7 +264,8 @@ export const shopCategories = [
  * (`MobileTabBar` holds its own copy of this list with the icon components.)
  */
 export const mobileTabs = [
-  { label: 'Shop', href: '/', icon: 'grid' },
+  { label: 'Home', href: '/', icon: 'home' },
+  { label: 'Shop', href: '/shop', icon: 'grid' },
   { label: 'Search', href: null, icon: 'search' },
   { label: 'Wishlist', href: '/wishlist', icon: 'heart' },
   { label: 'Bag', href: '/cart', icon: 'bag' },
@@ -300,7 +303,6 @@ export const footerNav = [
       { label: 'Care & Washing', href: '/care' },
       { label: 'Shipping & Returns', href: '/shipping' },
       { label: 'Track an Order', href: '/orders/track' },
-      { label: 'Commission a Piece', href: '/custom' },
       { label: 'Visit & Contact', href: '/contact' },
       { label: 'Your Account', href: '/account' },
     ],

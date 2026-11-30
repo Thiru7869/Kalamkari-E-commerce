@@ -238,7 +238,7 @@ Open it at ${absoluteUrl(`/admin/orders/${order.number}`)}`;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Store: new enquiry and commission                                          */
+/* Store: new enquiry                                                         */
 /* -------------------------------------------------------------------------- */
 
 export function storeEnquiryNotice(enquiry: {
@@ -264,52 +264,8 @@ Mark it handled at ${absoluteUrl('/admin/enquiries')}`;
   return compose('', `Enquiry: ${enquiry.subject}`, text, enquiry.email);
 }
 
-export function storeCommissionNotice(commission: {
-  attachmentCount?: number;
-  name: string;
-  email: string;
-  phone: string | null;
-  pieceType: string;
-  fabric: string | null;
-  brief: string;
-  budgetMin: number | null;
-  budgetMax: number | null;
-  timeline: string | null;
-}): MailMessage {
-  const budget =
-    commission.budgetMin != null || commission.budgetMax != null
-      ? `${commission.budgetMin != null ? formatPrice(commission.budgetMin) : 'no minimum'} – ${
-          commission.budgetMax != null ? formatPrice(commission.budgetMax) : 'no maximum'
-        }`
-      : 'not given';
-
-  const text = `New commission enquiry from ${commission.name}.
-
-PIECE
-${commission.pieceType}${commission.fabric ? ` on ${commission.fabric}` : ''}
-
-BRIEF
-${commission.brief}
-
-BUDGET
-${budget}
-
-TIMELINE
-${commission.timeline || 'not given'}
-
-REFERENCE PICTURES
-${commission.attachmentCount ? `${commission.attachmentCount} attached — open the enquiry to see them` : 'none'}
-
-REPLY TO
-${commission.email}${commission.phone ? `\n${commission.phone}` : ''}
-
-Open it at ${absoluteUrl('/admin/commissions')}`;
-
-  return compose('', `Commission enquiry from ${commission.name}`, text, commission.email);
-}
-
 /* -------------------------------------------------------------------------- */
-/* Customer: enquiry and commission acknowledgements                          */
+/* Customer: enquiry acknowledgement                                          */
 /* -------------------------------------------------------------------------- */
 
 export function enquiryAcknowledgement(enquiry: { name: string; email: string; subject: string }): MailMessage {
@@ -320,21 +276,6 @@ We have it under "${enquiry.subject}".
 Someone in the family reads these; there is no support desk. A reply usually takes a day or two, occasionally longer when the workshop is mid-dyeing and nobody is at a screen.`;
 
   return compose(enquiry.email, 'We have your message', text);
-}
-
-export function commissionAcknowledgement(commission: {
-  name: string;
-  email: string;
-}): MailMessage {
-  const text = `Thank you — your commission enquiry reached the store.
-
-Nothing is committed at this point and no payment has been taken. What happens next is a conversation: whether the subject suits pen Kalamkari, which cloth it should be drawn on, what it would cost and how long it would honestly take.
-
-Two things worth repeating before you hear back. The monsoon stops everything, because every stage of this craft ends with the cloth going into the sun — a timeline agreed in January is far more reliable than one agreed in July. And natural dye is not a colour picker: we can promise madder red, indigo blue and myrobalan gold, but not an exact match to a paint chip.
-
-Expect a reply within a few days.`;
-
-  return compose(commission.email, 'Your commission enquiry', text);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -481,7 +422,7 @@ WHAT WAS REMOVED
 Your sign-in, saved addresses, wishlist, bag, reviews and newsletter subscription.
 
 WHAT WE KEEP
-Records of orders you placed, and of any commission you asked for, because we need them for accounting and in case of a dispute. They are no longer linked to an account.
+Records of orders you placed, and of any custom design you asked for, because we need them for accounting and in case of a dispute. They are no longer linked to an account.
 
 If you did not ask for this, reply to this message straight away.`;
   return compose(email, 'Your account has been deleted', text);

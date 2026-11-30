@@ -41,7 +41,7 @@ import { formatPrice, cn } from '@/lib/utils';
  * Every ground states its own `ink`, and every piece of text reads from that
  * one value through the `tone` ladder below — the same ladder solved for
  * `TwoCrafts`, where eight tone-on-ground pairs were found under AA. The six
- * grounds here are checked by `scripts/ink-check.mjs` alongside the eight dye
+ * grounds here are checked by `scripts/audit/ink-check.mjs` alongside the eight dye
  * floods, so a ground that cannot carry text cannot be added to
  * `src/content/best-works.ts` without the check failing.
  *
@@ -120,7 +120,7 @@ export function BestWorks({ works }: { works: ProductCardData[] }) {
           <h2 className="mt-3 text-display-md">{bestWorks.heading}</h2>
           <p className="mt-4 leading-relaxed text-muted-foreground">{bestWorks.empty}</p>
           <Link
-            href="/"
+            href="/shop"
             className="mt-6 inline-flex min-h-[2.75rem] items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
             Everything in the store
@@ -135,7 +135,7 @@ export function BestWorks({ works }: { works: ProductCardData[] }) {
   const ground = groundFor(index);
   const light = ground.ink === 'light';
 
-  /** The solved ladder. See the note above and `scripts/ink-check.mjs`. */
+  /** The solved ladder. See the note above and `scripts/audit/ink-check.mjs`. */
   const tone = {
     strong: light ? 'text-white' : 'text-black',
     body: light ? 'text-white/[0.92]' : 'text-black/90',
@@ -382,7 +382,7 @@ export function BestWorks({ works }: { works: ProductCardData[] }) {
               <Link
                 href={`/product/${work.slug}`}
                 className={cn(
-                  'group/cta mt-7 inline-flex min-h-[3rem] items-center gap-2 rounded-full px-6 text-sm font-medium tracking-wide transition-opacity hover:opacity-90',
+                  'group/cta mt-7 inline-flex min-h-[3rem] items-center gap-2 rounded-btn px-6 text-sm font-medium tracking-wide transition-opacity hover:opacity-90',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
                   light ? 'bg-white text-black' : 'bg-black text-white',
                   tone.ring,

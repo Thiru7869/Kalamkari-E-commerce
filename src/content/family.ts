@@ -32,18 +32,52 @@ export type FamilyMember = {
    * it for one person would say something about the others. Each value is a
    * Tailwind token from the dye palette plus the ink that clears AA on it.
    */
-  accent: { bg: string; ring: string; text: string };
+  accent: { bg: string; ring: string; text: string; wash: string };
   /** Further detail, kept behind a disclosure so the page stays short. */
   more?: string[];
+  /**
+   * Which `more` paragraph is about this person's own work — the home page
+   * shows it as "In the workshop". An index rather than a copy, so the
+   * sentence exists once.
+   */
+  workshopNote?: number;
 };
+
+/**
+ * Whether `public/images/family/*.jpg` are real photographs yet.
+ *
+ * They are placeholders until the store supplies portraits. While this is
+ * false the home page and the family pages show a real photograph where
+ * `familyInterimPhotos` has one, and otherwise a swatch of the workshop's
+ * painted cloth in the person's dye (`FamilyFrame`). Set it to true when the
+ * five files are replaced (same names, any vertical photo).
+ */
+export const familyPortraitsReady = false;
+
+/**
+ * Until then: a real photograph of a member, where the store has one. The
+ * workshop photograph is of M Viswanath Reddy at the drawing table (its caption
+ * is the store's own); `position` keeps his face in a vertical crop.
+ */
+export const familyInterimPhotos: Partial<Record<string, { src: string; position: string }>> = {
+  'viswanath-reddy': { src: '/images/store/welcome-artisan.jpg', position: '57% 18%' },
+};
+
+/**
+ * For everybody else in the meantime: a detail of the painted cloth on that
+ * same table — the workshop's own work, not a stock texture — washed in the
+ * person's dye. Never captioned or alt-texted as a portrait.
+ */
+export const familyClothDetail = '/images/store/welcome-artisan.jpg';
 
 /** The five accents, kept together so no two can drift into each other. */
 const ACCENTS = {
-  madder: { bg: 'bg-chay-600', ring: 'ring-chay-600/30', text: 'text-chay-700 dark:text-chay-400' },
-  indigo: { bg: 'bg-indigo-600', ring: 'ring-indigo-600/30', text: 'text-indigo-700 dark:text-indigo-300' },
-  myrobalan: { bg: 'bg-myrobalan-500', ring: 'ring-myrobalan-500/30', text: 'text-myrobalan-700 dark:text-myrobalan-400' },
-  katha: { bg: 'bg-katha-500', ring: 'ring-katha-500/30', text: 'text-katha-700 dark:text-katha-300' },
-  cotton: { bg: 'bg-cotton-600', ring: 'ring-cotton-600/30', text: 'text-cotton-800 dark:text-cotton-400' },
+  // `wash`: the deep tone laid over cloth on the home page's interim swatch.
+  madder: { bg: 'bg-chay-600', ring: 'ring-chay-600/30', text: 'text-chay-700 dark:text-chay-400', wash: 'bg-chay-700' },
+  indigo: { bg: 'bg-indigo-600', ring: 'ring-indigo-600/30', text: 'text-indigo-700 dark:text-indigo-300', wash: 'bg-indigo-700' },
+  myrobalan: { bg: 'bg-myrobalan-500', ring: 'ring-myrobalan-500/30', text: 'text-myrobalan-700 dark:text-myrobalan-400', wash: 'bg-myrobalan-600' },
+  katha: { bg: 'bg-katha-500', ring: 'ring-katha-500/30', text: 'text-katha-700 dark:text-katha-300', wash: 'bg-katha-700' },
+  cotton: { bg: 'bg-cotton-600', ring: 'ring-cotton-600/30', text: 'text-cotton-800 dark:text-cotton-400', wash: 'bg-cotton-700' },
 } as const;
 
 export const family: FamilyMember[] = [
@@ -59,6 +93,7 @@ export const family: FamilyMember[] = [
     ],
     image: '/images/family/muni-reddy.jpg',
     accent: ACCENTS.madder,
+    workshopNote: 0,
     more: [
       'The decision that founded the store was a commercial one as much as an aesthetic one, and it went the unprofitable way. Natural dyeing needs space, sun, running water and time; a screen-printing operation needs none of those and can be run from a room.',
       'What it bought was a piece that behaves differently over years. Iron black does not lift, madder settles rather than fades, and cloth with nothing synthetic in it softens instead of pilling.',
@@ -75,6 +110,7 @@ export const family: FamilyMember[] = [
     ],
     image: '/images/family/rajeshwari.jpg',
     accent: ACCENTS.myrobalan,
+    workshopNote: 0,
     more: [
       'The practical work of a house like this is invisible in the finished cloth and decides most of it: when the pots are set, which room the drawing is laid out in, whether there is space on the roof on a day the sun is good.',
       'It is also where the teaching happens. Nobody in this family was sat down and given a course.',
@@ -91,6 +127,7 @@ export const family: FamilyMember[] = [
     ],
     image: '/images/family/muniratnamma.jpg',
     accent: ACCENTS.indigo,
+    workshopNote: 0,
     more: [
       'Border work is the part of a saree that is judged first and forgiven least. A temple border has to hold its rhythm over nine yards without a single mechanical aid, and a wandering repeat is visible from across a room.',
       'It is also the work that teaches the hand: most artists in this tradition spend years on borders before they are given a pallu.',
@@ -107,6 +144,7 @@ export const family: FamilyMember[] = [
     ],
     image: '/images/family/vijaya-lakshmi.jpg',
     accent: ACCENTS.katha,
+    workshopNote: 1,
     more: [
       'The store carries her name. It was given to it by her parents when they founded it, which is the ordinary way a family business is named here and not a marketing decision made later.',
       'Filling — the dense interior work inside an outline — is slower than drawing it and is what separates a piece that reads well up close from one that only works at a distance.',
@@ -126,6 +164,7 @@ export const family: FamilyMember[] = [
     ],
     image: '/images/family/viswanath-reddy.jpg',
     accent: ACCENTS.cotton,
+    workshopNote: 0,
     more: [
       'Narrative panels are the oldest and hardest work this tradition does. An episode has to be composed so that a viewer standing still can read it in order, which is a problem of layout as much as of drawing.',
       'His subjects come from the epics and from his own research into older painted temple cloths — the pieces that were made to be unrolled and narrated rather than worn.',
@@ -140,6 +179,44 @@ export const family: FamilyMember[] = [
     },
   },
 ];
+
+/*
+  Derived, never written: each of these reads what `family` already states.
+*/
+
+/** The person's own page: /our-story/<id>. */
+export function familyHref(member: Pick<FamilyMember, 'id'>) {
+  return `/our-story/${member.id}`;
+}
+
+export function familyMemberById(id: string) {
+  return family.find((m) => m.id === id);
+}
+
+/** The name without the initial before it: "M Muni Reddy" → "Muni Reddy". */
+export function familyGivenName(member: Pick<FamilyMember, 'name'>) {
+  const parts = member.name.split(' ');
+  return parts.length > 1 ? parts.slice(1).join(' ') : member.name;
+}
+
+/**
+ * The two founders and, per `homeFamilyNote`, their three children. Read from
+ * `role`, so it cannot disagree with the rest of the file.
+ */
+export function familyGeneration(member: Pick<FamilyMember, 'role'>) {
+  return member.role === 'Founder' ? 'First generation' : 'Second generation';
+}
+
+/** A real photograph of the person, or null while only placeholders exist. */
+export function familyPhoto(member: Pick<FamilyMember, 'id' | 'image'>) {
+  if (familyPortraitsReady) return { src: member.image, position: '50% 20%' };
+  return familyInterimPhotos[member.id] ?? null;
+}
+
+/** The `more` paragraph about the person's own work, if one is marked. */
+export function familyWorkshopNote(member: Pick<FamilyMember, 'more' | 'workshopNote'>) {
+  return member.workshopNote != null ? member.more?.[member.workshopNote] : undefined;
+}
 
 /**
  * Chapters for the /our-story narrative, above the family cards.
@@ -194,8 +271,8 @@ export const storyChapters = [
  * documented history of the craft (the panels as narrative instruments, the
  * register layout, the Vijayanagara-period record) or already stated elsewhere
  * on this site — `storyChapters` above, the paintings entry in `catalogue.ts`,
- * and the four commission-first motifs in `narrativeMotifs`. No episode, no
- * commission and no customer is invented.
+ * and the four narrative motifs in `narrativeMotifs`. No episode and no
+ * customer is invented.
  *
  * This exists because /our-story explained who the family are and what the
  * craft is, and never explained the thing they actually do all day, which is
@@ -231,9 +308,9 @@ export const storyMethod: StoryMethod[] = [
     body: 'A saree inherits all of it and adds a constraint: the body, the border and the pallu are three compositions that have to agree, and only the pallu is really seen when the cloth is worn. So the pallu carries the episode and the body carries the rhythm — a jaal that has to hold over nine yards without a single mechanical repeat.',
   },
   {
-    id: 'commission',
-    title: 'Which is why the big ones are drawn to order',
-    body: 'Ramayana, Mahabharata, Krishna Leela and the Tree of Life are the hardest drawing this workshop does, and the composition is settled before the pen is picked up. Because nothing is repeated from a block, the same composition is never painted twice — so whatever is in the store is what exists, and a piece of your own is a commission rather than a restock.',
+    id: 'one-of-one',
+    title: 'Which is why each big one exists only once',
+    body: 'Ramayana, Mahabharata, Krishna Leela and the Tree of Life are the hardest drawing this workshop does, and the composition is settled before the pen is picked up. Because nothing is repeated from a block, the same composition is never painted twice — so whatever is in the store is what exists, and none is restocked.',
   },
 ];
 

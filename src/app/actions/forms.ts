@@ -1,14 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
-import { adminFailure, checkAdminWrite } from '@/lib/admin-guard';
-import { notifyEnquiry, notifyCommission } from '@/lib/mail';
-import { REFERENCE_LIMITS } from '@/content/commission';
+import { notifyEnquiry } from '@/lib/mail';
 import { limitByIp, limitByKey, RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
 import {
-  commissionSchema,
   enquirySchema,
   newsletterSchema,
   reviewSchema,
@@ -75,132 +73,6 @@ export async function submitEnquiry(_prev: FormState, formData: FormData): Promi
     status: 'success',
     message:
       'Thank you. Your message has reached the store — someone will reply, usually within a day or two.',
-  };
-}
-
-/* -------------------------------------------------------------------------- */
-
-/**
- * Reads and validates attached reference pictures.
- *
- * Type is checked against the declared MIME rather than the extension, size is
- * capped per file and by count, and anything that fails is dropped silently
- * rather than failing the whole enquiry — losing a picture is recoverable,
- * losing a commission enquiry because a phone attached a HEIC is not. The
- * store is told in the notification how many arrived.
- */
-async function readReferences(formData: FormData) {
-  const files = formData
-    .getAll('references')
-    .filter((entry): entry is File => entry instanceof File && entry.size > 0)
-    .slice(0, REFERENCE_LIMITS.maxFiles);
-
-  // `Uint8Array<ArrayBuffer>` rather than the default `ArrayBufferLike`:
-  // Prisma's Bytes input rejects a view that might be over a SharedArrayBuffer.
-  const accepted: {
-    filename: string;
-    mimeType: string;
-    size: number;
-    data: Uint8Array<ArrayBuffer>;
-  }[] = [];
-
-  for (const file of files) {
-    if (!REFERENCE_LIMITS.accept.includes(file.type as (typeof REFERENCE_LIMITS.accept)[number])) {
-      continue;
-    }
-    if (file.size > REFERENCE_LIMITS.maxBytes) continue;
-
-    accepted.push({
-      // Never trust a client-supplied filename as a path. This is stored and
-      // shown back to the store, never used to open anything.
-      filename: file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 200) || 'reference',
-      mimeType: file.type,
-      size: file.size,
-      // Uint8Array rather than Buffer: Prisma Bytes wants a plain view.
-      data: new Uint8Array(await file.arrayBuffer()),
-    });
-  }
-
-  return accepted;
-}
-
-export async function submitCommission(_prev: FormState, formData: FormData): Promise<FormState> {
-  // A commission can carry several megabytes into the database and sends two
-  // emails, so it is the tightest of the public forms.
-  if (!(await limitByIp('commission')).ok) {
-    return { status: 'error', message: RATE_LIMITED_MESSAGE };
-  }
-
-  const raw = Object.fromEntries(formData);
-  // Empty budget inputs arrive as '' and must not be coerced to 0.
-  const parsed = commissionSchema.safeParse({
-    ...raw,
-    budgetMin: raw.budgetMin === '' ? undefined : raw.budgetMin,
-    budgetMax: raw.budgetMax === '' ? undefined : raw.budgetMax,
-  });
-
-  if (!parsed.success) {
-    return {
-      status: 'error',
-      message: 'Please check the highlighted fields.',
-      errors: fieldErrors(parsed.error),
-    };
-  }
-
-  if (parsed.data.website) {
-    return { status: 'success', message: 'Thank you — we will be in touch.' };
-  }
-
-  const { budgetMin, budgetMax } = parsed.data;
-  if (budgetMin != null && budgetMax != null && budgetMin > budgetMax) {
-    return {
-      status: 'error',
-      message: 'Please check the highlighted fields.',
-      errors: { budgetMax: 'The upper figure should be at least the lower one' },
-    };
-  }
-
-  const session = await auth();
-
-  const references = await readReferences(formData);
-
-  const commission = await prisma.commissionRequest.create({
-    data: {
-      attachments: references.length
-        ? { create: references.map((r) => ({ ...r })) }
-        : undefined,
-      userId: session?.user?.id ?? null,
-      name: parsed.data.name,
-      email: parsed.data.email,
-      phone: parsed.data.phone || null,
-      pieceType: parsed.data.pieceType,
-      fabric: parsed.data.fabric || null,
-      brief: parsed.data.brief,
-      // Budgets are entered in rupees and stored in paise like all other money.
-      budgetMin: budgetMin != null ? budgetMin * 100 : null,
-      budgetMax: budgetMax != null ? budgetMax * 100 : null,
-      timeline: parsed.data.timeline || null,
-    },
-  });
-
-  await notifyCommission({
-    attachmentCount: references.length,
-    name: commission.name,
-    email: commission.email,
-    phone: commission.phone,
-    pieceType: commission.pieceType,
-    fabric: commission.fabric,
-    brief: commission.brief,
-    budgetMin: commission.budgetMin,
-    budgetMax: commission.budgetMax,
-    timeline: commission.timeline,
-  });
-
-  return {
-    status: 'success',
-    message: references.length
-      ? `Your commission enquiry has reached the store, with ${references.length} reference ${references.length === 1 ? 'picture' : 'pictures'}. Expect a reply within a few days — we will talk through the drawing, the cloth and a realistic timeline before anything is agreed.`
-      : 'Your commission enquiry has reached the store. Expect a reply within a few days — we will talk through the drawing, the cloth and a realistic timeline before anything is agreed.',
   };
 }
 
@@ -285,7 +157,11 @@ export async function submitReview(_prev: FormState, formData: FormData): Promis
     };
   }
 
-  await prisma.$transaction([
+  // Two submissions racing past the `existing` check above (a double click on
+  // a slow connection) meet the unique index on (productId, userId); the
+  // loser gets the same answer as a later duplicate instead of an error page.
+  try {
+    await prisma.$transaction([
     prisma.review.create({
       data: {
         productId,
@@ -302,36 +178,17 @@ export async function submitReview(_prev: FormState, formData: FormData): Promis
       where: { id: productId },
       data: { ratingSum: { increment: rating }, ratingCount: { increment: 1 } },
     }),
-  ]);
+    ]);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return { status: 'error', message: 'You have already reviewed this piece.' };
+    }
+    throw error;
+  }
 
   // The product page is ISR with a 300s window; without this the confirmation
   // below would be untrue for up to five minutes.
   revalidatePath(`/product/${product.slug}`);
 
   return { status: 'success', message: 'Thank you for writing. Your review is now published.' };
-}
-
-/* -------------------------------------------------------------------------- */
-
-/** Used by the admin dashboard to record notes against a commission. */
-export async function updateCommissionStatus(
-  id: string,
-  status: string,
-  adminNote?: string,
-): Promise<FormState> {
-  // The shared guard: role check plus the admin write limit, like every other
-  // admin action. (This one has no caller today; a public `'use server'` export
-  // is reachable by anyone regardless, so it carries the same protection.)
-  const check = await checkAdminWrite('updateCommissionStatus');
-  if (!check.ok) return { status: 'error', message: adminFailure(check) };
-
-  const allowed = ['NEW', 'IN_DISCUSSION', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'DECLINED'];
-  if (!allowed.includes(status)) return { status: 'error', message: 'Unknown status.' };
-
-  await prisma.commissionRequest.update({
-    where: { id },
-    data: { status, ...(adminNote !== undefined ? { adminNote } : {}) },
-  });
-
-  return { status: 'success', message: 'Updated.' };
 }

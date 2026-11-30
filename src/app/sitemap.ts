@@ -3,6 +3,14 @@ import { prisma } from '@/lib/prisma';
 import { absoluteUrl } from '@/lib/utils';
 import { shopCategories } from '@/content/site';
 import { typeDefs, collectionDefs } from '@/content/catalogue';
+import { family, familyHref } from '@/content/family';
+
+/**
+ * Regenerated at most hourly. Without this the sitemap was rendered once at
+ * build, so a piece added in the admin was missing from it until the next
+ * deploy, which on a catalogue of one-of-one pieces is most of them.
+ */
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, posts, motifs] = await Promise.all([
@@ -21,12 +29,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: absoluteUrl('/'), lastModified: now, changeFrequency: 'weekly', priority: 1 },
+    { url: absoluteUrl('/shop'), lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: absoluteUrl('/collections'), lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: absoluteUrl('/archive'), lastModified: now, changeFrequency: 'weekly', priority: 0.4 },
     // The process page is the store's strongest claim to authority and the
     // most linkable thing on the site.
     { url: absoluteUrl('/process'), lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
     { url: absoluteUrl('/our-story'), lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
+    // One page per family member, from `family.ts`.
+    ...family.map((m) => ({
+      url: absoluteUrl(familyHref(m)),
+      lastModified: now,
+      changeFrequency: 'yearly' as const,
+      priority: 0.6,
+    })),
     // Reachable from the footer alone inside the site, and deliberately still
     // here. That rule is about how the site navigates — an essay does not
     // belong in a header built for shopping — not an instruction to hide the
@@ -39,7 +55,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl('/heritage/artisans'), lastModified: now, changeFrequency: 'yearly', priority: 0.7 },
     { url: absoluteUrl('/heritage/motifs'), lastModified: now, changeFrequency: 'yearly', priority: 0.7 },
     { url: absoluteUrl('/heritage/colours'), lastModified: now, changeFrequency: 'yearly', priority: 0.7 },
-    { url: absoluteUrl('/custom'), lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
     { url: absoluteUrl('/journal'), lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: absoluteUrl('/contact'), lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     // Ranked with the guides rather than the legal pages: it answers the

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * React 19 empties an uncontrolled form once a `<form action={…}>` finishes,
  * validation errors included. A visitor who mistyped one phone number lost the
- * whole checkout address; the same was true of a review, a commission brief and
+ * whole checkout address; the same was true of a review, a contact message and
  * a contact message. Nothing compiled, linted or unit-tested noticed — a browser
  * did. This pins the rule so a new form cannot bring it back.
  *

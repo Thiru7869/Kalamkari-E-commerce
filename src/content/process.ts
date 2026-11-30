@@ -633,6 +633,24 @@ export const openPalette = {
     'The reason this is a tradition and not a product line. A palette that can still be extended is a palette somebody still understands — the moment it becomes a fixed list of eight, the knowledge behind it has already gone.',
 } as const;
 
+/**
+ * The shop's dye-filter slug for each colour story (`/shop?dye=<slug>`).
+ *
+ * The stories use short ids and the closed `Dye` table its own slugs; this is
+ * the one place they are joined, read by the colours page and the home page's
+ * colour explorer so the two cannot link one colour to different shelves.
+ */
+export const colourDyeSlug: Record<string, string> = {
+  cream: 'myrobalan-cream',
+  black: 'kasim-black',
+  red: 'madder-red',
+  pink: 'pink',
+  yellow: 'myrobalan-yellow',
+  blue: 'indigo',
+  green: 'green',
+  brown: 'katha-brown',
+};
+
 /** Used on the home page and the process page to answer the obvious objection. */
 export const whatWeDoNotUse = [
   'Chemical or azo dyes',

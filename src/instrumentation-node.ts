@@ -9,10 +9,11 @@
 
 import { assertProductionEnv } from '@/lib/env-production';
 import { reportError } from '@/lib/report-error';
+import { site } from '@/content/site';
 
 /** Refuse to start a live production deployment whose configuration is unsafe. */
 export function registerNode() {
-  assertProductionEnv();
+  assertProductionEnv(process.env, site.business);
 }
 
 export type RequestInfo = { path: string; method: string };

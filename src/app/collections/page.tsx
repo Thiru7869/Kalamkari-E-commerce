@@ -63,14 +63,6 @@ export default function CollectionsPage() {
               </li>
             ))}
           </ul>
-
-          <p className="mt-10 text-sm text-muted-foreground">
-            Looking for something that is not here?{' '}
-            <Link href="/custom" className="text-primary underline underline-offset-4">
-              Have a piece painted
-            </Link>
-            .
-          </p>
         </div>
       </section>
     </>

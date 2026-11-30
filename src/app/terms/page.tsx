@@ -149,17 +149,6 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-display-sm">Commissions</h2>
-            <p className="mt-4 leading-relaxed text-muted-foreground">
-              Commissioned work is agreed in conversation before anything begins — subject,
-              cloth, scale, price and a realistic timeline. Because a commission is painted
-              specifically for one person over several weeks, it cannot be returned on change
-              of mind. Timelines are given in good faith and depend on weather: nothing in
-              this process dries without sun.
-            </p>
-          </section>
-
-          <section>
             <h2 className="text-display-sm">Images and designs</h2>
             <p className="mt-4 leading-relaxed text-muted-foreground">
               The photographs, text and drawings on this site belong to the store. Please do

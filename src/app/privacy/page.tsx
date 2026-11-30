@@ -3,6 +3,7 @@ import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import Link from 'next/link';
 import { contactEmail, grievanceDetails } from '@/content/site';
 import { analyticsEnabled } from '@/lib/analytics';
+import { assistantAiDisclosed } from '@/lib/assistant/ai-config';
 
 export const metadata: Metadata = {
   title: 'Privacy',
@@ -17,6 +18,7 @@ export default function PrivacyPage() {
   const email = contactEmail();
   const grievance = grievanceDetails();
   const analytics = analyticsEnabled();
+  const assistantAi = assistantAiDisclosed();
 
   const writeToUs = email ? (
     <a href={`mailto:${email}`} className={`${linkClass} [overflow-wrap:anywhere]`}>
@@ -63,10 +65,9 @@ export default function PrivacyPage() {
                 &ldquo;A customer&rdquo; if you have none) and the date.
               </li>
               <li>
-                <strong className={strong}>If you write to us or ask for a commission:</strong>{' '}
-                whatever you put in the form, including your name, email, optional phone, your
-                brief, budget and timeline, and any reference pictures you attach. The pictures
-                are stored in our database and are visible only to the store, never public.
+                <strong className={strong}>If you write to us:</strong>{' '}
+                whatever you put in the form, including your name, email, optional phone and
+                your message.
               </li>
               <li>
                 <strong className={strong}>If you join the newsletter:</strong> your email address
@@ -171,6 +172,15 @@ export default function PrivacyPage() {
                   <strong className={strong}>Vercel</strong>, for the anonymous visitor counter.
                 </li>
               )}
+              {assistantAi && (
+                <li>
+                  <strong className={strong}>Anthropic</strong>, if you use the chat assistant. What
+                  you type there, with the earlier messages of that conversation, is sent to
+                  Anthropic to write the reply. We do not store the conversation; it is kept only in
+                  the open page and is gone when you close it. Please do not type payment details or
+                  anything private into it.
+                </li>
+              )}
             </ul>
             <p className="mt-4 leading-relaxed text-muted-foreground">
               Our own application logs record events and order numbers, not names, email
@@ -188,8 +198,9 @@ export default function PrivacyPage() {
                 longer linked to the account.
               </li>
               <li>
-                <strong className={strong}>Commission requests</strong> and their pictures, as the
-                record of the work, and likewise unlinked from an account that is deleted.
+                <strong className={strong}>Custom design requests</strong> made before the store
+                stopped taking them, and their pictures, as the record of the work, and likewise
+                unlinked from an account that is deleted.
               </li>
               <li>
                 <strong className={strong}>Enquiries</strong> while they are useful, then deleted.
@@ -221,7 +232,7 @@ export default function PrivacyPage() {
                   account page
                 </Link>
                 , &ldquo;Download my data&rdquo; gives you one file with your details, addresses,
-                orders, wishlist, reviews, commission requests and enquiries.
+                orders, wishlist, reviews, custom design requests and enquiries.
               </li>
               <li>
                 <strong className={strong}>Correct it:</strong> edit your name, phone and
@@ -232,7 +243,7 @@ export default function PrivacyPage() {
                 <strong className={strong}>Delete it:</strong> &ldquo;Delete your account&rdquo; on
                 that page removes your sign-in, addresses, wishlist, bag, reviews and newsletter
                 subscription. It is not available while an order is still on its way to you. Order
-                and commission records are kept, as described above, and are no longer linked to
+                and custom design records are kept, as described above, and are no longer linked to
                 you.
               </li>
               <li>

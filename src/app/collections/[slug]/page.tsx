@@ -126,8 +126,8 @@ export default async function CollectionPage({ params }: { params: Params }) {
                   <Link
                     href={
                       collection.kind === 'new'
-                        ? '/?sort=newest'
-                        : `/?collection=${collection.kind}`
+                        ? '/shop?sort=newest'
+                        : `/shop?collection=${collection.kind}`
                     }
                   >
                     See all {total} in the shop
@@ -145,11 +145,8 @@ export default async function CollectionPage({ params }: { params: Params }) {
               weeks of hand-work. This selection refills as work comes off the line.
             </p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild size="lg" variant="outline">
-                <Link href="/">See everything in the store</Link>
-              </Button>
               <Button asChild size="lg">
-                <Link href="/custom">Have a piece painted</Link>
+                <Link href="/shop">See everything in the store</Link>
               </Button>
             </div>
           </div>

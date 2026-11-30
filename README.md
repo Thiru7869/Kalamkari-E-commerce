@@ -15,7 +15,7 @@ for why, and for a one-line Docker container if you do not have one.
 npm install
 cp .env.example .env          # set DATABASE_URL, DIRECT_DATABASE_URL, AUTH_SECRET
 npm run setup                 # prisma generate + migrate deploy + seed
-node scripts/generate-placeholders.mjs
+npm run placeholders
 npm run dev
 ```
 
@@ -129,20 +129,24 @@ prisma/
   schema.prisma          Catalogue, orders, auth, commissions, journal
   seed.ts                35 products, 30 fabrics, 10 motifs, 5 journal entries
 scripts/
-  generate-placeholders.mjs
+  audit/                 layout, contrast and ink audits, screenshots
+  build/                 production env check, server-action snapshot
+  dev/                   npm run dev, placeholder images, docs PDF
+  e2e/                   real-browser suite (npm run test:e2e)
+  smoke/                 purchase smoke test (npm run smoke)
+docs/                    deployment, launch checklist, runbooks, site documentation
 src/
   auth.ts                Auth.js config (Google + email magic link)
   app/
-    page.tsx             Home (the shop)
+    page.tsx             Home (editorial; the shop is /shop)
     shop/[[...category]] Shop index and the five category routes
     product/[slug]       Product detail
     process/             The 23 steps, scroll-driven
     our-story/           The family
-    custom/              Commission enquiry (/commission redirects here)
     journal/             Journal index and posts
     contact/  care/  shipping/  privacy/  terms/
     cart/  checkout/  orders/track/  account/  wishlist/  search/  signin/
-    admin/               Dashboard, orders, customers (read-only), catalogue (create, edit, photographs, archive), commissions, enquiries
+    admin/               Dashboard, orders, customers (read-only), catalogue (create, edit, photographs, archive), enquiries
     actions/             Server actions: cart, checkout, forms, admin, account
     api/                 Auth.js handler, Razorpay create/verify, Razorpay webhook
   components/
@@ -213,7 +217,7 @@ The catalogue is almost entirely **one-of-one** pieces, which changes several de
 - Stock is re-checked and decremented **inside the checkout transaction** with a conditional `updateMany`. Two people reaching the same saree cannot both buy it.
 - Prices are read from the database at checkout, never from the request body.
 - Quantity steppers are hidden where stock is 1, because they would be meaningless.
-- Sold-out product pages point at `/commission` rather than a dead "notify me".
+- Sold-out product pages point back at the shop rather than a dead "notify me".
 - Cancelling an order in the admin returns its pieces to the catalogue.
 - Money is integer **paise** everywhere, formatted exactly once in `formatPrice`.
 
@@ -244,7 +248,7 @@ a parsed object produces different bytes and a signature that never matches.
 ### Email
 
 `src/lib/mail/` — order confirmation, dispatch, cancellation, return requests,
-and store-side notices for new orders, enquiries and commissions. It reuses the
+and store-side notices for new orders and enquiries. It reuses the
 SMTP configuration Auth.js already uses for magic links rather than introducing
 a second mail setup.
 
@@ -351,9 +355,9 @@ one.
 
 **2. Set the environment variables** in Vercel → Settings → Environment
 Variables, for **Production**. A Production build is checked by
-`scripts/check-env.ts` and fails, naming the variable, if `AUTH_SECRET`,
+`scripts/build/check-env.ts` and fails, naming the variable, if `AUTH_SECRET`,
 `NEXT_PUBLIC_SITE_URL` or the database URLs are missing or unsafe. Preview is
-different — see "Preview deployments" in `DEPLOYMENT.md` (its own database, no
+different — see "Preview deployments" in `docs/deployment.md` (its own database, no
 SMTP, Razorpay test keys):
 
 | Variable | Value |
@@ -499,7 +503,7 @@ both words are searched for, and each says plainly that the other is the same
 thing rather than splitting the stock into a fiction.
 
 **Ramayana, Mahabharata, Krishna Leela and Tree of Life are surfaced as
-commission-first** wherever they appear — on the type pages, on the collections,
+one of one** wherever they appear — on the type pages, on the collections,
 and above search results when the query names one. Each is weeks of one person's
 undivided attention and no composition is ever repeated, so whatever is in the
 store is what exists.
@@ -575,6 +579,5 @@ This site makes a specific factual claim on every page — that the work is draw
 Keep it that way when you edit it. In particular: **do not describe a feature
 the site does not have.** A design editor was once promised in four places —
 the home page, the nav hint, a chat assistant's knowledge base and a route
-suppression list — and never existed. The copy now describes only the written
-commission brief that is actually built. The chat assistant itself has since
+suppression list — and never existed. The copy now describes only what is built. The chat assistant itself has since
 been removed; its answers now live in `src/content/faq.ts`.

@@ -339,6 +339,8 @@ const config: Config = {
       */
       transitionTimingFunction: {
         swift: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+        // The home page's motion curve (globals.css, "Phase 1 motion").
+        kalam: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
       transitionDuration: {
         swift: '250ms',
@@ -347,6 +349,8 @@ const config: Config = {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+        /** Every button: one shape across the site, 6px — soft, never a pill. */
+        btn: '6px',
       },
       spacing: {
         'safe-top': 'env(safe-area-inset-top)',
@@ -368,6 +372,15 @@ const config: Config = {
           '0%': { transform: 'scale(0.94)', opacity: '0' },
           '60%': { opacity: '1' },
           '100%': { transform: 'scale(1)', opacity: '1' },
+        },
+        /**
+         * The assistant panel, arriving from the launcher: a short lift with a
+         * small scale, so it reads as having come out of the button rather
+         * than as a modal fading in. Not applied under reduced motion.
+         */
+        'panel-open': {
+          from: { opacity: '0', transform: 'translateY(18px) scale(0.98)' },
+          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
         },
         'rise-in': {
           from: { opacity: '0', transform: 'translateY(14px)' },
@@ -499,6 +512,8 @@ const config: Config = {
         'draw-stroke': 'draw-stroke 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards',
         'dye-bloom': 'dye-bloom 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards',
         'rise-in': 'rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        // The store assistant's panel opening: up from its launcher, briefly.
+        'panel-open': 'panel-open 0.34s cubic-bezier(0.16, 1, 0.3, 1) both',
         /*
           The staggered page-load entrance. `both` rather than `forwards` is
           the whole difference: a delayed animation with `forwards` sits at its

@@ -89,21 +89,101 @@ export function productionEnvProblems(env: Env = process.env): string[] {
         'to run on cash on delivery. Online payment taken without the webhook secret is never confirmed.',
     );
   }
-  if (!blank(env.EMAIL_SERVER_HOST)) {
+  // Mail is required, not optional. Without it email sign-in refuses to run in
+  // production (so nobody, the admin included, can sign in by link), customers get
+  // no receipt, and the store's own new-order notice is only printed to a log.
+  if (blank(env.EMAIL_SERVER_HOST)) {
+    problems.push(
+      'EMAIL_SERVER_HOST is not set. Without mail nobody can sign in by email link (the admin included), ' +
+        'customers get no receipts and the store is not told about new orders. Set the EMAIL_SERVER_* variables and EMAIL_FROM.',
+    );
+  } else {
     for (const name of ['EMAIL_SERVER_USER', 'EMAIL_SERVER_PASSWORD', 'EMAIL_FROM'] as const) {
       if (blank(env[name])) problems.push(`${name} is not set, but EMAIL_SERVER_HOST is. Mail cannot be sent without it.`);
+    }
+  }
+
+  // Without a shared store every serverless instance keeps its own counters, so a
+  // script that reaches several instances outruns every limit on the site.
+  for (const name of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'] as const) {
+    if (blank(env[name])) {
+      problems.push(
+        `${name} is not set. Rate limits (checkout, sign-in, forms, the assistant) are then per server instance ` +
+          'and do not hold on a serverless host.',
+      );
+    }
+  }
+
+  // Online orders take a piece off sale before they are paid. The scheduled job
+  // that releases unpaid ones refuses every call without this secret.
+  if (razorpaySet.length === razorpayNames.length) {
+    const cron = env.CRON_SECRET?.trim() ?? '';
+    if (!cron) {
+      problems.push(
+        'CRON_SECRET is not set, but Razorpay is. The job that releases unpaid online orders refuses to run ' +
+          'without it, so an abandoned payment would hold a piece off sale indefinitely.',
+      );
+    } else if (cron.length < 32) {
+      problems.push('CRON_SECRET is shorter than 32 characters. Generate a long random value.');
+    }
+  }
+
+  // The AI assistant spends money per message and sends what visitors type to
+  // Anthropic. It may only be switched on with a key and an explicit daily cap.
+  if (env.NEXT_PUBLIC_ASSISTANT_AI === '1') {
+    if (blank(env.ANTHROPIC_API_KEY)) {
+      problems.push('NEXT_PUBLIC_ASSISTANT_AI is 1 but ANTHROPIC_API_KEY is not set.');
+    }
+    const cap = Number(env.ASSISTANT_DAILY_LIMIT?.trim());
+    if (!Number.isInteger(cap) || cap <= 0) {
+      problems.push(
+        'NEXT_PUBLIC_ASSISTANT_AI is 1 but ASSISTANT_DAILY_LIMIT is not a positive whole number. ' +
+          'Set the most AI answers the store will pay for in one day.',
+      );
     }
   }
 
   return problems;
 }
 
+/** The seller identity fields a production deployment must publish. */
+export type SellerDetails = {
+  registeredAddress: readonly string[];
+  grievanceOfficer: string;
+  grievanceContact: string;
+};
+
+/**
+ * The business details a live store must publish before it takes an order.
+ *
+ * These are facts only the store can supply, so the code never fills them in.
+ * It refuses to run the production deployment until they have been filled in
+ * `src/content/site.ts`. Not checked: `legalName` (empty means it is the same as
+ * the trading name, per site.ts) and GSTIN (whether one is needed depends on the
+ * business, which is for the store and its adviser to say).
+ */
+export function productionContentProblems(details: SellerDetails, env: Env = process.env): string[] {
+  if (!isProductionDeployment(env)) return [];
+  const problems: string[] = [];
+  const missing = (value: string) => !value.trim();
+
+  if (!details.registeredAddress.some((line) => line.trim())) {
+    problems.push('site.business.registeredAddress is empty in src/content/site.ts.');
+  }
+  if (missing(details.grievanceOfficer)) problems.push('site.business.grievanceOfficer is empty in src/content/site.ts.');
+  if (missing(details.grievanceContact)) problems.push('site.business.grievanceContact is empty in src/content/site.ts.');
+  return problems;
+}
+
 /** Throws one error listing every problem. Call where a failure should stop the deployment. */
-export function assertProductionEnv(env: Env = process.env): void {
-  const problems = productionEnvProblems(env);
+export function assertProductionEnv(env: Env = process.env, details?: SellerDetails): void {
+  const problems = [
+    ...productionEnvProblems(env),
+    ...(details ? productionContentProblems(details, env) : []),
+  ];
   if (problems.length === 0) return;
   throw new Error(
     `Production configuration is not safe to run:\n${problems.map((p) => `  - ${p}`).join('\n')}\n` +
-      'See DEPLOYMENT.md, "Environment variables on Vercel".',
+      'See docs/deployment.md, "Environment variables on Vercel".',
   );
 }

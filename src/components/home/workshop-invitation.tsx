@@ -262,7 +262,7 @@ export function WorkshopInvitation() {
               </ol>
 
               <p className="mt-6 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">
-                One honest warning, the same one on the commission page: in the monsoon
+                One honest warning: in the monsoon
                 there is drawing but very little colour, because nothing can be dried. If
                 you are travelling to watch the dyeing, send a message first and the family
                 will tell you what is actually going on that week.

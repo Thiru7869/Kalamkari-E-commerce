@@ -54,20 +54,20 @@ yarn-error.log*
 # state, not project configuration: it is whoever is signed in on this machine.
 .neon
 
-# Layout-audit screenshots (scripts/shots.mjs). Generated, never reviewed.
+# Layout-audit screenshots (scripts/audit/shots.mjs). Generated, never reviewed.
 .shots/
 
 # Throwaway verification scripts written while working on a change — one-off
 # probes for a specific bug, not part of the checked-in tooling. Anything here
 # that proves worth keeping gets promoted to scripts/ and a package.json entry,
-# the way scripts/ink-check.mjs was.
+# the way scripts/audit/ink-check.mjs was.
 scripts/tmp/
-
-.vercel
-.env*
 
 # local development database created by `npm run dev`
 .local-db/
 
 # end-to-end run output (screenshots, session tokens, CSP survey)
 .e2e-output/
+
+# Browser-automation output (screenshots, console logs). Local only.
+.playwright-mcp/

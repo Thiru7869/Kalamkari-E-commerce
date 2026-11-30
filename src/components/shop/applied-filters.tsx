@@ -130,9 +130,9 @@ export function AppliedFilters({
   return (
     <div className={className}>
       <h2 className="sr-only">Filters applied</h2>
-      <ul className="flex flex-wrap items-center gap-2">
+      <ul className="snap-rail items-center gap-2 sm:flex-wrap">
         {chips.map((chip) => (
-          <li key={chip.key}>
+          <li key={chip.key} className="shrink-0">
             <button
               type="button"
               onClick={() => remove(chip)}
@@ -157,7 +157,7 @@ export function AppliedFilters({
         ))}
 
         {chips.length > 1 && (
-          <li>
+          <li className="shrink-0">
             <button
               type="button"
               onClick={clearAll}

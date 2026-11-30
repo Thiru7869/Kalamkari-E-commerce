@@ -109,6 +109,37 @@ export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayP
   return response.json() as Promise<RazorpayPayment>;
 }
 
+/**
+ * Every payment attempt Razorpay holds against one of its orders.
+ *
+ * Used before an unpaid order is released: a payment may have been captured
+ * (or authorised and about to be) while its webhook is still on the way, and
+ * releasing that order would put a piece back on sale that somebody has paid
+ * for. Three outcomes, as with refunds: an answer, or `unknown` for anything
+ * unclear (network error, timeout, any non-2xx). `unknown` must be treated as
+ * "do not release", never as "no payments".
+ */
+export type OrderPaymentsResult =
+  | { outcome: 'answered'; payments: RazorpayPayment[] }
+  | { outcome: 'unknown'; reason: string };
+
+export async function fetchRazorpayOrderPayments(razorpayOrderId: string): Promise<OrderPaymentsResult> {
+  const config = requireRazorpay();
+  const auth = Buffer.from(`${config.keyId}:${config.keySecret}`).toString('base64');
+  try {
+    const response = await fetch(
+      `https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}/payments`,
+      { headers: { Authorization: `Basic ${auth}` }, signal: AbortSignal.timeout(10_000) },
+    );
+    if (!response.ok) return { outcome: 'unknown', reason: `status ${response.status}` };
+    const body = (await response.json()) as { items?: RazorpayPayment[] };
+    if (!Array.isArray(body.items)) return { outcome: 'unknown', reason: 'unexpected response' };
+    return { outcome: 'answered', payments: body.items };
+  } catch (error) {
+    return { outcome: 'unknown', reason: error instanceof Error ? error.name : 'error' };
+  }
+}
+
 /** A refund as Razorpay reports it. The amount is in paise. */
 export type RazorpayRefund = {
   id: string;

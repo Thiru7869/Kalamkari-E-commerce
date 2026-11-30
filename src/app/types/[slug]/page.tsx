@@ -10,7 +10,8 @@ import { HowThisIsMade, WhatToLookFor } from '@/components/shop/craft-notes';
 import { TypeCatalogue } from '@/components/types/type-catalogue';
 import { ClothGuide, type GuideFamily } from '@/components/types/cloth-guide';
 import type { ClothGroup } from '@/components/types/cloth-select';
-import { DyePots, type PotStory } from '@/components/types/dye-pots';
+import { DyePots } from '@/components/types/dye-pots';
+import { toPotStories } from '@/components/types/pot-stories';
 import { MakingSteps } from '@/components/types/making-steps';
 import { PriceAndCare, QuestionsAccordion } from '@/components/types/auto-open-panels';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
@@ -33,10 +34,8 @@ import {
   FAMILY_NOTES,
   isNarrativeMotif,
 } from '@/content/catalogue';
-import { colourStories } from '@/content/process';
 import { typeMaking } from '@/content/type-making';
 import { resolvedFaqs } from '@/content/faq';
-import { commissionTimeline } from '@/content/commission';
 import { formatPrice, absoluteUrl } from '@/lib/utils';
 import { site } from '@/content/site';
 
@@ -98,18 +97,6 @@ export async function generateMetadata({
     openGraph: { title: type.title, description: type.blurb },
   };
 }
-
-/** The `Dye` slug each colour account in `process.ts` belongs to. */
-const POT_STORY: Record<string, string> = {
-  'kasim-black': 'black',
-  'madder-red': 'red',
-  pink: 'pink',
-  'myrobalan-yellow': 'yellow',
-  indigo: 'blue',
-  green: 'green',
-  'katha-brown': 'brown',
-  'myrobalan-cream': 'cream',
-};
 
 export default async function TypePage({
   params,
@@ -188,26 +175,7 @@ export default async function TypePage({
     }),
   }));
 
-  const pots: PotStory[] = dyes.flatMap((dye) => {
-    const story = colourStories.find((s) => s.id === POT_STORY[dye.slug]);
-    if (!story) return [];
-    return [
-      {
-        slug: dye.slug,
-        name: story.name,
-        localName: story.localName,
-        hex: story.hex,
-        ink: story.ink,
-        source: story.source,
-        method: story.method,
-        body: story.body,
-        note: story.note,
-        usedFor: story.usedFor,
-        routes: story.routes,
-        count: dye._count.products,
-      },
-    ];
-  });
+  const pots = toPotStories(dyes);
 
   const narrative = motifs.filter((m) => isNarrativeMotif(m.slug));
   const otherMotifs = motifs.filter((m) => !isNarrativeMotif(m.slug));
@@ -228,7 +196,7 @@ export default async function TypePage({
       <header className="border-b border-border bg-cotton-100 pb-10 pt-10 md:pb-14 md:pt-14 dark:bg-card">
         <div className="container">
           <Breadcrumbs
-            trail={[{ label: 'Shop', href: '/' }, { label }]}
+            trail={[{ label: 'Shop', href: '/shop' }, { label }]}
            
           />
 
@@ -278,9 +246,6 @@ export default async function TypePage({
                 Browse all {label.toLowerCase()}
                 <ArrowRight aria-hidden="true" />
               </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/custom">Have one painted for you</Link>
             </Button>
           </div>
         </div>
@@ -424,7 +389,7 @@ export default async function TypePage({
                     </span>
                     {isNarrativeMotif(motif.slug) && (
                       <span className="rounded-sm border border-primary/30 bg-primary/[0.06] px-1.5 py-0.5 text-label uppercase tracking-[0.1em] text-primary">
-                        Commission first
+                        One of one
                       </span>
                     )}
                   </Link>
@@ -472,42 +437,6 @@ export default async function TypePage({
         </section>
       )}
 
-      {/* ------------------------------------------------------------------ */}
-      {/* Not here? Have it drawn                                             */}
-      {/* ------------------------------------------------------------------ */}
-      <section
-        className="border-y border-border bg-cotton-100 section-y dark:bg-card"
-        aria-labelledby="type-commission-heading"
-      >
-        <div className="container">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <p className="eyebrow">Not quite what you had in mind</p>
-              <h2 id="type-commission-heading" className="mt-3 text-display-md">
-                Have {label.toLowerCase()} drawn for you
-              </h2>
-            </div>
-            <Button asChild size="lg">
-              <Link href="/custom">
-                Start a commission
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-          <ol className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-            {commissionTimeline.map((step) => (
-              <li key={step.n} className="border-t border-border pt-4">
-                <span className="tabular font-inscription text-sm text-primary">{step.n}</span>
-                <h3 className="mt-1.5 font-display text-lg leading-snug">{step.title}</h3>
-                <p className="mt-1.5 text-xs uppercase tracking-[0.1em] text-muted-foreground">
-                  {step.when}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
       <TrustStrip />
 
       {/* ------------------------------------------------------------------ */}
@@ -531,7 +460,7 @@ export default async function TypePage({
               ))}
             <li>
               <Link
-                href="/"
+                href="/shop"
                 className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-sm border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-chay-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Everything together

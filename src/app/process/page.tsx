@@ -279,13 +279,10 @@ export default function ProcessPage() {
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild size="lg">
-                <Link href="/">
+                <Link href="/shop">
                   See the finished work
                   <ArrowRight aria-hidden="true" />
                 </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link href="/custom">Have a piece painted for you</Link>
               </Button>
             </div>
           </div>

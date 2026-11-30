@@ -15,7 +15,7 @@
  * gold wrong. It scores as a bright colour and still needs dark text over it,
  * and the two greens sit close enough to the middle that a threshold picks
  * differently depending on which formula you use. So the choice is made once,
- * beside the colour, and `scripts/ink-check.mjs` proves it — the same script
+ * beside the colour, and `scripts/audit/ink-check.mjs` proves it — the same script
  * that guards the eight flooded dye colours checks these six as well.
  *
  * The ladder is the one solved for `TwoCrafts`: 100 / 92 / 84 for light ink and

@@ -31,7 +31,14 @@ export function ShopSubnav({
   filterSlot,
   sortSlot,
   countSlot,
+  appliedSlot,
 }: {
+  /**
+   * The filters now narrowing the list, each removable. Inside the sticky bar,
+   * so a reader who has scrolled away from the header can still see why the
+   * list is short and undo it from where they are.
+   */
+  appliedSlot?: React.ReactNode;
   basePath: string;
   /** Category slug, or undefined on /shop. */
   activeCategory?: string;
@@ -58,33 +65,47 @@ export function ShopSubnav({
       data-subnav=""
       className={cn(
         'z-30 -mx-5 border-b border-border bg-background md:mx-0',
+        /*
+          Below `lg`, two short rows: the types, then Filter, Sort and the
+          count side by side. The order is set here rather than in the markup
+          so the filter control is rendered once, keeping its own state.
+          From `lg`, one row: a whole register of the grid then fits under it.
+        */
+        'flex flex-wrap items-center gap-x-3 pb-2 lg:gap-x-4 lg:py-2',
       )}
     >
       {/* ---- Row one: the filter, above the types ------------------------- */}
-      <div className="px-5 pt-2.5 md:px-0">{filterSlot}</div>
+      <div className="order-2 shrink-0 pl-5 pt-2 md:pl-0 lg:order-none lg:pt-0">{filterSlot}</div>
 
       {/* ---- Row two: what kind of thing --------------------------------- */}
-      <div className="flex items-center gap-2 px-5 pt-2.5 md:px-0">
+      <div className="order-1 flex min-w-0 basis-full items-center gap-2 px-5 pt-2 md:px-0 lg:order-none lg:basis-auto lg:flex-1 lg:pt-0">
         <ScrollRail label="Product types">
           <ul className="snap-rail -mx-1 px-1 md:flex-wrap">
+            <li>
+              <Link
+                href="/shop"
+                aria-current={!activeCategory ? 'page' : undefined}
+                className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <span className="tag-chip" data-active={!activeCategory ? 'true' : undefined}>
+                  Everything
+                </span>
+              </Link>
+            </li>
             {shopCategories.map((category) => {
               const href = `/shop/${category.slug}`;
               const active = activeCategory === category.slug;
               return (
                 <li key={category.slug}>
+                  {/* A swing tag; the link, not the clipped tag, carries the focus ring. */}
                   <Link
                     href={href}
                     aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'inline-flex h-9 items-center whitespace-nowrap rounded-sm border px-3 text-sm transition-colors',
-                      '[@media(pointer:coarse)]:h-11',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      active
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border hover:border-primary/40 hover:text-primary',
-                    )}
+                    className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
-                    {category.label}
+                    <span className="tag-chip" data-active={active ? 'true' : undefined}>
+                      {category.label}
+                    </span>
                   </Link>
                 </li>
               );
@@ -94,10 +115,13 @@ export function ShopSubnav({
       </div>
 
       {/* ---- Row three: in what order -------------------------------------- */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2.5 md:px-0">
+      <div className="order-3 flex min-w-0 flex-1 flex-row-reverse items-center justify-between gap-x-3 pr-5 pt-2 md:pr-0 lg:order-none lg:flex-none lg:flex-row lg:gap-x-4 lg:pt-0">
         {countSlot}
         {sortSlot}
       </div>
+
+      {/* ---- Row four, only with filters: what is narrowing the list ------- */}
+      {appliedSlot}
 
       {/* A drawn rule rather than a border, so the bar reads as part of the
           page it belongs to rather than as chrome bolted above it. */}
@@ -189,7 +213,19 @@ export function FilterTrigger({
  * labels; the fades and bar are decoration and are hidden from assistive
  * technology.
  */
-function ScrollRail({ label, children }: { label: string; children: React.ReactNode }) {
+export function ScrollRail({
+  label,
+  children,
+  noun = 'types',
+  ground = 'from-background',
+}: {
+  label: string;
+  children: React.ReactNode;
+  /** What the arrow buttons reveal: "Show more types". */
+  noun?: string;
+  /** The gradient start that matches the ground the rail sits on. */
+  ground?: string;
+}) {
   const ref = useRef<HTMLElement>(null);
   const [state, setState] = useState({ left: false, right: false, progress: 0 });
 
@@ -239,7 +275,7 @@ function ScrollRail({ label, children }: { label: string; children: React.ReactN
         <>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-background to-transparent"
+            className={cn('pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r to-transparent', ground)}
           />
           <button
             type="button"
@@ -247,7 +283,7 @@ function ScrollRail({ label, children }: { label: string; children: React.ReactN
             className="absolute left-0 top-1/2 inline-flex h-9 w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">Show earlier types</span>
+            <span className="sr-only">Show earlier {noun}</span>
           </button>
         </>
       )}
@@ -256,7 +292,7 @@ function ScrollRail({ label, children }: { label: string; children: React.ReactN
         <>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent"
+            className={cn('pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l to-transparent', ground)}
           />
           <button
             type="button"
@@ -264,7 +300,7 @@ function ScrollRail({ label, children }: { label: string; children: React.ReactN
             className="absolute right-0 top-1/2 inline-flex h-9 w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">Show more types</span>
+            <span className="sr-only">Show more {noun}</span>
           </button>
         </>
       )}
