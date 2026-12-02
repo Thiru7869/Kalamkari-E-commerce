@@ -2,20 +2,20 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Truck } from 'lucide-react';
 import { ProductGallery } from '@/components/shop/product-gallery';
 import { AddToCart } from '@/components/shop/add-to-cart';
 import { WishlistButton } from '@/components/shop/wishlist-button';
 import { StickyPurchaseBar } from '@/components/shop/sticky-purchase-bar';
 import { ProductCard, PRODUCT_GRID_GAP } from '@/components/shop/product-card';
 import { RecordView } from '@/components/shop/record-view';
-import { RecentlyViewed } from '@/components/shop/recently-viewed';
 import { ReviewSection } from '@/components/shop/review-section';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import { getOtherTypes, getProductBySlug, getRelatedProducts, getReviewEligibility } from '@/lib/queries';
+import { getProductBySlug, getRelatedProducts, getReviewEligibility } from '@/lib/queries';
 import { StarRating } from '@/components/shop/star-rating';
+import { buyBox } from '@/content/product';
 import { getWishlistIds } from '@/lib/cart';
 import { prisma } from '@/lib/prisma';
 import { toList, primaryImage } from '@/lib/serialize';
@@ -114,9 +114,8 @@ export default async function ProductPage({ params }: { params: Params }) {
   if (!product || product.status !== 'ACTIVE') notFound();
 
   const motifIds = product.motifs.map((m) => m.motifId);
-  const [related, otherTypes, wishlistIds, reviewEligibility] = await Promise.all([
-    getRelatedProducts(product.id, product.categoryId, motifIds, 9),
-    getOtherTypes(product.categoryId, 8),
+  const [related, wishlistIds, reviewEligibility] = await Promise.all([
+    getRelatedProducts(product.id, product.categoryId, motifIds, 12),
     getWishlistIds(),
     getReviewEligibility(product.id),
   ]);
@@ -124,7 +123,6 @@ export default async function ProductPage({ params }: { params: Params }) {
   const images = toList(product.images);
   const altById = new Map(product.media.map((m) => [m.id, m.alt]));
   const imageAlts = images.map((url) => altById.get(mediaIdOf(url) ?? '') ?? '');
-  const dyes = toList(product.naturalDyes);
   const care = toList(product.careNotes);
   const rating = averageRating(product.ratingSum, product.ratingCount);
   const onSale = product.compareAtPrice != null && product.compareAtPrice > product.price;
@@ -132,7 +130,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   return (
     <>
-      <div className="container pt-6 md:pt-8">
+      <div className="container pt-4 md:pt-5 lg:pt-3">
         <Breadcrumbs
           trail={[
             { label: 'Shop', href: '/shop' },
@@ -142,315 +140,313 @@ export default async function ProductPage({ params }: { params: Params }) {
         />
       </div>
 
-      <article className="container pb-16 pt-6 md:pb-24">
-        <div className="lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 xl:gap-20">
-          <ProductGallery images={images} name={product.name} alts={imageAlts} />
+      <article className="container pb-10 pt-3 md:pb-16 lg:pt-2">
+        {/* The first screen, as the big marketplaces lay it out: the photograph,
+            what the piece is, and the buy box. Two columns from `lg` (the buy
+            box under the details), three from `xl`. */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-x-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_15.5rem] xl:gap-x-9">
+          <div className="lg:row-span-2 xl:row-span-1">
+            <ProductGallery images={images} name={product.name} alts={imageAlts} fit />
+          </div>
 
-          <div className="mt-8 lg:mt-0">
-            <div className="lg:sticky lg:top-28">
-              <div className="flex flex-wrap gap-2">
-                {product.masterpiece && <Badge variant="gold">Signed piece</Badge>}
-                {product.stock === 1 && !soldOut && <Badge variant="outline">One of one</Badge>}
-                {soldOut && <Badge variant="muted">Sold</Badge>}
-              </div>
+          {/* ---- What it is ---------------------------------------------------- */}
+          <div className="mt-6 min-w-0 lg:mt-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {product.masterpiece && <Badge variant="gold">Signed piece</Badge>}
+              {product.stock === 1 && !soldOut && <Badge variant="outline">One of one</Badge>}
+              {soldOut && <Badge variant="muted">Sold</Badge>}
+              <StarRating average={rating} count={product.ratingCount} />
+            </div>
 
-              <h1 className="mt-3 text-display-md leading-tight">{product.name}</h1>
+            <h1 className="mt-1 text-display-md leading-tight lg:text-[1.75rem] lg:leading-snug">{product.name}</h1>
+            <p className="mt-1 text-muted-foreground">{product.summary}</p>
 
-              {/* The rating as stars under the name, linking to the reviews below. */}
-              <StarRating average={rating} count={product.ratingCount} className="mt-2" />
-
-              <p className="mt-3 text-body-lg text-muted-foreground">{product.summary}</p>
-
-              <div className="mt-6 flex flex-wrap items-baseline gap-3">
-                <p className="tabular font-display text-3xl">{formatPrice(product.price)}</p>
-                {onSale && (
-                  <p className="tabular text-lg text-muted-foreground line-through">
-                    {formatPrice(product.compareAtPrice!)}
-                  </p>
-                )}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Inclusive of all taxes.{' '}
-                {product.price >= site.shipping.freeAbove
-                  ? 'Shipping included.'
-                  : `Shipping ${formatPrice(site.shipping.flatRate)}.`}
-              </p>
-
-              {/* Where it ships from and how long it takes, from the same
-                  shipping settings as the Shipping & returns section below. */}
-              {!soldOut && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Dispatched from {site.location.town}. Delivery usually{' '}
-                  {site.shipping.domesticDays} from dispatch.
-                </p>
+            <dl className="mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-y-2 border-t border-border pt-4 text-sm">
+              {product.fabric && (
+                <>
+                  <dt className="text-muted-foreground">Cloth</dt>
+                  <dd>{product.fabric.name}</dd>
+                </>
               )}
-
-              {/* Availability, stated from the stock column and nothing else:
-                  sold, the last one, or available. No count is shown. */}
-              <p
-                className={cn(
-                  'mt-3 flex items-center gap-2 text-sm font-medium',
-                  soldOut ? 'text-muted-foreground' : 'text-foreground',
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'h-2 w-2 rounded-full',
-                    soldOut ? 'bg-muted-foreground/60' : 'bg-primary',
-                  )}
-                />
-                {soldOut ? 'Sold' : product.stock === 1 ? 'One of one — available' : 'Available'}
-              </p>
-
-              {/*
-                Why it costs what it costs, at the point the question is asked.
-                The site argues price-through-labour on every other page and
-                then showed a bare number here. Both figures are real columns on
-                the piece, not marketing: craftDays is what was recorded, and
-                the dye count is the length of the list below.
-              */}
-              {(product.craftDays || dyes.length > 0) && (
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                  {product.craftDays
-                    ? `${product.craftDays} days of one person's hand-work`
-                    : 'Drawn freehand with a bamboo pen'}
-                  {dyes.length > 0 && (
-                    <>
-                      , in {dyes.length} natural {dyes.length === 1 ? 'dye' : 'dyes'} prepared
-                      separately
-                    </>
-                  )}
-                  . Nothing here was repeated from a block or a screen, so this is the price
-                  of the making rather than of a run.
-                </p>
+              {product.dimensions && (
+                <>
+                  <dt className="text-muted-foreground">Size</dt>
+                  <dd>{product.dimensions}</dd>
+                </>
               )}
-
-              {/* `id="purchase"`: the sticky phone bar shows while this is off screen. */}
-              <div id="purchase" className="mt-6 flex items-start gap-3">
-                <AddToCart productId={product.id} stock={product.stock} className="flex-1" />
-                {!soldOut && (
-                  <WishlistButton
-                    productId={product.id}
-                    initialWishlisted={wishlistIds.has(product.id)}
-                    className="mt-0 h-11 w-11 justify-center border border-input"
-                  />
-                )}
-              </div>
-
-              {/* The facts a buyer of hand-painted work actually needs. */}
-              <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-6 text-sm">
-                {product.fabric && (
-                  <div>
-                    <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">Cloth</dt>
-                    <dd className="mt-1">{product.fabric.name}</dd>
-                  </div>
-                )}
-                {product.craftDays && (
-                  <div>
-                    <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                      Hand-work
-                    </dt>
-                    <dd className="tabular mt-1">{product.craftDays} days</dd>
-                  </div>
-                )}
-                {product.dimensions && (
-                  <div className="col-span-2">
-                    <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                      Size
-                    </dt>
-                    <dd className="mt-1">{product.dimensions}</dd>
-                  </div>
-                )}
-                {product.artisan && (
-                  <div className="col-span-2">
-                    <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                      Painted by
-                    </dt>
-                    <dd className="mt-1">
-                      {/* The family is the reason to trust the shop: the name
-                          leads to the person's own page when it is one of them. */}
-                      <Link
-                        href={artistHref(product.artisan)}
-                        className="inline-flex items-center py-3 -my-3 underline-offset-4 hover:text-primary hover:underline"
-                      >
-                        {product.artisan}
-                      </Link>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-
-              {dyes.length > 0 && (
-                <div className="mt-6">
-                  <h2 className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
-                    Colours on this piece
-                  </h2>
-                  <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                    {dyes.map((dye) => (
-                      <li key={dye} className="flex items-center gap-2 text-sm">
-                        <Check className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                        {dye}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                    All from iron, root, bark, flower and rind. Nothing on this cloth came
-                    out of a chemical dye packet.
-                  </p>
-                </div>
+              {product.craftDays && (
+                <>
+                  <dt className="text-muted-foreground">Hand-work</dt>
+                  <dd className="tabular">{product.craftDays} days</dd>
+                </>
               )}
-
-              <Accordion type="multiple" openOnHover className="mt-8">
-                <AccordionItem value="description">
-                  <AccordionTrigger>About this piece</AccordionTrigger>
-                  <AccordionContent>
-                    {product.description.split('\n\n').map((para, i) => (
-                      <p key={i} className={i > 0 ? 'mt-3' : undefined}>
-                        {para}
-                      </p>
-                    ))}
-                  </AccordionContent>
-                </AccordionItem>
-
-                {product.motifs.length > 0 && (
-                  <AccordionItem value="motif">
-                    <AccordionTrigger>The story in the drawing</AccordionTrigger>
-                    <AccordionContent>
-                      <ul className="flex flex-col gap-4">
-                        {product.motifs.map(({ motif }) => (
-                          <li key={motif.id}>
-                            <h3 className="font-medium text-foreground">{motif.name}</h3>
-                            <p className="mt-1">{motif.story}</p>
-                            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                              <Link
-                                href={`/heritage/motifs/${motif.slug}`}
-                                className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                              >
-                                About {motif.name}
-                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                              </Link>
-                              <Link
-                                href={`/shop?motif=${motif.slug}`}
-                                className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                              >
-                                See other {motif.name} pieces
-                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                              </Link>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-
-                {product.dyes.length > 0 && (
-                  <AccordionItem value="colours">
-                    <AccordionTrigger>Where the colours come from</AccordionTrigger>
-                    <AccordionContent>
-                      <ul className="flex flex-col gap-4">
-                        {product.dyes.map(({ dye }) => (
-                          <li key={dye.id}>
-                            <h3 className="font-medium text-foreground">{dye.name}</h3>
-                            <p className="mt-1">{dye.source}</p>
-                            <Link
-                              href={`/shop?dye=${dye.slug}`}
-                              className="mt-2 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                            >
-                              See other pieces in this colour
-                              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                      <Link
-                        href="/heritage/colours"
-                        className="mt-4 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                      >
-                        All eight colours and their sources
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-
-                {(care.length > 0 || product.fabric?.careNote) && (
-                  <AccordionItem value="care">
-                    <AccordionTrigger>Care &amp; washing</AccordionTrigger>
-                    <AccordionContent>
-                      <ul className="flex list-disc flex-col gap-2 pl-4">
-                        {care.map((note) => (
-                          <li key={note}>{note}</li>
-                        ))}
-                        {product.fabric?.careNote && <li>{product.fabric.careNote}</li>}
-                      </ul>
-                      <Link
-                        href="/care"
-                        className="mt-4 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                      >
-                        Why naturally dyed cloth is cared for differently
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-
-                {product.fabric && (
-                  <AccordionItem value="fabric">
-                    <AccordionTrigger>About {product.fabric.name}</AccordionTrigger>
-                    <AccordionContent>
-                      <p>{product.fabric.description}</p>
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-
-                <AccordionItem value="shipping">
-                  <AccordionTrigger>Shipping &amp; returns</AccordionTrigger>
-                  <AccordionContent>
-                    <p>
-                      Dispatched from {site.location.town}. Delivery across India usually{' '}
-                      {site.shipping.domesticDays} from dispatch. Free over{' '}
-                      {formatPrice(site.shipping.freeAbove)}; otherwise{' '}
-                      {formatPrice(site.shipping.flatRate)}.
-                    </p>
-                    <p className="mt-3">{site.shipping.note}</p>
-                    <p className="mt-3">
-                      Small variations in line, colour depth and the border repeat are how
-                      hand painting is identified. They are not defects and are not grounds
-                      for return — but if a piece arrives damaged or is not what was
-                      described, write to us and we will make it right.
-                    </p>
-                    <p className="mt-3">
-                      Changed your mind? A piece can come back within{' '}
-                      {site.shipping.returnWindowDays} days of delivery if it is unworn,
-                      unwashed and undamaged.{' '}
-                      <Link href="/shipping" className="text-primary underline underline-offset-4">
-                        Full terms
-                      </Link>
-                      .
-                    </p>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-
-              <p className="mt-8 rounded-sm border border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">
-                Wondering whether it is hand-drawn or printed?{' '}
-                <Link
-                  href="/our-story#hand-vs-printed-heading"
-                  className="text-primary underline underline-offset-4"
-                >
-                  Six things you can check yourself
+              {product.dyes.length > 0 && (
+                <>
+                  <dt className="text-muted-foreground">Colours</dt>
+                  <dd>
+                    <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                      {product.dyes.map(({ dye }) => (
+                        <li key={dye.id} className="flex items-center gap-1.5">
+                          <span
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-inset ring-foreground/20"
+                            style={{ backgroundColor: dye.hex }}
+                          />
+                          {dye.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </>
+              )}
+              {product.artisan && (
+                <>
+                  <dt className="text-muted-foreground">Painted by</dt>
+                  <dd>
+                    <Link
+                      href={artistHref(product.artisan)}
+                      className="inline-flex items-center py-3 -my-3 underline-offset-4 hover:text-primary hover:underline"
+                    >
+                      {product.artisan}
+                    </Link>
+                  </dd>
+                </>
+              )}
+              <dt className="text-muted-foreground">Made</dt>
+              <dd>
+                Drawn freehand, in natural dyes. Never printed.{' '}
+                <Link href="/our-story#hand-vs-printed-heading" className="whitespace-nowrap text-primary underline-offset-4 hover:underline">
+                  How to tell
                 </Link>
-                . Every piece here went through{' '}
-                <Link href="/process" className="text-primary underline underline-offset-4">
-                  the same twenty-three steps
-                </Link>
-                .
+              </dd>
+            </dl>
+            <div className="mt-4 border-t border-border pt-4">
+              <h2 className="text-sm font-semibold">About this piece</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground lg:line-clamp-4">
+                {product.description.split('\n\n')[0]}
               </p>
             </div>
           </div>
+
+          {/* ---- The buy box ------------------------------------------------- */}
+          <aside
+            aria-label="Buy this piece"
+            className="relative mt-5 rounded-xl border border-border p-4 lg:mt-4 xl:sticky xl:top-28 xl:mt-0"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-2 pr-12">
+              <p className="tabular font-display text-3xl">{formatPrice(product.price)}</p>
+              {onSale && (
+                <p className="tabular text-base text-muted-foreground line-through">
+                  {formatPrice(product.compareAtPrice!)}
+                </p>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Inclusive of all taxes.{' '}
+              {product.price >= site.shipping.freeAbove
+                ? 'Free shipping.'
+                : `Shipping ${formatPrice(site.shipping.flatRate)}.`}
+            </p>
+
+            {!soldOut && (
+              <p className="mt-3 flex items-start gap-2 text-sm">
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>
+                  Delivery usually {site.shipping.domesticDays} from dispatch
+                </span>
+              </p>
+            )}
+
+            <p
+              className={cn(
+                'mt-3 flex items-center gap-2 text-base font-medium',
+                soldOut ? 'text-muted-foreground' : 'text-foreground',
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn('h-2 w-2 rounded-full', soldOut ? 'bg-muted-foreground/60' : 'bg-primary')}
+              />
+              {soldOut ? 'Sold' : product.stock === 1 ? 'One of one — available' : 'Available'}
+            </p>
+
+            {/* `id="purchase"`: the sticky phone bar shows while this is off screen. */}
+            <div id="purchase" className="mt-3">
+              <AddToCart productId={product.id} stock={product.stock} className="w-full" />
+            </div>
+            {!soldOut && (
+              <WishlistButton
+                productId={product.id}
+                initialWishlisted={wishlistIds.has(product.id)}
+                className="absolute right-3 top-3 mt-0 h-10 w-10 justify-center rounded-full border border-border"
+              />
+            )}
+
+            <dl className="mt-4 grid grid-cols-[5rem_minmax(0,1fr)] gap-y-1.5 border-t border-border pt-3 text-xs leading-snug">
+              <dt className="text-muted-foreground">Ships from</dt>
+              <dd>{buyBox.shipsFrom}</dd>
+              <dt className="text-muted-foreground">Sold by</dt>
+              <dd>{buyBox.soldBy}</dd>
+              <dt className="text-muted-foreground">Returns</dt>
+              <dd>{buyBox.returns}</dd>
+              <dt className="text-muted-foreground">Payment</dt>
+              <dd className="flex items-start gap-1">
+                <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                {buyBox.payment}
+              </dd>
+            </dl>
+            <Link
+              href="/contact"
+              className="mt-2 inline-flex min-h-[2.25rem] items-center text-xs text-primary underline-offset-4 hover:underline"
+            >
+              Ask us about this piece
+            </Link>
+          </aside>
         </div>
+
+        {/* ---- The reading, in two columns so no side of the page is empty ---- */}
+        <section className="mt-10 border-t border-border pt-8 lg:mt-12" aria-labelledby="details-heading">
+          <h2 id="details-heading" className="text-display-sm">
+            Product details
+          </h2>
+          <div className="mt-4 grid items-start gap-x-12 lg:grid-cols-2">
+            <Accordion type="multiple" openOnHover className="border-t border-border">
+            {product.description.split('\n\n').length > 1 && (
+              <AccordionItem value="description">
+                <AccordionTrigger>More about this piece</AccordionTrigger>
+                <AccordionContent>
+                  {product.description.split('\n\n').slice(1).map((para, i) => (
+                    <p key={i} className={i > 0 ? 'mt-3' : undefined}>
+                      {para}
+                    </p>
+                  ))}
+                </AccordionContent>
+              </AccordionItem>
+            )}
+
+            {product.motifs.length > 0 && (
+              <AccordionItem value="motif">
+                <AccordionTrigger>The story in the drawing</AccordionTrigger>
+                <AccordionContent>
+                  <ul className="flex flex-col gap-4">
+                    {product.motifs.map(({ motif }) => (
+                      <li key={motif.id}>
+                        <h3 className="font-medium text-foreground">{motif.name}</h3>
+                        <p className="mt-1">{motif.story}</p>
+                        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                          <Link
+                            href={`/heritage/motifs/${motif.slug}`}
+                            className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                          >
+                            About {motif.name}
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                          <Link
+                            href={`/shop?motif=${motif.slug}`}
+                            className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                          >
+                            See other {motif.name} pieces
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
+            )}
+
+            {product.dyes.length > 0 && (
+              <AccordionItem value="colours">
+                <AccordionTrigger>Where the colours come from</AccordionTrigger>
+                <AccordionContent>
+                  <ul className="flex flex-col gap-4">
+                    {product.dyes.map(({ dye }) => (
+                      <li key={dye.id}>
+                        <h3 className="font-medium text-foreground">{dye.name}</h3>
+                        <p className="mt-1">{dye.source}</p>
+                        <Link
+                          href={`/shop?dye=${dye.slug}`}
+                          className="mt-2 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                        >
+                          See other pieces in this colour
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/heritage/colours"
+                    className="mt-4 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                  >
+                    All eight colours and their sources
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </AccordionContent>
+              </AccordionItem>
+            )}
+            </Accordion>
+            <Accordion type="multiple" openOnHover className="border-t border-border max-lg:border-t-0">
+            {(care.length > 0 || product.fabric?.careNote) && (
+                              <AccordionItem value="care">
+                                <AccordionTrigger>Care &amp; washing</AccordionTrigger>
+                                <AccordionContent>
+                                  <ul className="flex list-disc flex-col gap-2 pl-4">
+                                    {care.map((note) => (
+                                      <li key={note}>{note}</li>
+                                    ))}
+                                    {product.fabric?.careNote && <li>{product.fabric.careNote}</li>}
+                                  </ul>
+                                  <Link
+                                    href="/care"
+                                    className="mt-4 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                                  >
+                                    Why naturally dyed cloth is cared for differently
+                                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </Link>
+                                </AccordionContent>
+                              </AccordionItem>
+                            )}
+
+                            {product.fabric && (
+                              <AccordionItem value="fabric">
+                                <AccordionTrigger>About {product.fabric.name}</AccordionTrigger>
+                                <AccordionContent>
+                                  <p>{product.fabric.description}</p>
+                                </AccordionContent>
+                              </AccordionItem>
+                            )}
+
+                            <AccordionItem value="shipping">
+                              <AccordionTrigger>Shipping &amp; returns</AccordionTrigger>
+                              <AccordionContent>
+                                <p>
+                                  Dispatched from {site.location.town}. Delivery across India usually{' '}
+                                  {site.shipping.domesticDays} from dispatch. Free over{' '}
+                                  {formatPrice(site.shipping.freeAbove)}; otherwise{' '}
+                                  {formatPrice(site.shipping.flatRate)}.
+                                </p>
+                                <p className="mt-3">{site.shipping.note}</p>
+                                <p className="mt-3">
+                                  Small variations in line, colour depth and the border repeat are how
+                                  hand painting is identified. They are not defects and are not grounds
+                                  for return — but if a piece arrives damaged or is not what was
+                                  described, write to us and we will make it right.
+                                </p>
+                                <p className="mt-3">
+                                  Changed your mind? A piece can come back within{' '}
+                                  {site.shipping.returnWindowDays} days of delivery if it is unworn,
+                                  unwashed and undamaged.{' '}
+                                  <Link href="/shipping" className="text-primary underline underline-offset-4">
+                                    Full terms
+                                  </Link>
+                                  .
+                                </p>
+                              </AccordionContent>
+                            </AccordionItem>
+            </Accordion>
+          </div>
+        </section>
       </article>
 
       <StickyPurchaseBar
@@ -460,94 +456,33 @@ export default async function ProductPage({ params }: { params: Params }) {
         compareLabel={onSale ? formatPrice(product.compareAtPrice!) : undefined}
       />
 
-      <Suspense fallback={null}>
-        <ReviewSection
-          productId={product.id}
-          reviews={product.reviews}
-          rating={rating}
-          count={product.ratingCount}
-          canReview={reviewEligibility.canReview}
-          ineligibleReason={reviewEligibility.reason}
-        />
-      </Suspense>
-
       {related.length > 0 && (
-        <section className="border-t border-border section-y">
+        <section className="border-t border-border section-y-sm" aria-labelledby="related-heading">
           <div className="container">
-            <h2 className="text-display-sm">
-              {soldOut ? 'Similar pieces still available' : 'Painted in the same tradition'}
+            <h2 id="related-heading" className="text-display-sm">
+              {soldOut ? 'Similar pieces still available' : 'More like this'}
             </h2>
             {soldOut && (
               <p className="mt-2 text-sm text-muted-foreground">
-                This piece has found a home. These are close to it in motif or kind, and can be
-                bought now.{' '}
+                This piece has found a home.{' '}
                 <Link href="/archive" className="text-primary underline underline-offset-4">
                   See the sold archive
                 </Link>
                 .
               </p>
             )}
-            {/* One feature and eight: two columns on a phone, six from `lg`
-                with the feature across two of them and two rows. */}
-            <ul className={cn('mt-7 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6', PRODUCT_GRID_GAP)}>
-              {related.map((p, i) => (
-                <li
-                  key={p.id}
-                  className={cn('flex', i === 0 && related.length > 4 && 'col-span-2 md:row-span-2')}
-                >
+            <ul className={cn('mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6', PRODUCT_GRID_GAP)}>
+              {related.map((p) => (
+                <li key={p.id} className="flex">
                   <ProductCard
                     product={p}
                     wishlisted={wishlistIds.has(p.id)}
                     className="w-full"
-                    sizes={
-                      i === 0 && related.length > 4
-                        ? '(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw'
-                        : '(min-width: 1024px) 16vw, (min-width: 768px) 25vw, 50vw'
-                    }
+                    sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
                   />
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-      )}
-
-      {/* The other kinds of piece the store makes, each type a way in. */}
-      {otherTypes.types.length > 0 && (
-        <section className="border-t border-border bg-cotton-100 section-y dark:bg-card" aria-labelledby="other-types-heading">
-          <div className="container">
-            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <h2 id="other-types-heading" className="text-display-sm">
-                Other kinds of piece
-              </h2>
-              <ul className="flex flex-wrap gap-2" aria-label="Shop by type">
-                {otherTypes.types.map((t) => (
-                  <li key={t.slug}>
-                    <Link
-                      href={`/shop/${t.slug}`}
-                      className="inline-flex min-h-[2.75rem] items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-medium transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:fine)]:min-h-[2.25rem]"
-                    >
-                      {t.name}
-                      <span className="tabular text-xs text-muted-foreground">{t.count}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            {otherTypes.pieces.length > 0 && (
-              <ul className={cn('mt-7 grid grid-cols-2 md:grid-cols-4', PRODUCT_GRID_GAP)}>
-                {otherTypes.pieces.map((p) => (
-                  <li key={p.id} className="flex">
-                    <ProductCard
-                      product={p}
-                      wishlisted={wishlistIds.has(p.id)}
-                      className="w-full"
-                      sizes="(min-width: 768px) 25vw, 50vw"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </section>
       )}
@@ -558,8 +493,16 @@ export default async function ProductPage({ params }: { params: Params }) {
 
       {/* Suppressed on its own page: the current piece is excluded, and with
           fewer than two others left the section does not render at all. */}
+      {/* Reviews close the page; the stars under the name link here. */}
       <Suspense fallback={null}>
-        <RecentlyViewed excludeId={product.id} />
+        <ReviewSection
+          productId={product.id}
+          reviews={product.reviews}
+          rating={rating}
+          count={product.ratingCount}
+          canReview={reviewEligibility.canReview}
+          ineligibleReason={reviewEligibility.reason}
+        />
       </Suspense>
 
       <script

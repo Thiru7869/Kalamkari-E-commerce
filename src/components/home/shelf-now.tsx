@@ -275,10 +275,15 @@ function ShelfPanel({
     motifs: details[p.id]?.motifs ?? [],
   }));
   return (
-    // `reveal` marks the view open on arrival for the scroll-in reveal.
-    <div data-reveal-first={reveal ? '' : undefined}>
+    // Only the view open on arrival gets the scroll-in reveal; switching tabs
+    // must not replay it.
+    reveal ? (
+      <RevealMark>
+        <ShelfShowcase pieces={pieces} />
+      </RevealMark>
+    ) : (
       <ShelfShowcase pieces={pieces} />
-    </div>
+    )
   );
 }
 
@@ -295,10 +300,10 @@ export function ShelfNowSkeleton() {
         ))}
       </div>
       <div className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
-        <Skeleton warm className="aspect-[4/5] sm:aspect-[4/3] lg:aspect-auto" />
-        <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:gap-x-5">
+        <Skeleton warm className="aspect-square sm:aspect-[4/3] lg:aspect-auto" />
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-5">
           {Array.from({ length: SHELF_SIZE }, (_, i) => (
-            <Skeleton warm key={i} className="aspect-square w-full sm:aspect-[4/3]" />
+            <Skeleton warm key={i} className={cn('aspect-square w-full sm:aspect-[4/3]', i >= 4 && 'max-sm:hidden')} />
           ))}
         </div>
       </div>

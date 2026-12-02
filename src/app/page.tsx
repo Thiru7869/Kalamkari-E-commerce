@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HeroCarousel } from '@/components/home/hero-carousel';
 import { ShelfNow, ShelfNowSkeleton, getHeroPieces } from '@/components/home/shelf-now';
@@ -17,10 +17,8 @@ import { KalamBorder } from '@/components/motion/kalam-border';
 import { RecentlyViewed } from '@/components/shop/recently-viewed';
 import { SectionHeader } from '@/components/layout/section-header';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
-import { KalamRule, RegisterRule } from '@/components/motion/kalam-rule';
 import {
   family,
-  familyClothDetail,
   familyGeneration,
   familyGivenName,
   familyHref,
@@ -62,7 +60,6 @@ async function heroSlides(): Promise<{ slides: HeroSlide[]; label: string }> {
         .filter(Boolean)
         .join(' · '),
       href: `/product/${p.slug}`,
-      cta: 'View the piece',
       image: primaryImage(p.images),
       alt: `${p.name} — hand-painted Kalamkari`,
     })),
@@ -113,6 +110,7 @@ async function familyProfiles(): Promise<FamilyProfile[]> {
     return {
       id: m.id,
       name: m.name,
+      late: m.late ?? false,
       initial: parts.length > 1 ? parts[0] : '',
       // Given name only under a thumbnail; the full name is everywhere else.
       givenName: familyGivenName(m),
@@ -123,7 +121,6 @@ async function familyProfiles(): Promise<FamilyProfile[]> {
       biography: m.body[0],
       quote: m.quote,
       photo: familyPhoto(m),
-      cloth: familyClothDetail,
       accent: { bg: m.accent.bg, text: m.accent.text, wash: m.accent.wash },
       href: familyHref(m),
       pieces: pieces[m.id]?.pieces ?? [],
@@ -136,12 +133,12 @@ async function familyProfiles(): Promise<FamilyProfile[]> {
  * The home page, weighted the way the store asked: about seven parts shopping,
  * two parts family, one part craft.
  *
- * Order: hero (the best work on sale, and the terms of buying) → shop by type
- * (and, for a returning visitor, the pieces they opened) → shop by type → on
- * the shelf now → shop by colour → the family → before you buy (their answers)
- * → the craft in one band, which ends back in the shop. Only the hero moves on its own. Painted borders
- * (`KalamBorder`) and the register band mark where the page turns from the
- * shop to the household. Every piece, price and count is read from the
+ * Order: hero (the best work on sale, and the terms of buying) → for a
+ * returning visitor, the pieces they opened → shop by type → on the shelf now
+ * → shop by colour → the craft in one band → the family → before you order,
+ * which ends back in the shop. Shopping stays together at the top and the last
+ * doubts are answered last. Only the hero moves on its own. A painted border
+ * (`KalamBorder`) closes the hero. Every piece, price and count is read from the
  * catalogue through the shop's own queries; every line of copy from
  * `src/content`.
  *
@@ -154,8 +151,8 @@ export default async function HomePage() {
     <>
       {/* 1 · Hero */}
       <section className="bg-cotton-100 dark:bg-card" aria-labelledby="home-heading">
-        {/* Three grid items. Below `lg` they stack as photograph, text, proof,
-            so a piece and its price are the first thing a phone shows. From `lg`
+        {/* Three grid items. Below `lg` they stack as text, photograph, proof, so
+            a phone opens on what this is and the way into the shop. From `lg`
             the photograph takes the larger column and spans every row, and
             text and proof sit together beside it, centred by the two `1fr`
             rows around them. */}
@@ -163,11 +160,10 @@ export default async function HomePage() {
           <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:max-w-xl">
             <p className="eyebrow hero-in">{homeHero.eyebrow}</p>
             {/* Never hidden — it can be the LCP on a phone — so it only settles
-                a fraction of an em, and the kalam rule is drawn in after it. */}
+                a fraction of an em. */}
             <h1 id="home-heading" className="hero-rise mt-4 text-display-lg lg:[@media(max-height:800px)]:text-display-md">
               {homeHero.heading}
             </h1>
-            <KalamRule className="hero-rule mt-5" />
             <p className="mt-5 text-body-lg text-muted-foreground">{homeHero.lead}</p>
 
             <div
@@ -196,28 +192,26 @@ export default async function HomePage() {
 
           </div>
 
-          <div className="order-first min-w-0 lg:order-none lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-center">
+          <div className="min-w-0 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-center">
             <HeroCarousel slides={hero.slides} label={hero.label} />
           </div>
 
           <div className="min-w-0 lg:col-start-1 lg:row-start-3 lg:max-w-xl">
-            {/* Four reasons to trust the shop, each a figure the site already
-                states and each a link to the page that defends it. */}
+            {/* Four terms of buying, each stated plainly and each a link to
+                the page that sets it out. */}
             <ul
               aria-label="Why buy here"
-              className="hero-in grid grid-cols-2 gap-x-6 gap-y-5 border-t border-border/80 pt-6 sm:grid-cols-4 sm:gap-x-5 lg:mt-7 lg:[@media(max-height:800px)]:mt-5 lg:[@media(max-height:800px)]:pt-4"
+              className="hero-in grid grid-cols-1 gap-x-6 gap-y-1 border-t border-border/80 pt-4 sm:grid-cols-2 lg:mt-7 lg:[@media(max-height:800px)]:mt-5 lg:[@media(max-height:800px)]:pt-3"
               style={{ '--i': 3 } as React.CSSProperties}
             >
               {homeHero.proof.map((item) => (
                 <li key={item.href} className="min-w-0">
                   <Link
                     href={item.href}
-                    className="group/proof block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-cotton-100 dark:focus-visible:ring-offset-card"
+                    className="group/proof inline-flex min-h-[2.25rem] items-center gap-2 rounded-sm text-sm leading-snug text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-[2.75rem]"
                   >
-                    <span className="block font-display text-2xl leading-none text-foreground transition-colors group-hover/proof:text-primary xl:text-[1.75rem]">
-                      {item.value}
-                    </span>
-                    <span className="mt-2 block text-sm leading-snug text-muted-foreground">
+                    <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+                    <span>
                       {item.text}
                       {'price' in item && item.price ? ` ${formatPrice(item.price)}` : ''}
                     </span>
@@ -276,16 +270,16 @@ export default async function HomePage() {
         <ShopByColour />
       </Suspense>
 
-      {/* The page turns from the shop to the household. */}
-      <RegisterRule motif="flower" />
+      {/* 5 · The craft, in one band: how the colours and pieces above are made. */}
+      <CraftBand />
 
-      {/* 5 · Family: who made the pieces just seen, with their own work */}
-      <section className="section-y-sm" aria-labelledby="family-heading">
+      {/* 6 · Family: the people who do that work, with their own pieces */}
+      <section className="section-y-sm bg-cotton-100 dark:bg-card" aria-labelledby="family-heading">
         <div className="container">
           <SectionHeader
             reveal
-            eyebrow="Our family"
-            title="One household, one workshop"
+            eyebrow={site.location.town}
+            title="Our family"
             id="family-heading"
             action={{ label: 'The family’s story', href: '/our-story' }}
           />
@@ -295,12 +289,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6 · Before you buy: the family's own answers to what a buyer asks,
-          from faq.ts, read once the reader has met them. */}
+      {/* 7 · Before you order: the last doubts, answered from faq.ts. The page
+          ends here, with one more way into the shop. */}
       <BeforeYouBuy />
-
-      {/* 7 · The craft, in one band; it ends back in the shop. */}
-      <CraftBand />
 
       {/* Structured data: the store as a local business. */}
       <script

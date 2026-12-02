@@ -78,7 +78,7 @@ export function ReviewSection({
   return (
     <section
       id="reviews"
-      className="scroll-mt-24 border-t border-border bg-cotton-100 section-y dark:bg-card"
+      className="scroll-mt-24 border-t border-border bg-cotton-100 section-y-sm dark:bg-card"
     >
       <div className="container">
         <div className="flex flex-wrap items-end justify-between gap-6">
@@ -214,7 +214,7 @@ export function ReviewSection({
             ))}
           </ul>
         ) : (
-          <p className="mt-8 max-w-md text-muted-foreground">
+          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
             Nobody has written about this piece yet. If you have bought from the store,
             we would genuinely like to know how the cloth has worn.
           </p>

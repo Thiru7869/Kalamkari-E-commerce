@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ZoomIn } from 'lucide-react';
+
 import { useLightbox, ExpandHint } from '@/components/ui/lightbox';
 import { cn } from '@/lib/utils';
 
@@ -45,7 +45,13 @@ export function ProductGallery({
   images,
   name,
   alts,
+  fit = false,
 }: {
+  /**
+   * From `lg`, size the gallery to the window (the product page's first screen)
+   * instead of a 3:4 picture; the full piece is one tap away in full screen.
+   */
+  fit?: boolean;
   images: string[];
   name: string;
   /** Per-image alt text the store wrote, by position; empty entries fall back to the default. */
@@ -192,11 +198,11 @@ export function ProductGallery({
       </div>
 
       {/* Desktop: main image + thumbnails */}
-      <div className="hidden md:flex md:gap-4">
+      <div className={cn('hidden md:flex md:gap-4', fit && 'lg:h-[clamp(26rem,calc(100svh-12rem),56rem)]')}>
         {list.length > 1 && (
-          <ul className="flex w-20 shrink-0 flex-col gap-3">
+          <ul className="flex w-16 shrink-0 flex-col gap-2.5 lg:min-h-0 xl:w-20">
             {list.map((src, i) => (
-              <li key={src}>
+              <li key={src} className={cn(fit && 'lg:max-h-24 lg:min-h-0 lg:flex-1')}>
                 <button
                   type="button"
                   onClick={() => setActive(i)}
@@ -210,6 +216,7 @@ export function ProductGallery({
                     'relative block aspect-[5/6] w-full overflow-hidden rounded-sm border-2 transition-colors',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     i === active ? 'border-primary' : 'border-transparent hover:border-border',
+                    fit && 'lg:aspect-auto lg:h-full',
                   )}
                 >
                   <Image src={src} alt="" fill sizes="80px" className="object-cover" />
@@ -222,7 +229,10 @@ export function ProductGallery({
         <div
           onPointerMove={onPointerMove}
           onPointerLeave={onPointerLeave}
-          className="group relative aspect-[3/4] flex-1 overflow-hidden rounded-sm bg-cotton-300"
+          className={cn(
+            'group relative aspect-[3/4] flex-1 overflow-hidden rounded-sm bg-cotton-300',
+            fit && 'lg:aspect-auto lg:h-full',
+          )}
         >
           {/*
             The moving layer is a wrapper, not the `Image`.
@@ -246,33 +256,16 @@ export function ProductGallery({
             />
           </div>
 
-          {/*
-            The full-screen control, over the zoom surface.
-
-            Deliberately a small button in the corner rather than the whole
-            picture being clickable: the picture is already doing something on
-            pointer-down-and-move, and a click target that covers a zoom
-            surface fires every time somebody finishes inspecting a detail.
-          */}
+          {/* The whole picture opens the large view; nothing needs to say so. */}
           <button
             type="button"
             onClick={() => lightbox.open(active)}
-            className="absolute bottom-3 right-3 z-10 inline-flex h-11 items-center gap-2 rounded-sm border border-cotton-100/30 bg-kasim-950/55 px-3 text-cotton-50 backdrop-blur-sm transition-colors hover:bg-kasim-950/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cotton-100/70"
+            className="absolute inset-0 z-10 cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            <ZoomIn className="h-4 w-4" aria-hidden="true" />
-            <span className="font-inscription text-label uppercase tracking-[0.14em]">
-              Full screen
-            </span>
+            <span className="sr-only">View larger</span>
           </button>
         </div>
       </div>
-
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        Photographed in daylight, unretouched.{' '}
-        {zoomable && <>Hover the picture to look closely at the line. </>}
-        Natural dyes vary between pieces and screens vary between devices — the cloth in
-        your hand will be close to this, not identical to it.
-      </p>
 
       {lightbox.view}
     </div>

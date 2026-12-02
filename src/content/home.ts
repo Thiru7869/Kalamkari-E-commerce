@@ -16,8 +16,6 @@ export type HeroSlide = {
   /** One short line under the title: price and availability, or a blurb. */
   detail: string;
   href: string;
-  /** The link text, e.g. "View the piece" or "See sarees". */
-  cta: string;
   image: string;
   alt: string;
 };
@@ -36,7 +34,6 @@ export const homeCategorySlides: HeroSlide[] = [
     title: 'Sarees',
     detail: 'Painted end to end, pallu to border.',
     href: '/types/sarees',
-    cta: 'See sarees',
     image: '/images/products/hero-sarees.jpg',
     alt: 'Hand-painted Kalamkari sarees',
   },
@@ -45,7 +42,6 @@ export const homeCategorySlides: HeroSlide[] = [
     title: 'Dupattas & Chunnis',
     detail: 'The same cloth, by either name.',
     href: '/types/dupattas',
-    cta: 'See dupattas',
     image: '/images/products/hero-dupattas.jpg',
     alt: 'Hand-painted Kalamkari dupattas',
   },
@@ -54,7 +50,6 @@ export const homeCategorySlides: HeroSlide[] = [
     title: 'Blouse Pieces',
     detail: 'Stitched or unstitched.',
     href: '/types/blouse-pieces',
-    cta: 'See blouse pieces',
     image: '/images/products/hero-blouses.jpg',
     alt: 'Hand-painted Kalamkari blouse pieces',
   },
@@ -63,7 +58,6 @@ export const homeCategorySlides: HeroSlide[] = [
     title: 'Paintings',
     detail: 'Narrative panels and framed work.',
     href: '/types/paintings',
-    cta: 'See paintings',
     image: '/images/products/hero-paintings.jpg',
     alt: 'Hand-painted Kalamkari narrative panels',
   },
@@ -72,21 +66,19 @@ export const homeCategorySlides: HeroSlide[] = [
     title: 'Home Decor',
     detail: 'Cushions, runners, bedspreads.',
     href: '/types/home-decor',
-    cta: 'See home decor',
     image: '/images/products/hero-home-decor.jpg',
     alt: 'Hand-painted Kalamkari home furnishings',
   },
 ];
 
 export const homeHero = {
-  eyebrow: `One of one · from ${site.location.town}`,
-  heading: 'Hand-painted sarees, dupattas and panels',
+  eyebrow: `A family workshop in ${site.location.town}`,
+  heading: 'Painted by hand. Coloured by nature.',
   /**
-   * The shopping promise first; the craft in one clause. Every clause is
-   * stated elsewhere on the site (`whatIsKalamkari`, `process.ts`, the
-   * one-of-one FAQ).
+   * The family speaking, in everyday words (the store's wish, 2026-12-01):
+   * hand-painted only, natural colours only, one of each.
    */
-  lead: 'Every piece is drawn by hand in our family workshop and coloured with natural dyes. There is only one of each — when it sells, it is gone.',
+  lead: 'We paint every Kalamkari piece by hand and use only natural colours. No two are the same, so each saree, dupatta or painting you see here is the only one.',
   /**
    * Four reasons to buy here, each a term the site already states and each
    * linking to the page that sets it out: shipping and returns from
@@ -95,10 +87,10 @@ export const homeHero = {
    * threshold is money, so the page formats it; nothing here divides by 100.
    */
   proof: [
-    { value: 'Free', text: 'shipping in India above', href: '/shipping', price: site.shipping.freeAbove },
-    { value: `${site.shipping.returnWindowDays} days`, text: 'to return an unworn piece', href: '/shipping#returns' },
-    { value: '1 of 1', text: 'every piece, never reprinted', href: '/archive' },
-    { value: 'UPI', text: 'cards and net banking, paid securely', href: '/faq#buying' },
+    { text: 'Free shipping in India above', href: '/shipping', price: site.shipping.freeAbove },
+    { text: `${site.shipping.returnWindowDays} days to return an unworn piece`, href: '/shipping#returns' },
+    { text: 'One of one, never reprinted', href: '/archive' },
+    { text: 'UPI, cards and net banking', href: '/faq#buying' },
   ],
   /** The second way in: what has just come off the line. */
   learnMore: {
@@ -106,12 +98,13 @@ export const homeHero = {
     href: '/collections/new-arrivals',
   },
   /**
-   * Who made it, under the buttons. Every name is in `homeFamilyNote`: the two
-   * founders and their three children.
+   * Who started it, under the buttons. M Muni Reddy has died and M
+   * Rajeshwaramma has not (the store, 2026-12-01): "late" sits on his name
+   * alone, and nothing here may speak of him in the present tense.
    */
   signature: {
-    text: 'Painted in one household — M Muni Reddy, M Rajeshwari and their three children.',
-    link: { label: 'Meet the family', href: '/our-story' },
+    text: 'M Rajeshwaramma started this work with her husband, the late M Muni Reddy. Today their children help carry it forward.',
+    link: { label: 'Meet our family', href: '/our-story' },
   },
   /** The carousel's name when it shows the store's best (signed) work. */
   carouselLabel: 'Best works',
@@ -122,7 +115,7 @@ export const homeHero = {
 /** "Shop by type": the five kinds of piece, under the hero. */
 export const homeShopByType = {
   eyebrow: 'Shop by type',
-  heading: 'What would you like to wear, or hang?',
+  heading: 'Find your piece',
 } as const;
 
 /**
@@ -145,7 +138,7 @@ export const homeShelfTabs: {
   {
     id: 'new',
     label: 'New arrivals',
-    blurb: 'The pieces most recently finished in the workshop.',
+    blurb: 'Our latest finished work.',
     link: { label: 'Everything, newest first', href: '/shop?sort=newest' },
   },
   {
@@ -156,13 +149,13 @@ export const homeShelfTabs: {
     */
     id: 'popular',
     label: 'Most popular',
-    blurb: 'The pieces opened most often by visitors to the store.',
+    blurb: 'What visitors look at most.',
     link: { label: 'See everything on the shelf', href: '/shop' },
   },
   {
     id: 'under',
     label: 'Under ₹15,000',
-    blurb: 'Pieces under ₹15,000, newest first — the easiest place to start, or to choose a gift.',
+    blurb: 'Pieces under ₹15,000, newest first. A good place to start, or to find a gift.',
     link: { label: 'Everything under ₹15,000', href: `/shop?max=${1_500_000 - 1}&sort=newest` },
   },
   {
@@ -173,7 +166,7 @@ export const homeShelfTabs: {
     */
     id: 'work',
     label: 'Most hand-work',
-    blurb: 'The pieces with the most recorded days of drawing and dyeing.',
+    blurb: 'The pieces that took us the most days.',
     link: { label: 'Everything, most hand-work first', href: '/shop?sort=craft' },
   },
 ];
@@ -181,8 +174,8 @@ export const homeShelfTabs: {
 /** The product rail under the hero. The count beside the heading is live. */
 export const homeShelf = {
   eyebrow: 'Ready to send',
-  heading: 'On the shelf now',
-  lead: 'Each piece takes weeks, so the store holds only a few at a time. When one finds a home it moves to the archive.',
+  heading: 'Available now',
+  lead: 'Each piece takes time to paint, so we only have a few at once.',
   empty: {
     heading: 'Nothing is on the shelf right now',
     body: 'Every finished piece has found a home. New work is added as it comes off the line — the archive shows what has been made.',
@@ -194,12 +187,14 @@ export const homeCollections = {
   heading: 'Three ways into the work',
 } as const;
 
-/** The heritage note and the colour explorer, one section. */
-export const homeCraft = {
-  eyebrow: 'Shop by colour',
-  dyesHeading: 'Choose a piece by its dye',
-  dyesLead:
-    'Eight natural dyes, every one made in the workshop. Choose a colour to see the pieces on sale in it now.',
+/**
+ * The colours section: the heading over the same dye pots the type pages show.
+ * Each colour's account is `colourStories` in process.ts; nothing is retyped.
+ */
+export const homeColours = {
+  eyebrow: 'Colours',
+  title: 'The colours on these pieces',
+  lead: 'Every colour here was boiled, fermented or dipped from something that grew or rusted. Choose one to see how it is made.',
 } as const;
 
 /**
@@ -219,34 +214,26 @@ export const homeCraft = {
  */
 /**
  * The craft, in one band near the foot of the home page: about a tenth of it.
- * The photograph is the workshop's own; the stage names and the step count
- * are read from `process.ts` by the component.
+ * The stage names and the step count are read from `process.ts` by the
+ * component. Nothing here says where or by whom the film was made.
  */
 /**
  * "Before you buy": the questions a buyer has at the point of deciding,
  * answered from `faq.ts` (`homeBuyingFaqs`). Nothing here answers anything.
  */
 export const homeBeforeYouBuy = {
-  eyebrow: 'Before you buy',
-  heading: 'What people ask before they order',
-  lead: 'One of each piece exists, so the family would rather answer a question now than take a piece back later.',
-  /** Three facts from the answers beside them (colour-on-screen, payment, care). */
-  facts: [
-    'Photographed in daylight, without colour correction',
-    'Card details go to Razorpay and never reach this site',
-    'Washed in cold water with mild soap, never wrung',
-  ],
-  all: { label: 'Every question we are asked', href: '/faq' },
-  ask: { label: 'Ask us something else', href: '/contact' },
+  heading: 'Before you order',
+  lead: 'There is only one of each piece, so please ask us anything before you buy.',
+  shop: { label: 'Shop all pieces', href: '/shop' },
+  all: { label: 'See all questions', href: '/faq' },
+  ask: { label: 'Ask us a question', href: '/contact' },
 } as const;
 
 export const homeCraftBand = {
-  eyebrow: 'How it is made',
-  heading: 'Drawn with a pen. Dyed with plants.',
-  lead: (steps: number) =>
-    `Every piece goes through the same ${steps} steps by hand, in six stages, in this order.`,
-  image: '/images/store/welcome-artisan.jpg',
-  imageAlt: 'M Viswanath Reddy drawing a Kalamkari panel freehand with a bamboo pen in Srikalahasti',
+  heading: 'How we make it',
+  lead: (steps: number) => `Every piece goes through ${steps} steps, all done by hand.`,
+  video: '/video/opening.mp4',
+  videoLabel: 'Film of a Kalamkari drawing and a bamboo pen',
   links: [
     { label: `The ${totalSteps} steps`, href: '/process' },
     { label: 'The craft', href: '/heritage' },

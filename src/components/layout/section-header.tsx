@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { KalamRule } from '@/components/motion/kalam-rule';
 import { RevealMark } from '@/components/motion/reveal-on-scroll';
 
 /**
@@ -28,10 +27,9 @@ export function SectionHeader({
   reveal = false,
 }: {
   /**
-   * The kalam-ruled reveal (home page): a kalam rule under the heading, and —
-   * when the header starts below the fold — the heading rising out of a mask
-   * and the rule drawn after it. Off by default, so every other page renders
-   * exactly as it did.
+   * The home page's reveal: when the header starts below the fold, the heading
+   * rises out of a mask. Off by default, so every other page renders exactly
+   * as it did.
    */
   reveal?: boolean;
   eyebrow?: string;
@@ -68,9 +66,6 @@ export function SectionHeader({
         >
           {reveal ? <span className="kalam-heading-text">{title}</span> : title}
         </Heading>
-        {reveal && (
-          <KalamRule className={cn('mt-4', align === 'center' && 'mx-auto')} />
-        )}
         {lead && (
           <p
             className={cn(

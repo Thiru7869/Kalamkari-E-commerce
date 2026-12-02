@@ -15,8 +15,8 @@ if (!isProductionDeployment()) {
   console.log('[check-env] not a production deployment; skipping.');
 } else {
   try {
-    assertProductionEnv(process.env, site.business);
-    console.log('[check-env] production configuration looks sound.');
+    assertProductionEnv(process.env, site.business, { prelaunch: site.prelaunch });
+    console.log('[check-env] no blocking production problems.');
   } catch (error) {
     console.error(`\n[check-env] ${error instanceof Error ? error.message : error}\n`);
     process.exit(1);

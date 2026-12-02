@@ -34,31 +34,27 @@ export type ShowcasePiece = {
 // The window is fetched when first opened, not with the home page.
 const QuickView = dynamic(() => import('./quick-view').then((m) => m.QuickView), { ssr: false });
 
+/** How long a resting mouse waits on a piece before its quick view opens. */
+const REST_OPEN = 1500;
+
 /** A plain click opens the quick view; a new-tab click keeps the link. */
 function plainClick(e: React.MouseEvent) {
   return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 }
 
-/** How long a mouse rests on a grid piece before its quick view opens. */
-const HOVER_OPEN = 1000;
-
-/*
- * One row's picture height, from the window, so the grid's three rows — and
- * with them the whole view — fit one screen. The large frame takes the grid's
- * height (its column stretches to the row); on a window too short for that it
- * is capped at the window and stays put (`sticky`) while the grid scrolls.
- */
-// Inline CSS, not a Tailwind class: the spaces around `-` are required.
-const ROW = 'clamp(5rem, calc((100svh - 37rem) / 3), 12rem)';
-
 /**
  * One view of the shelf: a large frame on the left showing one of the view's
- * pieces, and all of them in a 3 × 3 grid beside it. The frame does not move on
+ * pieces, and all of them in a 3 × 3 grid beside it. The grid's pictures keep
+ * 4:3 whatever the window's height: sized to fit one screen, they became strips
+ * too flat to recognise a piece by. The large frame is capped at the window and
+ * stays put (`sticky`) while a taller grid scrolls. The frame does not move on
  * its own (the hero is the one thing on the home page that does).
- * Hovering or focusing a piece in the grid shows it in the frame; resting the
- * mouse on it for a second, a click, or Enter opens its quick view. The change is
- * not announced. Every piece is in the grid as a link, so nothing exists only in the
- * frame.
+ * Hovering or focusing a piece in the grid shows it in the frame. A click or
+ * Enter opens its quick view, and so does a mouse that rests on it for
+ * `REST_OPEN` (any movement, leaving, scrolling or a press starts the wait
+ * again; touch and keyboard never open it this way). The change is not announced. Every
+ * piece is in the grid as a link. A phone shows four, two across, so names and
+ * prices can be read; "See all" lists the rest.
  */
 export function ShelfShowcase({ pieces, eager = false }: { pieces: ShowcasePiece[]; eager?: boolean }) {
   const [active, setActive] = useState(0);
@@ -67,61 +63,22 @@ export function ShelfShowcase({ pieces, eager = false }: { pieces: ShowcasePiece
   // The window has no Radix trigger, so it hands focus back to whatever opened it.
   const opener = useRef<HTMLElement | null>(null);
   const openView = (p: ShowcasePiece, from: HTMLElement) => {
-    clearHover();
     opener.current = from;
     setViewing(p);
     setViewOpen(true);
   };
 
-  /*
-    Resting a mouse on a grid piece for a second opens its quick view.
-    Passing over the grid opens nothing (leaving cancels the timer), only a
-    pointer that can hover does it, and the piece just closed is not reopened
-    by the pointer still resting on it: it has to leave first.
-  */
-  const hoverTimer = useRef<number | undefined>(undefined);
-  const justClosed = useRef<string | null>(null);
-  const clearHover = () => window.clearTimeout(hoverTimer.current);
-  /*
-    Only the mouse moving arms it. Scrolling slides pieces under a pointer that
-    has not moved, which fires pointerenter (and, in some browsers, a synthetic
-    move with no distance); neither counts, and any scroll disarms a pending
-    timer and blocks arming for a moment after it.
-  */
-  const armedFor = useRef<string | null>(null);
-  const lastScroll = useRef(0);
-  const hoverIn = (p: ShowcasePiece, e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse' || viewOpen || justClosed.current === p.id) return;
-    if (e.movementX === 0 && e.movementY === 0) return;
-    if (performance.now() - lastScroll.current < 400) return;
-    if (armedFor.current === p.id) return;
-    const target = e.currentTarget.querySelector<HTMLElement>('a') ?? e.currentTarget;
-    clearHover();
-    armedFor.current = p.id;
-    hoverTimer.current = window.setTimeout(() => {
-      armedFor.current = null;
-      openView(p, target);
-    }, HOVER_OPEN);
+  const rest = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(rest.current), []);
+  const stopWaiting = () => window.clearTimeout(rest.current);
+  const startWaiting = (p: ShowcasePiece, e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse' || viewOpen) return;
+    const link = e.currentTarget.querySelector('a');
+    window.clearTimeout(rest.current);
+    rest.current = window.setTimeout(() => {
+      if (link) openView(p, link);
+    }, REST_OPEN);
   };
-  useEffect(() => {
-    const onScroll = () => {
-      lastScroll.current = performance.now();
-      window.clearTimeout(hoverTimer.current);
-      armedFor.current = null;
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('wheel', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('wheel', onScroll);
-    };
-  }, []);
-  const hoverOut = (p: ShowcasePiece) => {
-    clearHover();
-    armedFor.current = null;
-    if (!viewOpen && justClosed.current === p.id) justClosed.current = null;
-  };
-  useEffect(() => clearHover, []);
 
   if (pieces.length === 0) return null;
   const main = pieces[active] ?? pieces[0];
@@ -135,8 +92,8 @@ export function ShelfShowcase({ pieces, eager = false }: { pieces: ShowcasePiece
       className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8"
     >
       {/* ---- The large frame -------------------------------------------------- */}
-      <div className="min-w-0">
-        <div className="relative flex aspect-[4/5] flex-col overflow-hidden rounded-sm bg-muted max-sm:-mx-5 max-sm:rounded-none sm:aspect-[4/3] lg:sticky lg:top-24 lg:aspect-auto lg:h-[min(100%,calc(100svh-7rem))]">
+      <div className="reveal-item min-w-0">
+        <div className="relative flex aspect-square flex-col overflow-hidden rounded-xl bg-muted max-sm:-mx-5 max-sm:rounded-none sm:aspect-[4/3] lg:sticky lg:top-[calc(0.75rem+var(--shelf-head,1rem))] lg:aspect-auto lg:h-[min(100%,calc(100svh-1.75rem-var(--shelf-head,1rem)))]">
           {pieces.map((p, i) => (
             <Image
               key={p.id}
@@ -191,7 +148,7 @@ export function ShelfShowcase({ pieces, eager = false }: { pieces: ShowcasePiece
           </div>
 
           {/* One segment per piece: where the frame is in the view. */}
-          <div aria-hidden="true" className="absolute inset-x-5 top-4 flex gap-1 sm:inset-x-6">
+          <div aria-hidden="true" className="absolute inset-x-5 top-4 flex gap-1 max-sm:hidden sm:inset-x-6">
             {pieces.map((p, i) => (
               <span key={p.id} className="h-0.5 flex-1 overflow-hidden rounded-full bg-cotton-50/35">
                 <span
@@ -212,10 +169,7 @@ export function ShelfShowcase({ pieces, eager = false }: { pieces: ShowcasePiece
       {viewing && <QuickView
           piece={viewing}
           open={viewOpen}
-          onOpenChange={(o) => {
-            setViewOpen(o);
-            if (!o) justClosed.current = viewing.id;
-          }}
+          onOpenChange={setViewOpen}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             opener.current?.focus();
@@ -225,15 +179,18 @@ export function ShelfShowcase({ pieces, eager = false }: { pieces: ShowcasePiece
       {/* ---- Every piece of the view ---------------------------------------- */}
       <ul
         aria-label="Pieces"
-        className="grid min-w-0 grid-cols-3 gap-x-3 gap-y-5 sm:gap-x-5 lg:gap-y-5"
+        className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-5 lg:gap-y-5"
       >
         {pieces.map((p, i) => (
           <li
             key={p.id}
-            className="flex min-w-0 flex-col"
+            className={cn('reveal-item flex min-w-0 flex-col', i >= 4 && 'max-sm:hidden')}
+            style={{ '--i': i + 1 } as React.CSSProperties}
             onPointerEnter={() => setActive(i)}
-            onPointerMove={(e) => hoverIn(p, e)}
-            onPointerLeave={() => hoverOut(p)}
+            onPointerMove={(e) => startWaiting(p, e)}
+            onPointerLeave={stopWaiting}
+            onPointerDown={stopWaiting}
+            onWheel={stopWaiting}
             onFocus={() => setActive(i)}
           >
             <div className="group relative">
@@ -248,16 +205,15 @@ export function ShelfShowcase({ pieces, eager = false }: { pieces: ShowcasePiece
             >
               <span
                 className={cn(
-                  'relative block aspect-square overflow-hidden rounded-sm bg-muted ring-offset-2 ring-offset-background transition-shadow sm:aspect-[4/3] lg:aspect-auto lg:h-[var(--row-h)]',
+                  'relative block aspect-square overflow-hidden rounded-lg bg-muted ring-offset-2 ring-offset-background transition-shadow sm:aspect-[4/3]',
                   i === active && 'ring-2 ring-primary',
                 )}
-                style={{ ['--row-h' as string]: ROW }}
               >
                 <Image
                   src={p.image}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 17vw, 31vw"
+                  sizes="(min-width: 1024px) 17vw, (min-width: 640px) 31vw, 46vw"
                   className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.04]"
                 />
               </span>

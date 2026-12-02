@@ -81,7 +81,7 @@ const evidence = [
 export const metadata: Metadata = {
   title: 'Our story — the family behind the kalam',
   description:
-    'M Muni Reddy, M Rajeshwari, M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — a Srikalahasti family painting Kalamkari the long way, with natural dyes only.',
+    'M Muni Reddy, M Rajeshwaramma, M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — a Srikalahasti family painting Kalamkari the long way, with natural dyes only.',
   alternates: { canonical: '/our-story' },
   openGraph: { images: ['/images/og/our-story.jpg'] },
 };
@@ -196,7 +196,7 @@ export default async function OurStoryPage() {
                 One household, holding one part of a craft
               </h2>
               <p className="mt-5 leading-relaxed text-muted-foreground">
-                The store was founded by M Muni Reddy and M Rajeshwari and takes its name
+                The store was founded by M Muni Reddy and M Rajeshwaramma and takes its name
                 from their daughter. It works alongside roughly forty other artisans in the{' '}
                 {site.location.town} cluster.
               </p>

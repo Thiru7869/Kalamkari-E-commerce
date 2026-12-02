@@ -64,7 +64,7 @@ const matching: { id: string; keywords: string[] }[] = [
     id: 'the-family',
     keywords: [
       'who', 'family', 'artist', 'artisan', 'who makes', 'viswanath', 'award',
-      'muni reddy', 'rajeshwari', 'vijaya lakshmi', 'muniratnamma', 'about you',
+      'muni reddy', 'rajeshwari', 'rajeshwaramma', 'vijaya lakshmi', 'muniratnamma', 'about you',
     ],
   },
   {

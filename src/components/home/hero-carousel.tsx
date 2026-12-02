@@ -247,11 +247,11 @@ export function HeroCarousel({ slides, label }: { slides: HeroSlide[]; label: st
         <div
           ref={sheet}
           aria-hidden="true"
-          className="hero-sheet absolute -bottom-2 -right-2 left-2 top-2 rounded-[1.75rem] border border-border sm:-bottom-3.5 sm:-right-3.5 sm:left-3.5 sm:top-3.5"
+          className="hero-sheet absolute -bottom-2 -right-2 left-2 top-2 rounded-xl border border-border sm:-bottom-3.5 sm:-right-3.5 sm:left-3.5 sm:top-3.5"
         />
       <div
         ref={plane}
-        className="relative overflow-hidden rounded-[1.75rem] border border-border bg-cotton-300 shadow-[0_30px_60px_-40px_rgb(0_0_0/0.55)]"
+        className="relative overflow-hidden rounded-xl border border-border bg-cotton-300 shadow-[0_30px_60px_-40px_rgb(0_0_0/0.55)]"
       >
         {/* A scrolling strip with no links in it: focusable, so a keyboard
             can scroll it with the arrow keys (WCAG 2.1.1; axe
@@ -363,21 +363,21 @@ export function HeroCarousel({ slides, label }: { slides: HeroSlide[]; label: st
           {/* Keyed inside the live region, never on it: the region itself
               must persist for the change to be announced, once, whole. */}
           <div key={index} className={cn('min-w-0', view.dir && `caption-from-${view.dir}`)}>
-            {/* Two lines, reserved on a phone so the caption's height does not
-                jump between slides; never cut mid-word with an ellipsis. */}
-            <p className="line-clamp-2 min-h-[2.75em] font-display text-lg leading-snug [text-wrap:balance] sm:min-h-0">
-              {current.title}
-            </p>
-            <p className="mt-0.5 text-sm text-muted-foreground">{current.detail}</p>
+            {/* The caption is the link: name and price lead to the piece. */}
             <Link
               href={current.href}
-              className="group/cta mt-1.5 inline-flex min-h-[2.75rem] items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group/cta block min-h-[2.75rem] rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
             >
-              {current.cta}
-              <ArrowRight
-                className="h-4 w-4 transition-transform duration-200 motion-safe:group-hover/cta:translate-x-0.5"
-                aria-hidden="true"
-              />
+              {/* Two lines, reserved on a phone so the caption's height does not
+                  jump between slides; never cut mid-word with an ellipsis. */}
+              <span className="line-clamp-2 min-h-[2.75em] font-display text-lg leading-snug underline-offset-4 [text-wrap:balance] group-hover/cta:underline sm:min-h-0">
+                {current.title}
+                <ArrowRight
+                  className="ml-1.5 inline h-4 w-4 align-[-0.125em] text-primary transition-transform duration-200 motion-safe:group-hover/cta:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">{current.detail}</span>
             </Link>
           </div>
         </div>

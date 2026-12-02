@@ -339,8 +339,10 @@ const config: Config = {
       */
       transitionTimingFunction: {
         swift: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
-        // The home page's motion curve (globals.css, "Phase 1 motion").
+        // The home page's motion curve (globals.css, "Phase 1 motion"): things arriving.
         kalam: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        // Things changing size in place (family panels, answers): eased at both ends.
+        glide: 'cubic-bezier(0.45, 0, 0.15, 1)',
       },
       transitionDuration: {
         swift: '250ms',

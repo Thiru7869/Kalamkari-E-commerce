@@ -8,6 +8,7 @@ import { AnalyticsLoader } from '@/components/providers/analytics-loader';
 import { analyticsEnabled } from '@/lib/analytics';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
+import { FooterGate } from '@/components/layout/footer-gate';
 import { Suspense } from 'react';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { BagCount } from '@/components/layout/tab-bar-bag-count';
@@ -191,7 +192,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main id="main" className="min-h-[60vh] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
               <PageTransition>{children}</PageTransition>
             </main>
-            <SiteFooter />
+            <FooterGate>
+              <SiteFooter />
+            </FooterGate>
             <MobileTabBar
               bagCount={
                 <Suspense fallback={null}>

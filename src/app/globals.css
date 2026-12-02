@@ -630,12 +630,9 @@ html.lenis body {
   /* ---- 1 · Kalam-ruled heading ------------------------------------------- */
 
   /* Hero: the headline is never hidden (it can be the LCP on a phone), so it
-     only settles a fraction of an em; the rule under it is drawn in after. */
+     only settles a fraction of an em. */
   .hero-rise {
     animation: heading-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .hero-rule {
-    animation: kalam-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
   }
 
   /* Section headings: rise out of a mask, then the rule is drawn. The mask's
@@ -663,6 +660,20 @@ html.lenis body {
   }
   [data-reveal='in'] .kalam-fade {
     transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+  }
+
+  /* ---- A group arrives in turn -------------------------------------------- */
+  /* Inside a `RevealMark`, each `.reveal-item` follows the one before it
+     (`--i`). Put it on a plain wrapper, never on an element with its own
+     transition, which this would replace. */
+  [data-reveal='armed'] .reveal-item {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+  [data-reveal='in'] .reveal-item {
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 60ms),
+      translate 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 60ms);
   }
 
   /* ---- 2 · Cards settle in ------------------------------------------------ */
@@ -1013,21 +1024,11 @@ html.lenis body {
   }
 }
 
-/* The colour explorer's dwell ring: fills once per colour (colour-explorer.tsx). */
-@keyframes colour-dwell {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-.colour-dwell {
-  stroke-dashoffset: 1;
-  animation: colour-dwell linear forwards;
-}
-
-/* A page that ends on a band of its own (`data-page-end`, the home page's craft
-   band) runs straight into the footer: no empty strip and no second painted
-   edge, since the band already opens on one. */
+/* A page whose last section pads itself (`data-page-end`, the home page's
+   "Before you order") runs straight into the footer's painted edge, with no
+   extra empty strip. */
 body:has(main [data-page-end]) .site-footer-edge {
-  display: none;
+  margin-top: 0;
 }
 
 /* The shelf's large frame: the current piece's segment fills (shelf-showcase.tsx). */
@@ -1040,39 +1041,3 @@ body:has(main [data-page-end]) .site-footer-edge {
   animation: shelf-dwell linear forwards;
 }
 
-/* The colour panel, dip-dyed: solid dye under the story (to 38%, inside the
-   story column's right padding, so its text is always on the full dye), a
-   short bleed, then a pale tint of the same dye under the pieces, whose text
-   stays on a ground of at most 16% dye. Below `lg` the story carries its own
-   solid ground and the panel is the pale tint only. Only the panel takes the
-   colour, never the section. */
-.dye-dip {
-  background: linear-gradient(180deg,
-      color-mix(in srgb, var(--dip) 16%, hsl(var(--background))),
-      color-mix(in srgb, var(--dip) 8%, hsl(var(--background))));
-}
-@media (min-width: 1024px) {
-  .dye-dip {
-    background: linear-gradient(90deg,
-        var(--dip) 0%,
-        var(--dip) 38%,
-        color-mix(in srgb, var(--dip) 55%, hsl(var(--background))) 40.5%,
-        color-mix(in srgb, var(--dip) 16%, hsl(var(--background))) 43%,
-        color-mix(in srgb, var(--dip) 7%, hsl(var(--background))) 100%);
-  }
-}
-/* A new colour soaks in from the chosen pot, over the one already there. */
-@keyframes dye-soak {
-  from { clip-path: circle(0% at var(--soak-x, 0%) 0%); }
-  to { clip-path: circle(150% at var(--soak-x, 0%) 0%); }
-}
-.dye-soak {
-  animation: dye-soak 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .dye-soak { animation-duration: 1ms; }
-}
-/* The rings of a pot seen from above, on the "how it is made" tile. */
-.dye-pot-rings {
-  background: repeating-radial-gradient(circle, rgb(255 255 255 / 0.16) 0 1px, transparent 1px 12px);
-}

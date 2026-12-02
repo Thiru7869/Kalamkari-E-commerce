@@ -44,6 +44,20 @@ export function ShelfTabs({
 }) {
   const [selected, setSelected] = useState(0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const root = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+
+  // The pinned head's height, for the large frame that pins under it.
+  useEffect(() => {
+    const el = head.current;
+    const box = root.current;
+    if (!el || !box) return;
+    const sync = () => box.style.setProperty('--shelf-head', `${el.offsetHeight}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const current = tabs[selected] ?? tabs[0];
 
   useEffect(() => {
@@ -85,7 +99,14 @@ export function ShelfTabs({
   };
 
   return (
-    <div>
+    <div ref={root}>
+      {/* The head stays pinned under the site header while the pieces scroll,
+          and leaves with the section. Only where the window is big enough for
+          the pieces to keep a useful share of it. */}
+      <div
+        ref={head}
+        className="bg-background pb-2 [@media(min-width:1024px)_and_(min-height:720px)]:sticky [@media(min-width:1024px)_and_(min-height:720px)]:top-0 [@media(min-width:1024px)_and_(min-height:720px)]:pt-3 [@media(min-width:1024px)_and_(min-height:720px)]:z-20 [@media(min-width:1024px)_and_(min-height:720px)]:[&_.eyebrow]:hidden [@media(min-width:1024px)_and_(min-height:720px)]:[&_h2]:mt-0 [@media(min-width:1024px)_and_(min-height:720px)]:[&_h2]:text-[2rem]"
+      >
       {/* ---- Heading, and the ways out of the section ---------------------- */}
       <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between md:gap-10">
         <div className="min-w-0 max-w-2xl">{header}</div>
@@ -93,7 +114,7 @@ export function ShelfTabs({
       </div>
 
       {/* ---- The views, as swing tags -------------------------------------- */}
-      <div className="mt-5 flex flex-col gap-y-2 border-b border-border pb-3 lg:flex-row lg:items-center lg:justify-between lg:gap-x-6">
+      <div className="mt-3 flex flex-col gap-y-2 border-b border-border pb-2 lg:flex-row lg:items-center lg:justify-between lg:gap-x-6">
       <div
         role="tablist"
         aria-label="Ways to browse the shelf"
@@ -151,6 +172,7 @@ export function ShelfTabs({
       <p key={current.id} className="brief-line mt-2 text-sm leading-relaxed text-muted-foreground">
         {current.blurb}
       </p>
+      </div>
 
       {/* ---- The chosen view's pieces ------------------------------------- */}
       <div className="mt-4">

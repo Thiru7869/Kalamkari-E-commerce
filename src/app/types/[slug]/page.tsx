@@ -10,15 +10,12 @@ import { HowThisIsMade, WhatToLookFor } from '@/components/shop/craft-notes';
 import { TypeCatalogue } from '@/components/types/type-catalogue';
 import { ClothGuide, type GuideFamily } from '@/components/types/cloth-guide';
 import type { ClothGroup } from '@/components/types/cloth-select';
-import { DyePots } from '@/components/types/dye-pots';
-import { toPotStories } from '@/components/types/pot-stories';
 import { MakingSteps } from '@/components/types/making-steps';
 import { PriceAndCare, QuestionsAccordion } from '@/components/types/auto-open-panels';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { Button } from '@/components/ui/button';
 import {
   getTypeVarieties,
-  getTypeDyes,
   getTypeMotifs,
   getTypePriceRange,
   getTypeFabricFromPrices,
@@ -110,11 +107,10 @@ export default async function TypePage({
   const type = findType(slug);
   if (!type) notFound();
 
-  const [category, varieties, motifs, dyes, range, wishlistIds, fromPrices] = await Promise.all([
+  const [category, varieties, motifs, range, wishlistIds, fromPrices] = await Promise.all([
     getCategoryBySlug(type.category),
     getTypeVarieties(type.category),
     getTypeMotifs(type.category),
-    getTypeDyes(type.category),
     getTypePriceRange(type.category),
     getWishlistIds(),
     getTypeFabricFromPrices(type.category),
@@ -174,8 +170,6 @@ export default async function TypePage({
       };
     }),
   }));
-
-  const pots = toPotStories(dyes);
 
   const narrative = motifs.filter((m) => isNarrativeMotif(m.slug));
   const otherMotifs = motifs.filter((m) => !isNarrativeMotif(m.slug));
@@ -320,22 +314,9 @@ export default async function TypePage({
       )}
 
       {/* ------------------------------------------------------------------ */}
-      {/* The colours                                                         */}
-      {/* ------------------------------------------------------------------ */}
-      {pots.length > 1 && (
-        <DyePots
-          pots={pots}
-          category={type.category}
-          eyebrow="Colours"
-          title={`The colours on these ${label.toLowerCase()}`}
-          lead="Every colour here was boiled, fermented or dipped from something that grew or rusted. Choose one to see how it is made."
-        />
-      )}
-
-      {/* ------------------------------------------------------------------ */}
       {/* Practical facts and the two questions that follow them              */}
       {/* ------------------------------------------------------------------ */}
-      <section className="section-y" aria-labelledby="facts-heading">
+      <section className="border-t border-border section-y" aria-labelledby="facts-heading">
         <div className="container">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div>

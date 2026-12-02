@@ -89,6 +89,15 @@ export const site = {
     grievanceResponse: '',
   },
 
+  /**
+   * True while the store is still being set up. The production deployment then
+   * builds with a warning, instead of failing, for what is not supplied yet:
+   * the site URL, mail, Upstash and `business` above. Database, AUTH_SECRET,
+   * payment and assistant checks still fail the build, and a live Razorpay key
+   * switches every check back on. Set to false before taking real orders.
+   */
+  prelaunch: true as boolean,
+
   hours: {
     /** Published opening time. Closing time is not publicly listed, so the
      *  copy says "most days until evening" rather than inventing one. */

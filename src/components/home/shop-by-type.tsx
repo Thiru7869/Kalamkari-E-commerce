@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { CATALOGUE_TAG, HOME_CACHE_SECONDS } from '@/lib/catalogue-cache';
 import { SectionHeader } from '@/components/layout/section-header';
-import { KalamFrame } from '@/components/motion/kalam-border';
+import { RevealMark } from '@/components/motion/reveal-on-scroll';
 import { Skeleton } from '@/components/ui/skeleton';
 import { homeCategorySlides, homeShopByType } from '@/content/home';
 import { formatPrice } from '@/lib/utils';
@@ -70,7 +70,7 @@ function bandHref(band: PriceBand): string {
 }
 
 /**
- * "Shop by type": the five kinds of cloth the store sells, each a framed
+ * "Shop by type": the five kinds of cloth the store sells, each a
  * photograph with the live count of pieces available. The slide ids in
  * `homeCategorySlides` are the category slugs, so the count and the link
  * can never point at different things. Under the tiles, the other first
@@ -93,17 +93,22 @@ export async function ShopByType() {
       {/* A swipeable row on a phone, the next tile showing at the edge so it
           reads as more; a grid from `md`. Stacked two-up it was 1,444px of a
           phone's home page. */}
+      <RevealMark>
       <ul className="snap-rail -mx-5 mt-7 gap-4 px-5 pb-2 md:mx-0 md:mt-8 md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-8 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-5">
-        {homeCategorySlides.map((t) => {
+        {homeCategorySlides.map((t, i) => {
           const n = counts[t.id]?.count ?? 0;
           const from = counts[t.id]?.from ?? null;
           return (
-            <li key={t.id} className="w-[62%] shrink-0 sm:w-[40%] md:w-auto">
+            <li
+              key={t.id}
+              className="reveal-item w-[62%] shrink-0 sm:w-[40%] md:w-auto"
+              style={{ '--i': i } as React.CSSProperties}
+            >
               <Link
                 href={t.href}
-                className="group block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
+                className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
               >
-                <KalamFrame className="overflow-hidden rounded-sm bg-muted">
+                <div className="overflow-hidden rounded-xl bg-muted">
                   <div className="relative aspect-[3/4]">
                     <Image
                       src={t.image}
@@ -113,36 +118,33 @@ export async function ShopByType() {
                       className="object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.04]"
                     />
                   </div>
-                </KalamFrame>
-                <div className="mt-3 flex items-baseline justify-between gap-3">
-                  <h3 className="font-display text-xl leading-tight transition-colors group-hover:text-primary">
-                    {t.title}
-                  </h3>
-                  <span className="tabular shrink-0 text-sm text-muted-foreground">
-                    {n === 0 ? 'None just now' : `${n} ${n === 1 ? 'piece' : 'pieces'}`}
-                  </span>
                 </div>
-                {from != null && n > 0 && (
-                  <p className="tabular mt-1 text-sm font-medium text-foreground">
-                    From {formatPrice(from)}
-                  </p>
-                )}
+                <h3 className="mt-3 font-display text-xl leading-tight transition-colors group-hover:text-primary">
+                  {t.title}
+                </h3>
+                <p className="tabular mt-1 text-sm font-medium text-foreground">
+                  {n === 0 || from == null ? (
+                    'None just now'
+                  ) : (
+                    <>
+                      From {formatPrice(from)}
+                      <span className="font-normal text-muted-foreground">
+                        {' '}
+                        · {n} {n === 1 ? 'piece' : 'pieces'}
+                      </span>
+                    </>
+                  )}
+                </p>
                 <p className="mt-1 text-sm leading-snug text-muted-foreground">{t.detail}</p>
-                <span className="mt-2 inline-flex min-h-[2.25rem] items-center gap-1.5 text-sm font-medium text-primary">
-                  {t.cta}
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </span>
               </Link>
             </li>
           );
         })}
       </ul>
+      </RevealMark>
 
       {bands.length > 1 && (
-        <div className="mt-8 rounded-sm border border-border bg-cotton-100 p-4 dark:bg-card sm:p-5 md:mt-10 md:flex md:items-center md:gap-8">
+        <RevealMark className="mt-8 border-t border-border pt-6 md:mt-10 md:flex md:items-center md:gap-8">
           <h3 className="shrink-0 font-display text-lg leading-tight md:w-40">
             Or by price
             <span className="mt-0.5 block font-sans text-xs font-normal text-muted-foreground">
@@ -153,11 +155,11 @@ export async function ShopByType() {
             className="mt-3 grid grid-cols-2 gap-2 sm:gap-3 md:mt-0 md:flex-1 lg:grid-cols-4"
             aria-label="Price ranges"
           >
-            {bands.map((band) => (
-              <li key={band.id} className="min-w-0">
+            {bands.map((band, i) => (
+              <li key={band.id} className="reveal-item min-w-0" style={{ '--i': i } as React.CSSProperties}>
                 <Link
                   href={bandHref(band)}
-                  className="group flex min-h-[3.5rem] items-center justify-between gap-3 rounded-sm border border-border bg-background px-4 py-2.5 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="group flex min-h-[3.5rem] items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-2.5 transition duration-swift ease-swift hover:border-primary motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <span className="min-w-0">
                     <span className="tabular block text-sm font-semibold leading-snug transition-colors group-hover:text-primary">
@@ -175,7 +177,7 @@ export async function ShopByType() {
               </li>
             ))}
           </ul>
-        </div>
+        </RevealMark>
       )}
     </>
   );

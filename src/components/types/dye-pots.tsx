@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { RevealMark } from '@/components/motion/reveal-on-scroll';
 
 export type PotStory = {
   slug: string;
@@ -103,20 +104,21 @@ export function DyePots({
           )}
         </div>
 
+        <RevealMark>
         <div
           role="group"
           aria-label="Colours"
           className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
         >
-          {pots.map((p) => {
+          {pots.map((p, i) => {
             const on = p.slug === selected;
             return (
+              <div key={p.slug} className="reveal-item grid" style={{ '--i': i } as React.CSSProperties}>
               <button
-                key={p.slug}
                 type="button"
                 aria-pressed={on}
                 onClick={() => setSelected(on ? null : p.slug)}
-                className="flex min-h-[3.5rem] items-center gap-3 rounded-sm border p-2.5 text-left transition-[border-color,background-color] duration-300 hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="flex min-h-[3.5rem] items-center gap-3 rounded-sm border p-2.5 text-left transition duration-swift ease-swift hover:bg-foreground/[0.04] motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 style={
                   pot
                     ? {
@@ -142,9 +144,11 @@ export function DyePots({
                   </span>
                 </span>
               </button>
+              </div>
             );
           })}
         </div>
+        </RevealMark>
 
         {/* One short announcement per choice, from its own region. The panel
             itself is not live: a whole account read out on every press is

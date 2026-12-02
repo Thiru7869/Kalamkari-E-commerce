@@ -13,7 +13,7 @@ import { site } from '@/content/site';
 
 /** Refuse to start a live production deployment whose configuration is unsafe. */
 export function registerNode() {
-  assertProductionEnv(process.env, site.business);
+  assertProductionEnv(process.env, site.business, { prelaunch: site.prelaunch });
 }
 
 export type RequestInfo = { path: string; method: string };
