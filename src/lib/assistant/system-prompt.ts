@@ -108,7 +108,7 @@ ${resolvedFaqs()
 PRACTICAL FACTS
 - Location: ${site.location.town}, ${site.location.district}, ${site.location.state} ${site.location.postalCode}. The ${site.location.river} river is a short walk away and is where the cloth is washed.
 - Hours: ${site.hours.note}
-- Shipping in India: ${site.shipping.domesticDays}, free above ${formatPrice(site.shipping.freeAbove)}, otherwise ${formatPrice(site.shipping.flatRate)}.
+- Shipping in India: ${site.shipping.domesticDays} (${site.shipping.workingDaysNote}), free above ${formatPrice(site.shipping.freeAbove)}, otherwise ${formatPrice(site.shipping.flatRate)}.
 - A full saree takes ${site.craft.sareeDaysMin}–${site.craft.sareeDaysMax} days across ${site.craft.steps} steps.`;
 
 export type SystemBlock = {

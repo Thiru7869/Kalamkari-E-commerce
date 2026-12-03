@@ -521,11 +521,12 @@ export const getBlogPost = cache(async (slug: string) => {
  * with nothing in them are dropped — a variety list that offers a cloth the
  * store cannot currently supply is worse than a shorter list.
  */
-export const getTypeVarieties = cache(async (categorySlug: string) => {
+export const getTypeVarieties = cache(async (categorySlug?: string) => {
+  // Without a category: the whole store (the cloth guide on /heritage/colours).
   const scope: Prisma.ProductWhereInput = {
     status: 'ACTIVE',
     stock: { gt: 0 },
-    category: { slug: categorySlug },
+    ...(categorySlug ? { category: { slug: categorySlug } } : {}),
   };
 
   const fabrics = await prisma.fabric.findMany({
@@ -588,13 +589,13 @@ export const getTypeDyes = cache(async (categorySlug?: string) => {
  * The lowest price among pieces available now, per cloth, in one category.
  * Keyed by fabric id; a cloth with nothing in stock has no entry. Paise.
  */
-export const getTypeFabricFromPrices = cache(async (categorySlug: string) => {
+export const getTypeFabricFromPrices = cache(async (categorySlug?: string) => {
   const rows = await prisma.product.groupBy({
     by: ['fabricId'],
     where: {
       status: 'ACTIVE',
       stock: { gt: 0 },
-      category: { slug: categorySlug },
+      ...(categorySlug ? { category: { slug: categorySlug } } : {}),
       fabricId: { not: null },
     },
     _min: { price: true },

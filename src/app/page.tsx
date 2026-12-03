@@ -12,6 +12,7 @@ import { CATALOGUE_TAG, HOME_CACHE_SECONDS } from '@/lib/catalogue-cache';
 import { getArtisanProducts } from '@/lib/queries';
 import { ShopByType, ShopByTypeSkeleton } from '@/components/home/shop-by-type';
 import { CraftBand } from '@/components/home/craft-band';
+import { HeritageThread } from '@/components/home/heritage-thread';
 import { BeforeYouBuy } from '@/components/home/before-you-buy';
 import { KalamBorder } from '@/components/motion/kalam-border';
 import { RecentlyViewed } from '@/components/shop/recently-viewed';
@@ -25,7 +26,8 @@ import {
   familyPhoto,
   familyWorkshopNote,
 } from '@/content/family';
-import { homeCategorySlides, homeHero, type HeroSlide } from '@/content/home';
+import { homeCategorySlides, homeHeritage, homeHero, type HeroSlide } from '@/content/home';
+import { storyHref, storyPages, storyTrust } from '@/content/story-pages';
 import { site } from '@/content/site';
 import { primaryImage } from '@/lib/serialize';
 import { absoluteUrl, formatPrice } from '@/lib/utils';
@@ -130,12 +132,24 @@ async function familyProfiles(): Promise<FamilyProfile[]> {
 }
 
 /**
+ * The stops on the heritage line, each opening its own hidden page under
+ * /story (`storyPages`).
+ */
+const threadPages = storyPages.map((p) => ({
+  href: storyHref(p.slug),
+  title: p.title,
+  intro: p.intro,
+  dye: p.dye.hex,
+  tint: p.dye.tint,
+}));
+
+/**
  * The home page, weighted the way the store asked: about seven parts shopping,
  * two parts family, one part craft.
  *
  * Order: hero (the best work on sale, and the terms of buying) → for a
  * returning visitor, the pieces they opened → shop by type → on the shelf now
- * → shop by colour → the craft in one band → the family → before you order,
+ * → shop by colour → the craft in one band → the heritage line → the family → before you order,
  * which ends back in the shop. Shopping stays together at the top and the last
  * doubts are answered last. Only the hero moves on its own. A painted border
  * (`KalamBorder`) closes the hero. Every piece, price and count is read from the
@@ -272,6 +286,9 @@ export default async function HomePage() {
 
       {/* 5 · The craft, in one band: how the colours and pieces above are made. */}
       <CraftBand />
+
+      {/* The way into the rest of the story: one line, seven pages. */}
+      <HeritageThread pages={threadPages} copy={homeHeritage} trust={storyTrust} />
 
       {/* 6 · Family: the people who do that work, with their own pieces */}
       <section className="section-y-sm bg-cotton-100 dark:bg-card" aria-labelledby="family-heading">

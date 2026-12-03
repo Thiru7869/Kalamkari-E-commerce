@@ -127,7 +127,7 @@ export default async function CheckoutPage() {
 
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                 Inclusive of all taxes. Dispatched from {site.location.town} in{' '}
-                {site.shipping.domesticDays}.
+                {site.shipping.domesticDays}. {site.shipping.workingDaysNote}
               </p>
             </div>
           </aside>

@@ -5,6 +5,7 @@ import { Search as SearchIcon } from 'lucide-react';
 import { resolveSearchDestination } from '@/lib/search-routing';
 
 import { ProductGrid } from '@/components/shop/product-card';
+import { QuickViewList } from '@/components/shop/quick-view-list';
 import { SearchForm } from '@/components/shop/search-form';
 import { PageHeader } from '@/components/layout/page-header';
 import { getProducts } from '@/lib/queries';
@@ -146,7 +147,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
               </p>
               <div className="mt-6">
                 <h2 className="sr-only">Results</h2>
-                <ProductGrid products={items} wishlistIds={wishlistIds} />
+                <QuickViewList products={items}>
+                  <ProductGrid products={items} wishlistIds={wishlistIds} />
+                </QuickViewList>
               </div>
             </>
           )}
@@ -194,7 +197,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           </p>
           <div className="mt-8">
             <h2 className="sr-only">Results</h2>
-            <ProductGrid products={items} wishlistIds={wishlistIds} />
+            <QuickViewList products={items}>
+              <ProductGrid products={items} wishlistIds={wishlistIds} />
+            </QuickViewList>
           </div>
         </>
       )}

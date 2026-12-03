@@ -22,6 +22,7 @@ export function revalidateCatalogue(product?: { slug: string; categorySlug?: str
   revalidatePath('/collections');
   revalidatePath('/collections/[slug]', 'page');
   revalidatePath('/types/[slug]', 'page');
+  revalidatePath('/heritage/colours');
   revalidatePath('/heritage/motifs');
   revalidatePath('/heritage/motifs/[slug]', 'page');
   revalidatePath('/shop/[[...category]]', 'page');

@@ -215,7 +215,7 @@ export const faqs: FaqEntry[] = [
     group: 'buying',
     question: 'Where do you ship, and how long does it take?',
     answer:
-      `Delivery within India takes ${site.shipping.domesticDays}. Shipping is a flat rate, and free above ₹${(
+      `Delivery within India takes ${site.shipping.domesticDays}. ${site.shipping.workingDaysNote} Shipping is a flat rate, and free above ₹${(
         site.shipping.freeAbove / 100
       ).toLocaleString('en-IN')}. ${site.shipping.note} For international orders, please send us your location before you order, and we will tell you the shipping cost.`,
     link: { label: 'Shipping and returns', href: '/shipping' },

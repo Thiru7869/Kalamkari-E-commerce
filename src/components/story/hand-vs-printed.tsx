@@ -36,12 +36,14 @@ export function HandVsPrinted({
       <div className="container">
         <div className="max-w-2xl">
           <p className="eyebrow">How to tell</p>
-          <h2 id="hand-vs-printed-heading" className="mt-3 text-display-md">
+          <h2 id="hand-vs-printed-heading" className="mt-3 scroll-mt-28 text-display-md">
             Hand-drawn, or printed
           </h2>
           <p className="mt-4 text-body-lg text-muted-foreground">
             Six things you can check yourself, with the cloth in your hands and without
-            taking anybody&rsquo;s word for it — including ours.
+            taking anybody&rsquo;s word for it — including ours. Most cloth sold under this
+            name is block- or screen-printed. Those are real trades, and this is how you
+            tell which one you are holding.
           </p>
         </div>
 
@@ -92,6 +94,16 @@ export function HandVsPrinted({
               ))}
             </tbody>
           </table>
+        </div>
+
+        <div className="mt-10 rounded-sm border border-border bg-card p-6 md:p-8">
+          <h3 className="font-display text-display-sm">The one that settles it</h3>
+          <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">
+            Turn the cloth over. Dye drawn with a pen onto myrobalan-treated cotton strikes
+            into the fibre, so the back of a hand-painted piece reads almost as strongly as
+            the face. Print sits on the surface, and the reverse is noticeably paler. It
+            takes two seconds and needs no expertise at all.
+          </p>
         </div>
 
         {evidence.length > 0 && <EvidenceCarousel items={evidence} className="mt-12" />}

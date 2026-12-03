@@ -64,6 +64,7 @@ export const LIMITS = {
   // Reads that cost money or walk the catalogue
   assistant: { limit: 12, seconds: 60 },
   search: { limit: 90, seconds: 60 },
+  quickView: { limit: 90, seconds: 60 },
 } as const satisfies Record<string, Window>;
 
 export type LimitName = keyof typeof LIMITS;

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { WishlistButton } from './wishlist-button';
 import { HoverImage } from './hover-image';
 import { QuickAdd } from './quick-add';
+import { QuickViewButton } from './quick-view-button';
 import { KalamFrameLines } from '@/components/motion/kalam-border';
 import { formatPrice, averageRating } from '@/lib/utils';
 import { primaryImage, toList } from '@/lib/serialize';
@@ -145,6 +146,9 @@ export function ProductCard({
           )}
           {onSale && !soldOut && <Badge>Reduced</Badge>}
         </div>
+
+        {/* Only inside a `QuickViewList`; elsewhere this renders nothing. */}
+        <QuickViewButton productId={product.id} productName={product.name} inset={framed} />
 
         <div className={cn('absolute', framed ? 'right-5 top-5' : 'right-2 top-2')}>
           <WishlistButton

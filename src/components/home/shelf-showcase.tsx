@@ -7,32 +7,12 @@ import dynamic from 'next/dynamic';
 import { Eye } from 'lucide-react';
 import { QuickAdd } from '@/components/shop/quick-add';
 import { cn, formatPrice } from '@/lib/utils';
+import type { QuickViewPiece } from '@/lib/quick-view';
 
-export type ShowcasePiece = {
-  id: string;
-  slug: string;
-  name: string;
-  price: number;
-  compareAtPrice: number | null;
-  image: string;
-  category: string | null;
-  artisan: string | null;
-  craftDays: number | null;
-  summary: string | null;
-  stock: number;
-  fabric: string | null;
-  rating: { average: number; count: number } | null;
-  /** Up to four photographs, for the quick view. */
-  images: string[];
-  /** The description's first paragraph. */
-  description: string;
-  dyes: string[];
-  dimensions: string | null;
-  motifs: string[];
-};
+export type ShowcasePiece = QuickViewPiece;
 
 // The window is fetched when first opened, not with the home page.
-const QuickView = dynamic(() => import('./quick-view').then((m) => m.QuickView), { ssr: false });
+const QuickView = dynamic(() => import('@/components/shop/quick-view').then((m) => m.QuickView), { ssr: false });
 
 /** How long a resting mouse waits on a piece before its quick view opens. */
 const REST_OPEN = 1500;

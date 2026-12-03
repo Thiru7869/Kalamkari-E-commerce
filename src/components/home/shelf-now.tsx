@@ -8,7 +8,8 @@ import { RevealMark } from '@/components/motion/reveal-on-scroll';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ShelfTabs } from './shelf-tabs';
 import { ShelfShowcase, type ShowcasePiece } from './shelf-showcase';
-import { primaryImage, toList } from '@/lib/serialize';
+import { toList } from '@/lib/serialize';
+import { cardToQuickView, quickViewDetailSelect, toQuickViewDetail } from '@/lib/quick-view';
 import { prisma } from '@/lib/prisma';
 import { getCollectionProducts, getProducts } from '@/lib/queries';
 import { homeShelf, homeShelfTabs, SHELF_UNDER_PRICE, type ShelfTabId } from '@/content/home';
@@ -90,24 +91,11 @@ const readShelfViews = unstable_cache(async (): Promise<{ views: ShelfView[]; in
     select: {
       id: true,
       images: true,
-      description: true,
-      naturalDyes: true,
-      dimensions: true,
-      motifs: { select: { motif: { select: { name: true } } } },
+      ...quickViewDetailSelect,
     },
   });
   const details: Record<string, PieceDetail> = Object.fromEntries(
-    rows.map((r) => [
-      r.id,
-      {
-        images: toList(r.images).slice(0, 4),
-        // The first paragraph; the product page has the rest.
-        description: r.description.split(/\n\s*\n/)[0]?.trim() ?? '',
-        dyes: toList(r.naturalDyes),
-        dimensions: r.dimensions,
-        motifs: r.motifs.map((m) => m.motif.name),
-      },
-    ]),
+    rows.map((r) => [r.id, { images: toList(r.images).slice(0, 4), ...toQuickViewDetail(r) }]),
   );
 
   return { inStock: all.total, views, details };
@@ -254,26 +242,11 @@ function ShelfPanel({
   details: Record<string, PieceDetail>;
   reveal: boolean;
 }) {
-  const pieces: ShowcasePiece[] = view.items.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    name: p.name,
-    price: p.price,
-    compareAtPrice: p.compareAtPrice,
-    image: primaryImage(p.images),
-    category: p.category?.name ?? null,
-    artisan: p.artisan,
-    craftDays: p.craftDays,
-    summary: p.summary,
-    stock: p.stock,
-    fabric: p.fabric?.name ?? null,
-    rating: p.ratingCount > 0 ? { average: p.ratingSum / p.ratingCount, count: p.ratingCount } : null,
-    images: details[p.id]?.images.length ? details[p.id].images : [primaryImage(p.images)],
-    description: details[p.id]?.description ?? '',
-    dyes: details[p.id]?.dyes ?? [],
-    dimensions: details[p.id]?.dimensions ?? null,
-    motifs: details[p.id]?.motifs ?? [],
-  }));
+  const pieces: ShowcasePiece[] = view.items.map((p) => {
+    const card = cardToQuickView(p);
+    const detail = details[p.id];
+    return { ...card, ...detail, images: detail?.images.length ? detail.images : [card.image] };
+  });
   return (
     // Only the view open on arrival gets the scroll-in reveal; switching tabs
     // must not replay it.

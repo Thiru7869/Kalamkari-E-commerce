@@ -41,7 +41,7 @@ export const heritageModules: HeritageModule[] = [
   {
     id: 'craftsmanship',
     title: 'Art & Craftsmanship',
-    intro: 'The bamboo pen, the freehand line, and the senior hands that draw.',
+    intro: 'The bamboo pen, the freehand line, the senior hands that draw, and how a saree is made.',
     href: '/heritage/craftsmanship',
     image: '/images/journal/telling-the-difference.jpg',
     alt: 'A freehand line, close up',
@@ -81,7 +81,7 @@ export const heritageModules: HeritageModule[] = [
   {
     id: 'colours',
     title: 'Natural Colours & Materials',
-    intro: 'Iron, madder, indigo, myrobalan and nothing synthetic. Where each colour comes from.',
+    intro: 'Where each colour comes from, nothing synthetic, and how each cloth behaves.',
     href: '/heritage/colours',
     image: '/images/journal/natural-dye.jpg',
     alt: 'Cloth being dyed with natural colours',

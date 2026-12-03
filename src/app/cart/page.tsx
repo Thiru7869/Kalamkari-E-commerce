@@ -158,7 +158,8 @@ export default async function CartPage() {
 
             <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
               Cash on delivery and online payment both available. Dispatched from{' '}
-              {site.location.town} within {site.shipping.domesticDays}.
+              {site.location.town} within {site.shipping.domesticDays}.{' '}
+              {site.shipping.workingDaysNote}
             </p>
 
             <Link

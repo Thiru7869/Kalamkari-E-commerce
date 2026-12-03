@@ -229,14 +229,24 @@ export const homeBeforeYouBuy = {
   ask: { label: 'Ask us a question', href: '/contact' },
 } as const;
 
+/**
+ * The heritage pages as stops on one pen line, after the craft band. The pages
+ * and their sentences are `heritageModules`; nothing about them is retyped.
+ */
+export const homeHeritage = {
+  heading: 'The story behind the cloth',
+  explore: 'Open this chapter',
+  all: { label: 'All Heritage', href: '/heritage' },
+} as const;
+
 export const homeCraftBand = {
   heading: 'How we make it',
   lead: (steps: number) => `Every piece goes through ${steps} steps, all done by hand.`,
+  stageSteps: (steps: number) => `${steps} ${steps === 1 ? 'step' : 'steps'}`,
   video: '/video/opening.mp4',
   videoLabel: 'Film of a Kalamkari drawing and a bamboo pen',
   links: [
     { label: `The ${totalSteps} steps`, href: '/process' },
-    { label: 'The craft', href: '/heritage' },
   ],
   /** Reading about the craft always ends in pieces (the heritage rule). */
   shop: { label: 'Shop pieces made this way', href: '/shop' },

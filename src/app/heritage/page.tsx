@@ -74,12 +74,12 @@ export default function HeritagePage() {
               Is it really hand-painted?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Srikalahasti Kalamkari holds a registered Geographical Indication. Our journal
-              shows how to tell drawn work from a print, on any cloth.
+              Srikalahasti Kalamkari holds a registered Geographical Indication. Here is how
+              to tell drawn work from a print, on any cloth.
             </p>
           </div>
           <Link
-            href="/journal"
+            href="/our-story#hand-vs-printed-heading"
             className="inline-flex min-h-[2.75rem] shrink-0 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
             How to tell the difference

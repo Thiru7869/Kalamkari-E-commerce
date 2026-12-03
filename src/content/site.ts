@@ -128,6 +128,8 @@ export const site = {
     freeAbove: 300000,
     flatRate: 15000,
     domesticDays: '4–7 working days',
+    /** What "working days" means, said wherever a number of them is promised. */
+    workingDaysNote: 'Working days do not include Sundays or public holidays.',
     note: 'Every piece is checked, folded in unbleached muslin and dispatched from Srikalahasti.',
     /** Days after delivery within which a return may be opened. Set in `content/policy.ts`. */
     returnWindowDays,

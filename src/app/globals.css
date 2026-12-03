@@ -815,13 +815,10 @@ html.lenis body {
     animation: mega-fade 0.3s cubic-bezier(0.22, 1, 0.36, 1)
       calc(110ms + var(--mega-i, 0) * 35ms) both;
   }
-  /* The preview caption settles in each time the page under the pointer
-     changes (it is keyed on that page). */
-  .mega-caption {
-    animation: mega-fade 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .mega-feature img {
-    animation: cloth-fill 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+
+  /* The time left on a section that moves by itself (`CycleControl`). */
+  .cycle-fill {
+    animation: cycle-fill linear both;
   }
 
   /* ---- 5 · Hero caption, moving with the cloth ------------------------------ */
@@ -842,6 +839,11 @@ html.lenis body {
   .check-draw path {
     animation: check-stroke 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
   }
+}
+
+@keyframes cycle-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 @keyframes mega-unroll {

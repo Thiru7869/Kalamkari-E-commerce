@@ -62,7 +62,10 @@ export function ReviewSection({
   count,
   canReview,
   ineligibleReason,
+  breakdown,
 }: {
+  /** Reviews per star, 1 to 5. */
+  breakdown?: number[];
   productId: string;
   reviews: Review[];
   rating: number | null;
@@ -80,8 +83,10 @@ export function ReviewSection({
       id="reviews"
       className="scroll-mt-24 border-t border-border bg-cotton-100 section-y-sm dark:bg-card"
     >
-      <div className="container">
-        <div className="flex flex-wrap items-end justify-between gap-6">
+      <div className="mx-auto w-full max-w-[1840px] px-5 sm:px-8">
+        <div className="grid items-start gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
+          <div>
+            <div className="flex flex-col items-start gap-4">
           <div>
             <h2 className="text-display-sm">
               {count === 0 ? 'No reviews yet' : `${count} ${count === 1 ? 'review' : 'reviews'}`}
@@ -96,7 +101,25 @@ export function ReviewSection({
             )}
           </div>
 
-          {canReview && state.status !== 'success' && (
+          {count > 0 && breakdown && (
+              <ul aria-label="Reviews by star rating" className="w-full max-w-xs space-y-1.5">
+                {[5, 4, 3, 2, 1].map((n) => {
+                  const total = breakdown.reduce((a, b) => a + b, 0) || 1;
+                  const share = Math.round(((breakdown[n - 1] ?? 0) * 100) / total);
+                  return (
+                    <li key={n} className="flex items-center gap-2 text-sm">
+                      <span className="tabular w-12 text-primary">{n} star</span>
+                      <span aria-hidden="true" className="h-3 flex-1 overflow-hidden rounded-full bg-foreground/10">
+                        <span className="block h-full rounded-full bg-myrobalan-500" style={{ width: `${share}%` }} />
+                      </span>
+                      <span className="tabular w-10 text-right text-muted-foreground">{share}%</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {canReview && state.status !== 'success' && (
             <Button variant="outline" onClick={() => setShowForm((v) => !v)}>
               {showForm ? 'Cancel' : 'Write a review'}
             </Button>
@@ -108,6 +131,45 @@ export function ReviewSection({
             {INELIGIBLE_NOTE[ineligibleReason]}
           </p>
         )}
+          </div>
+          <div>
+            {state.status === 'success' && (
+          <p role="status" className="mb-4 rounded-sm border border-border bg-background p-4 text-sm">
+            {state.message}
+          </p>
+        )}
+
+        {reviews.length > 0 ? (
+          <ul className="grid gap-4 md:grid-cols-2">
+            {reviews.map((review) => (
+              <li
+                key={review.id}
+                className="rounded-sm border border-border bg-background p-5"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <Stars value={review.rating} />
+                  {review.verified && <Badge variant="muted">Verified purchase</Badge>}
+                </div>
+                {review.title && (
+                  <h3 className="mt-3 font-display text-lg leading-snug">{review.title}</h3>
+                )}
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {review.body}
+                </p>
+                <p className="mt-4 text-xs text-muted-foreground">
+                  {review.user.name ?? 'A customer'} · {formatDate(review.createdAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="max-w-xl text-sm text-muted-foreground">
+            Nobody has written about this piece yet. If you have bought from the store,
+            we would genuinely like to know how the cloth has worn.
+          </p>
+        )}
+          </div>
+        </div>
 
         {canReview && showForm && state.status !== 'success' && (
           <form
@@ -182,42 +244,6 @@ export function ReviewSection({
               )}
             </div>
           </form>
-        )}
-
-        {state.status === 'success' && (
-          <p role="status" className="mt-6 rounded-sm border border-border bg-background p-4 text-sm">
-            {state.message}
-          </p>
-        )}
-
-        {reviews.length > 0 ? (
-          <ul className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {reviews.map((review) => (
-              <li
-                key={review.id}
-                className="rounded-sm border border-border bg-background p-5"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <Stars value={review.rating} />
-                  {review.verified && <Badge variant="muted">Verified purchase</Badge>}
-                </div>
-                {review.title && (
-                  <h3 className="mt-3 font-display text-lg leading-snug">{review.title}</h3>
-                )}
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {review.body}
-                </p>
-                <p className="mt-4 text-xs text-muted-foreground">
-                  {review.user.name ?? 'A customer'} · {formatDate(review.createdAt)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-            Nobody has written about this piece yet. If you have bought from the store,
-            we would genuinely like to know how the cloth has worn.
-          </p>
         )}
       </div>
     </section>

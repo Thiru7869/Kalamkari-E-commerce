@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { ArrowRight, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { ProductGallery } from '@/components/shop/product-gallery';
 import { AddToCart } from '@/components/shop/add-to-cart';
 import { WishlistButton } from '@/components/shop/wishlist-button';
 import { StickyPurchaseBar } from '@/components/shop/sticky-purchase-bar';
-import { ProductCard, PRODUCT_GRID_GAP } from '@/components/shop/product-card';
+import { ProductCard } from '@/components/shop/product-card';
 import { RecordView } from '@/components/shop/record-view';
 import { ReviewSection } from '@/components/shop/review-section';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
@@ -15,7 +15,8 @@ import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { getProductBySlug, getRelatedProducts, getReviewEligibility } from '@/lib/queries';
 import { StarRating } from '@/components/shop/star-rating';
-import { buyBox } from '@/content/product';
+import { buyBox, trustRow } from '@/content/product';
+import { ProductRail } from '@/components/shop/product-rail';
 import { getWishlistIds } from '@/lib/cart';
 import { prisma } from '@/lib/prisma';
 import { toList, primaryImage } from '@/lib/serialize';
@@ -114,11 +115,14 @@ export default async function ProductPage({ params }: { params: Params }) {
   if (!product || product.status !== 'ACTIVE') notFound();
 
   const motifIds = product.motifs.map((m) => m.motifId);
-  const [related, wishlistIds, reviewEligibility] = await Promise.all([
+  const [related, wishlistIds, reviewEligibility, stars] = await Promise.all([
     getRelatedProducts(product.id, product.categoryId, motifIds, 12),
     getWishlistIds(),
     getReviewEligibility(product.id),
+    // How many reviews gave each star, for the breakdown beside the list.
+    prisma.review.groupBy({ by: ['rating'], where: { productId: product.id }, _count: { _all: true } }),
   ]);
+  const breakdown = [1, 2, 3, 4, 5].map((n) => stars.find((r) => r.rating === n)?._count._all ?? 0);
 
   const images = toList(product.images);
   const altById = new Map(product.media.map((m) => [m.id, m.alt]));
@@ -130,7 +134,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   return (
     <>
-      <div className="container pt-4 md:pt-5 lg:pt-3">
+      <div className="mx-auto w-full max-w-[1840px] px-5 sm:px-8 pt-4 md:pt-5 lg:pt-3">
         <Breadcrumbs
           trail={[
             { label: 'Shop', href: '/shop' },
@@ -140,17 +144,22 @@ export default async function ProductPage({ params }: { params: Params }) {
         />
       </div>
 
-      <article className="container pb-10 pt-3 md:pb-16 lg:pt-2">
+      <article className="mx-auto w-full max-w-[1840px] px-5 sm:px-8 pb-10 pt-3 md:pb-16 lg:pt-2">
         {/* The first screen, as the big marketplaces lay it out: the photograph,
             what the piece is, and the buy box. Two columns from `lg` (the buy
             box under the details), three from `xl`. */}
-        <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-x-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_15.5rem] xl:gap-x-9">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-x-8 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_17rem] xl:gap-x-10">
           <div className="lg:row-span-2 xl:row-span-1">
             <ProductGallery images={images} name={product.name} alts={imageAlts} fit />
           </div>
 
           {/* ---- What it is ---------------------------------------------------- */}
           <div className="mt-6 min-w-0 lg:mt-0">
+            <p className="mb-1 text-sm">
+              <Link href="/shop" className="-my-0.5 inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline">
+                Visit the {site.name} shop
+              </Link>
+            </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {product.masterpiece && <Badge variant="gold">Signed piece</Badge>}
               {product.stock === 1 && !soldOut && <Badge variant="outline">One of one</Badge>}
@@ -161,7 +170,17 @@ export default async function ProductPage({ params }: { params: Params }) {
             <h1 className="mt-1 text-display-md leading-tight lg:text-[1.75rem] lg:leading-snug">{product.name}</h1>
             <p className="mt-1 text-muted-foreground">{product.summary}</p>
 
-            <dl className="mt-4 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-y-2 border-t border-border pt-4 text-sm">
+            {/* The assurances, as a row of icons under the name. */}
+            <ul className="mt-3 grid grid-cols-4 gap-2 border-y border-border py-3 text-center text-xs leading-snug text-muted-foreground">
+              {trustRow().map(({ icon: Icon, label }) => (
+                <li key={label} className="flex flex-col items-center gap-1.5">
+                  <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+                  {label}
+                </li>
+              ))}
+            </ul>
+
+            <dl className="mt-3 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-y-2 text-sm">
               {product.fabric && (
                 <>
                   <dt className="text-muted-foreground">Cloth</dt>
@@ -226,14 +245,35 @@ export default async function ProductPage({ params }: { params: Params }) {
                 {product.description.split('\n\n')[0]}
               </p>
             </div>
+
+            {product.motifs.length > 0 && (
+              <div className="mt-4 border-t border-border pt-4">
+                <h2 className="text-sm font-semibold">The story in the drawing</h2>
+                <ul className="mt-1.5 flex flex-col gap-3">
+                  {product.motifs.slice(0, 2).map(({ motif }) => (
+                    <li key={motif.id} className="text-sm leading-relaxed">
+                      <span className="font-medium">{motif.name}.</span>{' '}
+                      <span className="text-muted-foreground lg:line-clamp-3">{motif.story}</span>{' '}
+                      <Link
+                        href={`/heritage/motifs/${motif.slug}`}
+                        className="-my-px inline-flex min-h-6 items-center gap-1 whitespace-nowrap text-primary underline-offset-4 hover:underline"
+                      >
+                        Read more
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* ---- The buy box ------------------------------------------------- */}
           <aside
             aria-label="Buy this piece"
-            className="relative mt-5 rounded-xl border border-border p-4 lg:mt-4 xl:sticky xl:top-28 xl:mt-0"
+            className="mt-5 rounded-xl border border-border p-5 lg:mt-4 xl:sticky xl:top-28 xl:mt-0"
           >
-            <div className="flex flex-wrap items-baseline gap-x-2 pr-12">
+            <div className="flex flex-wrap items-baseline gap-x-2">
               <p className="tabular font-display text-3xl">{formatPrice(product.price)}</p>
               {onSale && (
                 <p className="tabular text-base text-muted-foreground line-through">
@@ -241,25 +281,25 @@ export default async function ProductPage({ params }: { params: Params }) {
                 </p>
               )}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Inclusive of all taxes.{' '}
-              {product.price >= site.shipping.freeAbove
-                ? 'Free shipping.'
-                : `Shipping ${formatPrice(site.shipping.flatRate)}.`}
-            </p>
+            <p className="mt-0.5 text-sm text-muted-foreground">Inclusive of all taxes</p>
 
             {!soldOut && (
-              <p className="mt-3 flex items-start gap-2 text-sm">
-                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>
-                  Delivery usually {site.shipping.domesticDays} from dispatch
-                </span>
-              </p>
+              <div className="mt-4 text-sm leading-snug">
+                <p className="font-medium">
+                  {product.price >= site.shipping.freeAbove
+                    ? 'Free delivery'
+                    : `Delivery ${formatPrice(site.shipping.flatRate)}`}
+                </p>
+                <p className="mt-0.5 text-muted-foreground">
+                  Usually {site.shipping.domesticDays} from dispatch
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{site.shipping.workingDaysNote}</p>
+              </div>
             )}
 
             <p
               className={cn(
-                'mt-3 flex items-center gap-2 text-base font-medium',
+                'mt-4 flex items-center gap-2 text-base font-medium',
                 soldOut ? 'text-muted-foreground' : 'text-foreground',
               )}
             >
@@ -271,36 +311,30 @@ export default async function ProductPage({ params }: { params: Params }) {
             </p>
 
             {/* `id="purchase"`: the sticky phone bar shows while this is off screen. */}
-            <div id="purchase" className="mt-3">
-              <AddToCart productId={product.id} stock={product.stock} className="w-full" />
+            <div id="purchase" className="mt-4 flex flex-col gap-2">
+              <AddToCart productId={product.id} stock={product.stock} className="w-full" hideNote />
+              {!soldOut && (
+                <WishlistButton
+                  productId={product.id}
+                  initialWishlisted={wishlistIds.has(product.id)}
+                  showLabel
+                  className="mt-0 h-11 w-full justify-center rounded-btn border border-input"
+                />
+              )}
             </div>
-            {!soldOut && (
-              <WishlistButton
-                productId={product.id}
-                initialWishlisted={wishlistIds.has(product.id)}
-                className="absolute right-3 top-3 mt-0 h-10 w-10 justify-center rounded-full border border-border"
-              />
-            )}
 
-            <dl className="mt-4 grid grid-cols-[5rem_minmax(0,1fr)] gap-y-1.5 border-t border-border pt-3 text-xs leading-snug">
+            <dl className="mt-5 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-y-2 border-t border-border pt-4 text-sm leading-snug">
               <dt className="text-muted-foreground">Ships from</dt>
               <dd>{buyBox.shipsFrom}</dd>
               <dt className="text-muted-foreground">Sold by</dt>
               <dd>{buyBox.soldBy}</dd>
-              <dt className="text-muted-foreground">Returns</dt>
-              <dd>{buyBox.returns}</dd>
-              <dt className="text-muted-foreground">Payment</dt>
-              <dd className="flex items-start gap-1">
-                <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                {buyBox.payment}
+              <dt className="text-muted-foreground">Questions</dt>
+              <dd>
+                <Link href="/contact" className="-my-[3px] inline-flex min-h-6 items-center text-primary underline-offset-4 hover:underline">
+                  Write to us
+                </Link>
               </dd>
             </dl>
-            <Link
-              href="/contact"
-              className="mt-2 inline-flex min-h-[2.25rem] items-center text-xs text-primary underline-offset-4 hover:underline"
-            >
-              Ask us about this piece
-            </Link>
           </aside>
         </div>
 
@@ -320,38 +354,6 @@ export default async function ProductPage({ params }: { params: Params }) {
                       {para}
                     </p>
                   ))}
-                </AccordionContent>
-              </AccordionItem>
-            )}
-
-            {product.motifs.length > 0 && (
-              <AccordionItem value="motif">
-                <AccordionTrigger>The story in the drawing</AccordionTrigger>
-                <AccordionContent>
-                  <ul className="flex flex-col gap-4">
-                    {product.motifs.map(({ motif }) => (
-                      <li key={motif.id}>
-                        <h3 className="font-medium text-foreground">{motif.name}</h3>
-                        <p className="mt-1">{motif.story}</p>
-                        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                          <Link
-                            href={`/heritage/motifs/${motif.slug}`}
-                            className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                          >
-                            About {motif.name}
-                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
-                          <Link
-                            href={`/shop?motif=${motif.slug}`}
-                            className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                          >
-                            See other {motif.name} pieces
-                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
                 </AccordionContent>
               </AccordionItem>
             )}
@@ -422,7 +424,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                               <AccordionContent>
                                 <p>
                                   Dispatched from {site.location.town}. Delivery across India usually{' '}
-                                  {site.shipping.domesticDays} from dispatch. Free over{' '}
+                                  {site.shipping.domesticDays} from dispatch. {site.shipping.workingDaysNote} Free over{' '}
                                   {formatPrice(site.shipping.freeAbove)}; otherwise{' '}
                                   {formatPrice(site.shipping.flatRate)}.
                                 </p>
@@ -458,7 +460,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
       {related.length > 0 && (
         <section className="border-t border-border section-y-sm" aria-labelledby="related-heading">
-          <div className="container">
+          <div className="mx-auto w-full max-w-[1840px] px-5 sm:px-8">
             <h2 id="related-heading" className="text-display-sm">
               {soldOut ? 'Similar pieces still available' : 'More like this'}
             </h2>
@@ -471,18 +473,21 @@ export default async function ProductPage({ params }: { params: Params }) {
                 .
               </p>
             )}
-            <ul className={cn('mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6', PRODUCT_GRID_GAP)}>
+            <ProductRail label="Related pieces" className="mt-5">
               {related.map((p) => (
-                <li key={p.id} className="flex">
+                <li
+                  key={p.id}
+                  className="flex w-[46%] shrink-0 snap-start sm:w-[31%] md:w-[23.5%] xl:w-[calc((100%-5*1rem)/6)]"
+                >
                   <ProductCard
                     product={p}
                     wishlisted={wishlistIds.has(p.id)}
                     className="w-full"
-                    sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
+                    sizes="(min-width: 1280px) 16vw, (min-width: 768px) 24vw, 46vw"
                   />
                 </li>
               ))}
-            </ul>
+            </ProductRail>
           </div>
         </section>
       )}
@@ -502,6 +507,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           count={product.ratingCount}
           canReview={reviewEligibility.canReview}
           ineligibleReason={reviewEligibility.reason}
+          breakdown={breakdown}
         />
       </Suspense>
 

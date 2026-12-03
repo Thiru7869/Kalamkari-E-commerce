@@ -7,8 +7,9 @@ import { RevealMark, RevealOnScroll } from '@/components/motion/reveal-on-scroll
 /**
  * The craft, in one band: the home page's tenth.
  *
- * A film beside the six stage names in order, read from `processPhases`, and
- * the step count from `totalSteps` — nothing typed twice. It ends on the shop,
+ * A film beside the six stages in order, each with its step count and the
+ * question it answers, read from `processPhases`, and
+ * the total from `totalSteps` — nothing typed twice. It ends on the shop,
  * as every page about the craft does; everything longer lives on /process and
  * /heritage.
  *
@@ -55,7 +56,17 @@ export function CraftBand() {
                     <span className="sr-only">Stage </span>
                     {phase.numeral}
                   </span>
-                  <span className="font-display text-lg leading-snug">{phase.title}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="font-display text-lg leading-snug">{phase.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {homeCraftBand.stageSteps(phase.steps.length)}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-sm leading-snug text-muted-foreground">
+                      {phase.question}
+                    </span>
+                  </span>
                 </li>
               ))}
             </ol>

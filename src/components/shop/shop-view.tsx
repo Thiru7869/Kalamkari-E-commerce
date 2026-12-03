@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RecentlyViewed } from '@/components/shop/recently-viewed';
 import { ShopRegisters, SHOP_PAGE_SIZE } from '@/components/shop/shop-registers';
+import { QuickViewList } from '@/components/shop/quick-view-list';
 import { KalamBorder } from '@/components/motion/kalam-border';
 import { ShopFilters } from '@/components/shop/shop-filters';
 import { AppliedFilters } from '@/components/shop/applied-filters';
@@ -349,7 +350,9 @@ export async function ShopView({
                   jump to; the offset clears the sticky header. */}
               <div id="pieces" className="scroll-mt-28 pt-6 md:scroll-mt-32">
                 <h2 className="sr-only">Pieces available</h2>
-                <ShopRegisters items={items} wishlistIds={wishlistIds} firstNumber={from} />
+                <QuickViewList products={items}>
+                  <ShopRegisters items={items} wishlistIds={wishlistIds} firstNumber={from} />
+                </QuickViewList>
               </div>
               <Pagination page={page} pageCount={pageCount} />
             </>

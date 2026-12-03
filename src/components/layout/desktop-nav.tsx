@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import type { NavItem } from '@/content/site';
+import { heritageDyes, heritageInks } from '@/content/heritage-dyes';
 import { cn } from '@/lib/utils';
 import { isActiveHref } from '@/lib/nav-visibility';
 
@@ -125,191 +126,6 @@ function PanelShell({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The preview menu, shared by Shop and Heritage.
- *
- * The pages are set as a list of large serif titles. Pointing at one (or
- * tabbing to it) brings it forward — the others step back, a madder rule draws
- * in before it — and the photograph on the right crossfades to that page, with
- * its line, a counter and the way in. The menu reads like the contents page of
- * a catalogue rather than a grid of links.
- *
- * Every title is an ordinary link in tab order; the photograph is a second,
- * pointer-only way to the same page (`tabIndex={-1}`, hidden from assistive
- * tech), so nothing is announced twice. The first page is in focus until
- * another is chosen. Crossfade and scale are `motion-safe`; under reduced
- * motion the photograph simply changes.
- */
-function PreviewMenu({
-  eyebrow,
-  links,
-  trailing,
-  footer,
-}: {
-  eyebrow: string;
-  links: NavItem[];
-  /** A last row in the list's own style, with no preview of its own. */
-  trailing?: { label: string; href: string };
-  footer?: React.ReactNode;
-}) {
-  const [active, setActive] = useState(0);
-  const current = links[active] ?? links[0];
-  if (!current) return null;
-
-  return (
-    <PanelShell>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,36rem)]">
-        <div className="flex flex-col px-8 py-8 xl:px-12 xl:py-10">
-          <p className="eyebrow mega-group" style={{ '--mega-i': 0 } as React.CSSProperties}>
-            {eyebrow}
-          </p>
-
-          {/*
-            Both menus are a contents page: two columns of ruled rows, each
-            with its number, its title and an arrow. The row in focus takes a
-            soft ground, its number turns madder and the arrow comes in; the
-            photograph on the right follows it. An optional last row (Shop's
-            "All of the shop") fills the grid in the same style.
-          */}
-          <ol className="mt-5 grid grid-cols-2 gap-x-8 border-t border-border/70 xl:gap-x-12">
-            {links.map((child, i) => {
-              const on = i === active;
-              return (
-                <li
-                  key={child.href}
-                  className="mega-group border-b border-border/70"
-                  style={{ '--mega-i': 0.6 + i * 0.3 } as React.CSSProperties}
-                >
-                  <Link
-                    href={child.href}
-                    onPointerEnter={() => setActive(i)}
-                    onFocus={() => setActive(i)}
-                    className="group/item relative isolate grid min-h-[3.5rem] grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:min-h-[3.75rem]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'pointer-events-none absolute inset-y-1 -inset-x-3 -z-10 rounded-sm bg-foreground/[0.04] transition-opacity duration-300',
-                        on ? 'opacity-100' : 'opacity-0',
-                      )}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'tabular text-xs font-medium tracking-[0.08em] transition-colors duration-300',
-                        on ? 'text-primary' : 'text-muted-foreground',
-                      )}
-                    >
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span
-                      className={cn(
-                        'min-w-0 font-display text-lg leading-snug transition-colors duration-300 xl:text-xl',
-                        on ? 'text-foreground' : 'text-foreground/70',
-                      )}
-                    >
-                      {child.label}
-                    </span>
-                    <ArrowRight
-                      aria-hidden="true"
-                      className={cn(
-                        'h-4 w-4 text-primary transition-[opacity,transform] duration-300 ease-out',
-                        on ? 'translate-x-0 opacity-100' : 'opacity-0 motion-safe:-translate-x-1.5',
-                      )}
-                    />
-                  </Link>
-                </li>
-              );
-            })}
-            {trailing && (
-              <li
-                className="mega-group border-b border-border/70"
-                style={{ '--mega-i': 0.6 + links.length * 0.3 } as React.CSSProperties}
-              >
-                <Link
-                  href={trailing.href}
-                  className="group/item relative isolate grid min-h-[3.5rem] grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:min-h-[3.75rem]"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-1 -inset-x-3 -z-10 rounded-sm bg-primary/[0.05] opacity-0 transition-opacity duration-300 group-hover/item:opacity-100"
-                  />
-                  <span aria-hidden="true" />
-                  <span className="min-w-0 font-display text-lg leading-snug text-primary xl:text-xl">
-                    {trailing.label}
-                  </span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="h-4 w-4 text-primary transition-transform duration-300 ease-out motion-safe:group-hover/item:translate-x-0.5"
-                  />
-                </Link>
-              </li>
-            )}
-          </ol>
-
-          {footer && (
-            <div className="mega-group mt-auto pt-6" style={{ '--mega-i': 3 } as React.CSSProperties}>
-              {footer}
-            </div>
-          )}
-        </div>
-
-        {/* The preview: every photograph is stacked and the active one shown,
-            so changing page is a crossfade, not a fresh load. */}
-        <Link
-          href={current.href}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="mega-feature group relative isolate block min-h-[22rem] overflow-hidden border-l border-border bg-kasim-900"
-        >
-          {links.map((child, i) =>
-            child.image ? (
-              <Image
-                key={child.href}
-                src={child.image}
-                alt=""
-                fill
-                sizes="36rem"
-                className={cn(
-                  'object-cover transition-[opacity,transform] duration-700 ease-out',
-                  i === active ? 'opacity-90' : 'opacity-0 motion-safe:scale-[1.06]',
-                )}
-              />
-            ) : null,
-          )}
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-kasim-950/90 via-kasim-950/30 to-kasim-950/10"
-          />
-          <span className="tabular absolute left-6 top-5 text-xs font-medium tracking-[0.16em] text-cotton-100/85">
-            {String(active + 1).padStart(2, '0')}
-            <span className="text-cotton-100/45"> / {String(links.length).padStart(2, '0')}</span>
-          </span>
-
-          {/* Keyed on the page, so the caption settles in afresh each time. */}
-          <span key={current.href} className="mega-caption absolute inset-x-0 bottom-0 p-6 xl:p-7">
-            <span className="block font-display text-2xl leading-tight text-cotton-50 xl:text-[1.75rem]">
-              {current.label}
-            </span>
-            {current.hint && (
-              <span className="mt-2 block max-w-[22rem] text-sm leading-relaxed text-cotton-100/80">
-                {current.hint}
-              </span>
-            )}
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-cotton-50">
-              Explore
-              <ArrowRight
-                className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </span>
-          </span>
-        </Link>
-      </div>
-    </PanelShell>
-  );
-}
-
-/**
  * The Shop panel: the five kinds of piece as photographs in one row, and the
  * collections in a narrow column beside them with the way into everything.
  *
@@ -408,19 +224,103 @@ function MegaPanel({ item }: { item: NavItem }) {
   );
 }
 
-/** The Heritage panel: its pages as the preview menu, in two columns. */
-function ListPanel({ item }: { item: NavItem }) {
+/**
+ * The Heritage panel: its pages as cloths hanging side by side.
+ *
+ * Each rests pale with a band of its dye along the foot. Pointing at one (or
+ * tabbing to it) colours the whole cloth at once and shows its sentence: nothing
+ * fills or fades (the owner's choice, 2026-12-02). The first is coloured on
+ * arrival and the last chosen stays so. No photographs: the store has none for
+ * these pages yet.
+ *
+ * Every cloth is one ordinary link, so its name and sentence are announced once.
+ */
+function VatPanel({ item }: { item: NavItem }) {
+  const [active, setActive] = useState(0);
+  const pages = item.children ?? [];
+
   return (
-    <PreviewMenu
-      eyebrow={item.label}
-      links={item.children ?? []}
-      footer={
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+    <PanelShell>
+      <div className="px-5 pb-7 pt-5 xl:px-12">
+        <div
+          className="mega-group flex flex-wrap items-center justify-between gap-x-8"
+          style={{ '--mega-i': 0 } as React.CSSProperties}
+        >
           {item.hint && <p className="text-sm text-muted-foreground">{item.hint}</p>}
           <PanelExit href={item.href}>All {item.label}</PanelExit>
         </div>
-      }
-    />
+
+        <ul className="mt-3 grid grid-cols-7 gap-1.5 xl:gap-3">
+          {pages.map((page, i) => {
+            const on = i === active;
+            const dye = heritageDyes[i % heritageDyes.length];
+            const ink = heritageInks[dye.ink];
+            return (
+              <li
+                key={page.href}
+                className="mega-group min-w-0"
+                style={{ '--mega-i': 0.4 + i * 0.25 } as React.CSSProperties}
+              >
+                <Link
+                  href={page.href}
+                  onPointerEnter={() => setActive(i)}
+                  onFocus={() => setActive(i)}
+                  className="relative isolate flex h-[19rem] flex-col overflow-hidden rounded-sm bg-foreground/[0.04] p-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:p-3 2xl:p-4"
+                >
+                  {/* The dye, with a loose waterline above it. */}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'pointer-events-none absolute inset-0 -z-10',
+                      on
+                        ? 'translate-y-0 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]'
+                        : 'translate-y-[calc(100%-0.5rem)]',
+                    )}
+                    style={{ backgroundColor: dye.hex }}
+                  >
+                    <svg
+                      viewBox="0 0 100 12"
+                      preserveAspectRatio="none"
+                      className="absolute inset-x-0 bottom-[calc(100%-1px)] h-2.5 w-full"
+                    >
+                      <path
+                        d="M0 12V7C14 1 30 1 48 6S82 12 100 4V12Z"
+                        fill={dye.hex}
+                        vectorEffect="non-scaling-stroke"
+                        className="dark:stroke-white/25"
+                      />
+                    </svg>
+                  </span>
+
+                  <span
+                    className={cn(
+                      'block font-display text-[clamp(0.9375rem,1.2vw,1.25rem)] leading-snug',
+                      !on && 'text-foreground',
+                    )}
+                    style={on ? { color: ink } : undefined}
+                  >
+                    {page.label}
+                  </span>
+
+                  <span
+                    className={cn(
+                      'mt-auto block',
+                      on ? 'opacity-100' : 'opacity-0',
+                    )}
+                    style={{ color: ink }}
+                  >
+                    {page.hint && (
+                      <span className="block text-xs leading-relaxed xl:text-[0.8125rem]">{page.hint}</span>
+                    )}
+                    <ArrowRight aria-hidden="true" className="mt-3 h-5 w-5" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </PanelShell>
   );
 }
 
@@ -624,7 +524,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
 
               {isMega && isOpen && <MegaPanel item={item} />}
 
-              {hasChildren && !isMega && isOpen && <ListPanel item={item} />}
+              {hasChildren && !isMega && isOpen && <VatPanel item={item} />}
             </li>
           );
         })}

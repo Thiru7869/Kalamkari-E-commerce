@@ -4,19 +4,20 @@ import { SectionHeader } from '@/components/layout/section-header';
 import type { TypeMaking } from '@/content/type-making';
 
 /**
- * How this kind of piece is made, as a numbered list a buyer can read in half a
- * minute. Content comes from `type-making.ts`, written for the garment; the
- * general craft account is one link away on /process and is not repeated here.
+ * How one kind of piece is made, as a numbered list read in half a minute (on
+ * /heritage/craftsmanship). Content comes from `type-making.ts`, written for the
+ * garment; the general craft account is one link away on /process.
  */
 export function MakingSteps({ making }: { making: TypeMaking }) {
   return (
     <section
-      className="border-y border-border bg-cotton-100 section-y dark:bg-card"
+      id="saree-making"
+      className="scroll-mt-20 border-y border-border bg-cotton-100 section-y dark:bg-card"
       aria-labelledby="making-heading"
     >
       <div className="container">
         <SectionHeader
-          eyebrow="Before it reached the shelf"
+          eyebrow="Saree making"
           title={making.heading}
           lead={making.lead}
           id="making-heading"
