@@ -33,7 +33,7 @@ describe('authorisation on every admin action', () => {
       () => updateShipping(order.number, 'Courier', 'TRACK1'),
       () => markEnquiryHandled('x', true),
       () => setProductStatus(piece.id, 'ARCHIVED'),
-      () => setProductStock(piece.id, 99),
+      () => setProductStock(piece.id, 99, 3),
     ];
 
     for (const role of [null, 'CUSTOMER'] as const) {

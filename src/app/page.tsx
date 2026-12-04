@@ -140,7 +140,6 @@ const threadPages = storyPages.map((p) => ({
   title: p.title,
   intro: p.intro,
   dye: p.dye.hex,
-  tint: p.dye.tint,
 }));
 
 /**

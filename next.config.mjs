@@ -6,6 +6,8 @@ const nextConfig = {
 
   images: {
     formats: ['image/avif', 'image/webp'],
+    // 90 is for the large photographs of a piece, where soft brushwork shows.
+    qualities: [75, 90],
     // Only these local paths are optimised: the static catalogue images, the
     // photographs uploaded through the admin (served from the database by
     // /media/product/<id>), and anything the bundler emits. A new image
@@ -18,8 +20,8 @@ const nextConfig = {
     ],
     // Studio photography is portrait-heavy (sarees on the loom, hanging panels),
     // so the small end of the ladder is denser than Next's default.
-    deviceSizes: [360, 420, 640, 768, 1024, 1280, 1600, 1920],
-    imageSizes: [64, 96, 128, 200, 256, 384, 512],
+    deviceSizes: [360, 420, 640, 768, 1024, 1280, 1600, 1920, 2560, 3840],
+    imageSizes: [64, 96, 128, 200, 256, 384, 512, 828],
   },
 
   experimental: {

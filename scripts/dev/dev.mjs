@@ -199,7 +199,7 @@ try {
 // No port is pinned: Next starts on 3000 and moves up to the next free port
 // if it is taken. An explicit -p / --port on the command line still wins.
 const extra = process.argv.slice(2);
-const next = spawn('npx', ['next', 'dev', ...extra], {
+const next = spawn('npx', ['next', 'dev', '--turbopack', ...extra], {
   cwd: root,
   env: childEnv,
   stdio: 'inherit',

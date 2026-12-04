@@ -34,7 +34,7 @@ export function ModuleCard({
           src={module.image}
           alt={module.alt}
           fill
-          sizes="(min-width: 1024px) 24vw, (min-width: 640px) 46vw, 92vw"
+          sizes="(min-width: 1024px) 32vw, (min-width: 640px) 46vw, 92vw"
           className="object-cover transition-transform [transition-duration:600ms] ease-swift motion-safe:group-hover:scale-[1.04]"
         />
       </div>

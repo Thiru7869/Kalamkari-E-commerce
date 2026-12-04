@@ -93,7 +93,7 @@ export function CartDrawerPanel({
                       href={`/product/${line.slug}`}
                       className="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-sm bg-cotton-300"
                     >
-                      <Image src={line.image} alt={line.name} fill sizes="64px" className="object-cover" />
+                      <Image src={line.image} alt={line.name} fill sizes="(min-width: 1800px) 128px, 64px" className="object-cover" />
                     </Link>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">

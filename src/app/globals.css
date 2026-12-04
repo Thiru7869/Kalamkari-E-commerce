@@ -446,6 +446,15 @@
   */
   :root {
     --subnav-top: 4rem;
+    /* The width and side padding of the page under the header. On a wide screen
+       the header row and its menu panels keep to the same two edges. */
+    --page-max: 87.5rem;
+    --page-gutter: 2.5rem;
+  }
+
+  body:has([data-wide-page]) {
+    --page-max: 115rem;
+    --page-gutter: 2rem;
   }
 
   @media (min-width: 768px) {
@@ -1043,3 +1052,215 @@ body:has(main [data-page-end]) .site-footer-edge {
   animation: shelf-dwell linear forwards;
 }
 
+/*
+  The chat window: plain white (or near black), quiet grey rules and the madder
+  as its one colour. It restates the theme variables so everything inside follows.
+*/
+.chat-theme {
+  --background: 0 0% 100%;
+  --foreground: 24 12% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 24 12% 12%;
+  --muted: 30 14% 96%;
+  --muted-foreground: 28 8% 38%;
+  --primary: 6 70% 34%;
+  --primary-foreground: 0 0% 100%;
+  --border: 30 12% 88%;
+  --input: 30 10% 82%;
+  --ring: 6 70% 34%;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+}
+
+.dark .chat-theme {
+  --background: 24 8% 10%;
+  --foreground: 40 18% 92%;
+  --card: 24 8% 13%;
+  --card-foreground: 40 18% 92%;
+  --muted: 24 7% 16%;
+  --muted-foreground: 34 9% 70%;
+  --primary: 10 70% 68%;
+  --primary-foreground: 24 30% 9%;
+  --border: 24 7% 22%;
+  --input: 24 7% 28%;
+  --ring: 10 70% 68%;
+}
+
+/*
+  The heritage line's ground: unbleached cotton with a faint weave, one calm
+  colour whatever stop is chosen; only the line and the dots carry the dyes. It
+  restates the theme variables so the shared pieces on it follow.
+*/
+.cotton-cloth {
+  --foreground: 26 42% 13%;
+  --muted-foreground: 28 30% 29%;
+  --primary: 9 70% 31%;
+  --border: 36 36% 64%;
+  --ring: 9 70% 31%;
+  --ground: #f1e6cd;
+  --thread: #8a2b1a;
+  color: hsl(var(--foreground));
+  background-color: var(--ground);
+  background-image: radial-gradient(ellipse at 50% 0%, rgb(255 251 238 / 0.85), transparent 68%),
+    repeating-linear-gradient(0deg, rgb(120 86 40 / 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(120 86 40 / 0.035) 0 1px, transparent 1px 3px);
+}
+
+.dark .cotton-cloth {
+  --foreground: 42 40% 90%;
+  --muted-foreground: 40 22% 72%;
+  --primary: 41 66% 68%;
+  --border: 36 20% 32%;
+  --ring: 41 66% 68%;
+  --ground: #261f17;
+  --thread: #d9b46a;
+  background-image: radial-gradient(ellipse at 50% 0%, rgb(255 226 170 / 0.07), transparent 68%);
+}
+
+/*
+  The opening curtain (site-intro.tsx). CSS alone lifts it, so a visitor without
+  JavaScript is never left behind it.
+*/
+.site-intro { animation: intro-lift 1.1s cubic-bezier(0.76, 0, 0.24, 1) 7.2s forwards; }
+.intro-stage { animation: intro-stage 8.3s ease-out both; }
+.intro-draw {
+  stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0;
+  animation: intro-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards, intro-fill 1.8s ease-out forwards;
+}
+.intro-title { animation: intro-title 1.9s cubic-bezier(0.22, 1, 0.36, 1) 2.6s both; }
+.intro-rule { animation: intro-rule 1.6s cubic-bezier(0.22, 1, 0.36, 1) 3.9s both; }
+.intro-line { animation: hero-in 1.4s ease-out 4.5s both; }
+.intro-skip { animation: hero-in 0.8s ease-out 1s both; }
+@keyframes intro-lift { to { transform: translateY(-101%); visibility: hidden; } }
+@keyframes intro-stage { from { transform: scale(0.96); } to { transform: scale(1.04); } }
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+@keyframes intro-fill { to { fill-opacity: 0.09; } }
+.intro-frame { animation: intro-frame 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
+@keyframes intro-frame { from { opacity: 0; transform: scale(1.025); } to { opacity: 1; transform: scale(1); } }
+.intro-glow { animation: intro-glow 4.5s ease-in-out 2.6s both; }
+@keyframes intro-glow { from { opacity: 0; transform: scale(0.7); } 60% { opacity: 1; } to { opacity: 0.75; transform: scale(1.15); } }
+.intro-progress { transform-origin: left; animation: intro-rule 7.2s linear both; }
+@keyframes intro-title { from { opacity: 0; letter-spacing: 0.14em; filter: blur(8px); } to { opacity: 1; letter-spacing: 0.01em; filter: blur(0); } }
+@keyframes intro-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* The welcome card rises slowly and its lines arrive one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .site-welcome { animation: welcome-fade 0.35s ease-out both; }
+  /* The paper and the lower rod share one timing, so the rod stays on the edge. */
+  .welcome-paper { animation: welcome-unroll 1.2s cubic-bezier(0.45, 0, 0.2, 1) 0.15s both; }
+  .welcome-rod { animation: welcome-drop 1.2s cubic-bezier(0.45, 0, 0.2, 1) 0.15s both; }
+  .welcome-item { animation: welcome-line 1s cubic-bezier(0.22, 1, 0.36, 1) calc(0.45s + var(--i) * 0.18s) both; }
+  .welcome-ring { animation: welcome-turn 28s linear infinite; }
+}
+@keyframes welcome-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes welcome-unroll { from { clip-path: inset(-2rem -2rem 100% -2rem); } to { clip-path: inset(-2rem); } }
+@keyframes welcome-drop { from { transform: translateY(calc(-100% + 0.75rem)); } to { transform: none; } }
+@keyframes welcome-line { from { opacity: 0; transform: translateY(0.6rem); } to { opacity: 1; transform: none; } }
+@keyframes welcome-turn { to { transform: rotate(360deg); } }
+
+/* The heritage line's quick view: a drop of dye spreading open, then its words. */
+@media (prefers-reduced-motion: no-preference) {
+  .dye-blot { transform-origin: 50% 100%; animation: dye-spread 0.65s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+  .dye-speck { animation: dye-fade 0.3s 0.35s both; }
+  .dye-text { animation: dye-fade 0.35s 0.25s both; }
+}
+@keyframes dye-spread { from { transform: scale(0.04) rotate(-40deg); } to { transform: none; } }
+@keyframes dye-fade { from { opacity: 0; } }
+[data-intro='off'] .site-intro,
+[data-intro='off'] .site-welcome { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .site-intro { display: none; }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Large displays                                                              */
+/* -------------------------------------------------------------------------- */
+
+/*
+  Type, spacing, controls and the container are all set in rem, so raising the
+  root size scales the whole design in proportion: a 4K screen shows the same
+  page, larger and sharp, instead of a narrow column of small print. Below
+  1800px nothing changes. Each step also asks for height, so a wide but short
+  window is not enlarged past what it can show. The percentages follow the
+  reader's own font-size setting.
+*/
+@media (min-width: 1800px) and (min-height: 880px) {
+  html { font-size: 112.5%; }
+}
+@media (min-width: 2400px) and (min-height: 1180px) {
+  html { font-size: 131.25%; }
+}
+@media (min-width: 3200px) and (min-height: 1600px) {
+  html { font-size: 175%; }
+}
+/* A full 4K window at 100% system scaling. */
+@media (min-width: 3600px) and (min-height: 1760px) {
+  html { font-size: 200%; }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shared polish                                                               */
+/* -------------------------------------------------------------------------- */
+
+@layer base {
+  :root { color-scheme: light; accent-color: hsl(var(--primary)); }
+  .dark { color-scheme: dark; }
+
+  html {
+    font-kerning: normal;
+    scrollbar-color: hsl(var(--foreground) / 0.28) transparent;
+  }
+
+  h5, h6 { text-wrap: balance; }
+  li, dd, figcaption, blockquote { text-wrap: pretty; }
+  table { font-variant-numeric: tabular-nums; }
+
+  /*
+    One response to the pointer for anything that can be pressed or typed in.
+    `:where` carries no specificity, so a component's own transition wins.
+  */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(a, button, summary, input, textarea, select, [role='button'], tbody tr) {
+      transition-property: color, background-color, border-color, text-decoration-color, box-shadow, opacity;
+      transition-duration: 200ms;
+      transition-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+    }
+  }
+
+  :where(main) tbody tr:hover { background-color: hsl(var(--foreground) / 0.03); }
+
+  /* A browser's autofill keeps the theme's own field instead of painting it blue. */
+  input:-webkit-autofill,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: hsl(var(--foreground));
+    -webkit-box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
+  }
+  input:-webkit-autofill:focus-visible,
+  textarea:-webkit-autofill:focus-visible,
+  select:-webkit-autofill:focus-visible {
+    -webkit-box-shadow: 0 0 0 1000px hsl(var(--card)) inset, 0 0 0 2px hsl(var(--ring));
+  }
+}
+
+/* A reader who asks their system for more contrast gets darker rules and text. */
+@media (prefers-contrast: more) {
+  :root { --border: 30 22% 46%; --input: 30 22% 40%; --muted-foreground: 28 24% 20%; }
+  .dark { --border: 214 22% 54%; --input: 214 22% 60%; --muted-foreground: 40 34% 88%; }
+}
+
+/*
+  The page's side padding follows the header's at every width, so the wordmark
+  and the content start on the same line. Tailwind applies `container.padding`
+  only at the breakpoints listed in `container.screens`, which is 2xl alone.
+*/
+@layer components {
+  @media (min-width: 640px) {
+    .container { padding-left: 1.5rem; padding-right: 1.5rem; }
+  }
+  @media (min-width: 1024px) {
+    .container { padding-left: 2rem; padding-right: 2rem; }
+  }
+  @media (min-width: 1280px) {
+    .container { padding-left: 2.5rem; padding-right: 2.5rem; }
+  }
+}

@@ -215,7 +215,7 @@ export async function ShopView({
                 <div className="min-w-0">
                   <p className={railHeadingClass}>Shop by dye</p>
                   <ScrollRail label="Shop by dye" noun="dyes" ground="from-cotton-100 dark:from-card">
-                    <ul className="snap-rail mt-2 gap-0.5 pb-1 md:flex-wrap">
+                    <ul className="snap-rail mt-2 gap-0.5 pb-1 md:flex-wrap md:gap-x-1">
                       {options.dyes.map((dye) => {
                         const on = filters.dyes.includes(dye.slug);
                         return (
@@ -261,7 +261,7 @@ export async function ShopView({
                 <div className="min-w-0">
                   <p className={railHeadingClass}>Shop by price</p>
                   <ScrollRail label="Shop by price" noun="prices" ground="from-cotton-100 dark:from-card">
-                    <ul className="snap-rail mt-2 gap-1.5 pb-1 md:flex-wrap">
+                    <ul className="snap-rail mt-2 gap-1.5 pb-1 md:flex-wrap md:gap-x-1.5">
                       {priceBands.map((band) => {
                         const on = currentBand?.id === band.id;
                         return (

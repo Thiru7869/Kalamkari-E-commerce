@@ -44,10 +44,10 @@ export default function HeritagePage() {
         image="/images/store/store-wide.jpg"
         imageAlt={`The workshop in ${site.location.town}`}
       >
-        <Button asChild size="lg" className="rounded-full">
+        <Button asChild size="lg">
           <Link href="/process">See how it is made</Link>
         </Button>
-        <Button asChild size="lg" variant="outline" className="rounded-full">
+        <Button asChild size="lg" variant="outline">
           <Link href="/shop">Shop the work</Link>
         </Button>
       </PageHero>

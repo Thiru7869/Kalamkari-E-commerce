@@ -260,6 +260,19 @@ uses for magic links.
 - **Analytics are off unless `NEXT_PUBLIC_ANALYTICS=1`.** `@vercel/analytics` is imported
   dynamically after idle, skipped for DNT/GPC, and sent the URL without query or hash.
 
+## Large screens and shared tokens
+
+- **The design scales by its root size on large displays** (`globals.css`, "Large
+  displays"): 112.5% from 1800px wide, 131.25% from 2400px, 175% from 3200px, 200% from 3600px, each also
+  asking for height. So sizes are written in `rem`, never fixed `px` (the container is
+  `87.5rem`); a script that measures in px reads the root font size. A picture with a fixed
+  `sizes` value carries a `(min-width: 1800px)` entry, since `rem` inside `sizes` ignores
+  the root.
+- **Ornament colours are tokens** (`brass`, `parchment`, `wood` in
+  `tailwind.config.ts`); do not write their hex into a class.
+- A shared 200ms response for links, buttons, fields and table rows sits in a
+  zero-specificity rule, so a component's own transition wins.
+
 ## Content
 
 **All narrative copy lives in `src/content/`**, not in components:
@@ -714,7 +727,7 @@ header has two shop doors to one each for the family and the craft, and the
 craft is one short band on the home page and one header link with no menu.
 Weigh anything new against it: craft copy is brief and leads to pieces.
 
-`/` is the home page (`src/app/page.tsx`, copy in `src/content/home.ts`), in this order (the recently-viewed rail, for a returning visitor only, sits directly under the hero): hero (the best signed work on sale via `getHeroPieces`, falling back to featured; on a phone the headline and shop button come first, then the carousel; it moves to the next piece every 4.5s (`DWELL` in `hero-carousel.tsx`, timed from the last advance, not the index change), the chosen segment filling as it waits, stops for good once the visitor moves it, pauses on keyboard focus, off screen and in a hidden tab, never moves under reduced motion, has a pause button by the counter, and its caption is not a live region while it moves; its proof row is buying terms — shipping, returns, one of one, payment — as small ticked links, never large figures; the slide's caption is its link), "Shop by type" (`shop-by-type.tsx`, five tiles, each wholly the link, with live counts from one cached grouped read, and under them "Or by price": the shared price bands with live counts from `readBandCounts`, a band with nothing on sale left out), "On the shelf now" (`shelf-showcase.tsx`: nine pieces a view — a large frame showing the piece pointed at or focused in the grid (it does not move on its own), sticky on a window too short for it — beside a 3 × 3 grid of 4:3 pictures — never sized from the window again: to fit one screen they became unrecognisable strips; a plain click on a grid piece, a mouse resting on one for 1.5 s (`REST_OPEN`; any movement restarts the wait, never touch or keyboard — the owner's choice, 2026-12-02), or "View" on the large frame, opens a quick view (`quick-view.tsx`, loaded on first open) with one square photograph and the four as small squares under it (the square's side comes from the window's height so both always fit), the recorded facts and the terms from `site.shipping`, and "View full details" to the product page; a modified click still opens the link; focus returns to the opener; a tag shows a count only where the view narrows the shelf, and no visible heading, label or link text appears twice on the page; four views as swing tags across the top (the heading and tags stay pinned under the site header from `lg`, window at least 720px tall, until the section ends; the large frame pins beneath them via `--shelf-head`) — new arrivals, most popular, under ₹15,000, most hand-work — the last chosen remembered in `localStorage` only; each tag's count is the total its "See all" page lists; most popular leaves out what new arrivals shows, the other two state their rule exactly; each view is one wide register of the shop, one feature and six, `wide`, `ShopRegisters` with `numbered={false}`, `fitViewport={false}` — beside the tab column the window rule squeezed the small plates into landscape strips, so there they keep 5:6 and the feature takes their height — `categoryLabel="mixed"` and `compactAdd`), the colours (`shop-by-colour.tsx`: `DyePots` over the whole store, by the owner's choice, 2026-12-01; the type pages had the same section until the owner removed it from them the same day — a grid of dye buttons with the number on sale; the first chosen on arrival and then stepping on by itself; the chosen one floods the section with that dye and opens its `colourStories` account with a link to `/shop?dye=`; its three lines of copy are `homeColours` in `home.ts`; the home page is its only user), the craft in one band (`craft-band.tsx`: the film `public/video/opening.mp4` in a plain `<video>` with the browser's controls in a 4:5 frame (the file is 9:16, so about 30% of its height is trimmed), 22rem wide at most, never autoplaying, with no claim about where or by whom it was made until the store confirms it; the six stages from `processPhases`, `totalSteps`), the heritage line (`heritage-thread.tsx`, the owner's choice, 2026-12-02: the seven heritage pages as dye dots on one pen line, the pointed or focused one named large; a plain list below `lg`; the section takes a clear tint of that dye; it steps along by itself; each stop opens a hidden page at `/story/<id>` (`story-pages.ts`: arranged from existing copy, `noindex`, in no menu or sitemap)), the family (on the `cotton-100` tint, so it stands apart from its plain neighbours), and last "Before you buy" (`before-you-buy.tsx`: six buying questions answered from `faq.ts` via `homeBuyingFaqs` in one ruled single-open list, the first open, a resting mouse opening one and closing the one before (`openOnHover`, the owner's choice; the answer glides over 380ms); beside it, on the page ground and sticky from `lg`, the heading, one line and a "Shop all pieces" button and links to `/contact` and `/faq` — no card, no ticks, and it answers nothing itself). The colours section uses the `colourStories` names ("Myrobalan gold", "Brown"), which differ from the shop filter's `Dye` names ("Myrobalan yellow", "Katha brown"). "Shop by type" shows each type's lowest price and is a swipeable row on a phone. Surfaces and pictures on the home page share one corner, `rounded-xl` (small thumbnails and price links `rounded-lg`), and every button, there and site-wide, is `rounded-btn` (6px, never a pill; chips and tags may be); cards in the shop grid stay square. Painted borders (`KalamBorder`, `components/motion/kalam-border.tsx`) edge the hero and the top of every page's footer, and the home page has no other ornament: no rules under headings, corner diamonds, centre medallion or section numbers (removed 2026-12-01 to calm the page). The line drawings (`components/motion/kalam-motif.tsx`) are new drawings made for the site, not traditional motifs, and must never be described as one or given a meaning. The shop is `ShopView` (`src/components/shop/shop-view.tsx`) at `/shop` and `/shop/<category>`. Old shop-filter links of the shape `/?dye=…` are redirected (308) to `/shop` by `has`-query rules in `next.config.mjs`; a bare `/` is the home page. Internal links to the shop point at `/shop`, never `/`.
+`/` is the home page (`src/app/page.tsx`, copy in `src/content/home.ts`), in this order (the recently-viewed rail, for a returning visitor only, sits directly under the hero): hero (the best signed work on sale via `getHeroPieces`, falling back to featured; on a phone the headline and shop button come first, then the carousel; it moves to the next piece every 4.5s (`DWELL` in `hero-carousel.tsx`, timed from the last advance, not the index change), the chosen segment filling as it waits, stops for good once the visitor moves it, pauses on keyboard focus, off screen and in a hidden tab, never moves under reduced motion, has a pause button by the counter, and its caption is not a live region while it moves; its proof row is buying terms — shipping, returns, one of one, payment — as small ticked links, never large figures; the slide's caption is its link), "Shop by type" (`shop-by-type.tsx`, five tiles, each wholly the link, with live counts from one cached grouped read, and under them "Or by price": the shared price bands with live counts from `readBandCounts`, a band with nothing on sale left out), "On the shelf now" (`shelf-showcase.tsx`: nine pieces a view — a large frame showing the piece pointed at or focused in the grid (it does not move on its own), sticky on a window too short for it — beside a 3 × 3 grid of 4:3 pictures — never sized from the window again: to fit one screen they became unrecognisable strips; a plain click on a grid piece, a mouse resting on one for 1.5 s (`REST_OPEN`; any movement restarts the wait, never touch or keyboard — the owner's choice, 2026-12-02), or "View" on the large frame, opens a quick view (`quick-view.tsx`, loaded on first open) with one square photograph and the four as small squares under it (the square's side comes from the window's height so both always fit), the recorded facts and the terms from `site.shipping`, and "View full details" to the product page; a modified click still opens the link; focus returns to the opener; a tag shows a count only where the view narrows the shelf, and no visible heading, label or link text appears twice on the page; four views as swing tags across the top (the heading and tags stay pinned under the site header from `lg`, window at least 720px tall, until the section ends; the large frame pins beneath them via `--shelf-head`) — new arrivals, most popular, under ₹15,000, most hand-work — the last chosen remembered in `localStorage` only; each tag's count is the total its "See all" page lists; most popular leaves out what new arrivals shows, the other two state their rule exactly; each view is one wide register of the shop, one feature and six, `wide`, `ShopRegisters` with `numbered={false}`, `fitViewport={false}` — beside the tab column the window rule squeezed the small plates into landscape strips, so there they keep 5:6 and the feature takes their height — `categoryLabel="mixed"` and `compactAdd`), the colours (`shop-by-colour.tsx`: `DyePots` over the whole store, by the owner's choice, 2026-12-01; the type pages had the same section until the owner removed it from them the same day — a grid of dye buttons with the number on sale; the first chosen on arrival and then stepping on by itself; the chosen one floods the section with that dye and opens its `colourStories` account with a link to `/shop?dye=`; its three lines of copy are `homeColours` in `home.ts`; the home page is its only user), the craft in one band (`craft-band.tsx`: the film `public/video/opening.mp4` in a plain `<video>` with the browser's controls in a 4:5 frame (the file is 9:16, so about 30% of its height is trimmed), 22rem wide at most, never autoplaying, with no claim about where or by whom it was made until the store confirms it; the six stages from `processPhases`, `totalSteps`), the heritage line (`heritage-thread.tsx`, the owner's choice, 2026-12-02: the seven heritage pages as dye dots on one pen line, the pointed or focused one named large; a plain list below `lg`; the section keeps one unbleached-cotton ground (`.cotton-cloth` in `globals.css`), so only the line and dots carry the dyes; it steps along by itself; from `lg` a mouse or keyboard focus on a stop opens a quick view drawn as a drop of that stop's dye spreading open (`dye-drop-peek.tsx`, with "Read more"; the owner's choice, 2026-12-04); each stop opens a hidden page at `/story/<id>` (`story-pages.ts`: arranged from existing copy, `noindex`, in no menu or sitemap)), the family (on the `cotton-100` tint, so it stands apart from its plain neighbours), and last "Before you buy" (`before-you-buy.tsx`: six buying questions answered from `faq.ts` via `homeBuyingFaqs` in one ruled single-open list, the first open, a resting mouse opening one and closing the one before (`openOnHover`, the owner's choice; the answer glides over 380ms); beside it, on the page ground and sticky from `lg`, the heading, one line and a "Shop all pieces" button and links to `/contact` and `/faq` — no card, no ticks, and it answers nothing itself). The colours section uses the `colourStories` names ("Myrobalan gold", "Brown"), which differ from the shop filter's `Dye` names ("Myrobalan yellow", "Katha brown"). "Shop by type" shows each type's lowest price and is a swipeable row on a phone. Surfaces and pictures on the home page share one corner, `rounded-xl` (small thumbnails and price links `rounded-lg`), and every button, there and site-wide, is `rounded-btn` (6px, never a pill; chips and tags may be); cards in the shop grid stay square. Painted borders (`KalamBorder`, `components/motion/kalam-border.tsx`) edge the hero and the top of every page's footer, and the home page has no other ornament: no rules under headings, corner diamonds, centre medallion or section numbers (removed 2026-12-01 to calm the page). The line drawings (`components/motion/kalam-motif.tsx`) are new drawings made for the site, not traditional motifs, and must never be described as one or given a meaning. The shop is `ShopView` (`src/components/shop/shop-view.tsx`) at `/shop` and `/shop/<category>`. Old shop-filter links of the shape `/?dye=…` are redirected (308) to `/shop` by `has`-query rules in `next.config.mjs`; a bare `/` is the home page. Internal links to the shop point at `/shop`, never `/`.
 
 - **Every piece, price and count on the home page comes from the shop's own
   queries.** The hero reads `getHeroPieces()` (signed work, then featured, in stock
@@ -772,8 +785,9 @@ Weigh anything new against it: craft copy is brief and leads to pieces.
   /our-story, the 23 steps among them) and Contact. Labels are small tracked capitals. The Shop
   panel is the five kinds of piece as photograph tiles in one row (name and line under each,
   wrapping, never truncated) beside a Collections column ending in "Shop everything". The Heritage
-  panel (the owner's choice, 2026-12-02) is its pages as seven hanging cloths; the one pointed at
-  or focused takes its dye (`heritage-dyes.ts`) at once, with no fill animation, and shows its sentence. No photographs.
+  panel is the same panel (`MegaPanel`): five of its pages as photograph tiles, the rest under
+  "More to read" with an "All Heritage" button (the owner's choice, 2026-12-03: both menus stay
+  minimal and alike). The chat window is plain white with grey rules and a madder header (`.chat-theme` in `globals.css`), and centres on the page when maximized.
 - **The shop is laid out as a painted register** (`shop-view.tsx`,
   `shop-registers.tsx`). The header carries the title, the buying terms as
   swing tags and the dye pots, each a link that toggles `?dye=` and keeps every
@@ -892,16 +906,18 @@ What remains, and why:
 
 ## Interruptions
 
-**There are none.** The first-visit welcome dialog on `/` (`welcome-popup.tsx`, which
-opened after 1.8s) was removed with the home-page refinement: it covered the hero just
-as a visitor began to read it and said nothing the hero did not. The audit, `shots` and
-e2e scripts still pre-set its old `svl_welcome` key; that is harmless and can go. No
-interruption may be added casually. The preloader, welcome
-overlay and quick tour were removed when the shop became the home page: a
-first-time buyer should land on product, not on a film. The announcement bar is
-server-rendered and hidden *before paint* by an inline script in the root
-layout, not in an effect. Deciding it in an effect either shifts the page down
-36px on every first load or flashes the bar at everybody who has closed it.
+**Two, both asked for by the owner (2026-12-03), and no more.** `site-intro.tsx` plays a
+drawn curtain for about eight seconds on every full page load and then shows one small
+welcome message, a hanging scroll at the bottom left (the owner's choice, 2026-12-04), which
+closes itself. The two never repeat each other: the
+curtain names the store and town, the message greets and offers a way in. Copy is `siteIntro` in `home.ts`. The
+curtain is lifted by CSS alone, skipped by a click or Escape, not shown under reduced
+motion, and neither appears on admin, checkout, order or tracking pages. A stored
+`svl_intro_off` key turns both off; the audit, `shots` and e2e scripts set it, so they do not
+measure the curtain or the message: check those two by eye. The announcement bar is
+server-rendered and hidden *before paint* by an inline script in the root layout, not in an
+effect. Deciding it in an effect either shifts the page down 36px on every first load or
+flashes the bar at everybody who has closed it.
 
 ## Not-found status codes
 
@@ -989,6 +1005,28 @@ main-thread time across several runs, not a single score.
 - **Dialog panels load lazily and return focus themselves** (`useOpener`). A
   panel with no Radix trigger drops focus on `<body>` when it closes unless the
   shell passes `onCloseAutoFocus={restore}`.
+
+## Kokonut UI pieces (the owner approved all ten, 2026-12-04)
+
+`components/kokonutui/` holds adapted registry code; pages use it only through the wrappers in
+`components/enhancements/`, which lazy-load it (`motion` and `vaul` must stay out of first load).
+Wording is in `content/enhancements.ts`. Re-adding a component with the shadcn CLI overwrites the
+adaptation: sample data, fake cards and tax, external images and Tailwind v4 classes come back.
+
+| Piece | Where | Rule |
+| --- | --- | --- |
+| receipt-printer | order confirmation | figures arrive formatted from the stored order; no tax line |
+| signature-pad | gift tag on confirmation | browser only; nothing sent or stored |
+| smooth-drawer | checkout below `lg` | reads the order; never places or pays |
+| slide-to-confirm | customer cancel, coarse pointer | `requestSubmit()` on the existing form; the button stays |
+| hold-button | admin order set to Cancelled | same `updateOrderStatus`; a plain confirm remains for those who cannot hold |
+| save-button | quick view | the existing `toggleWishlist`; `/api/quick-view` reports `saved` |
+| pull-cord | footer | a second theme switch |
+| location-picker | /contact | a drawing, said to be one; no streets, bearings or distances; Maps only on a press |
+| page-flip | /heritage/craftsmanship | pages built from `processPhases` |
+| lightbox-grid | motif pages | catalogue photographs only (`lib/motif-photos.ts`) |
+
+`scripts/e2e/specs/enhancements.mjs` covers them.
 
 ## Errors
 

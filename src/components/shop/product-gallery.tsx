@@ -96,7 +96,7 @@ export function ProductGallery({
                   src={src}
                   alt={altFor(i)}
                   fill
-                  sizes="85vw"
+                  sizes="85vw" quality={90}
                   priority={i === 0}
                   fetchPriority={i === 0 ? 'high' : undefined}
                   className="object-cover"
@@ -156,7 +156,7 @@ export function ProductGallery({
                     fit && 'lg:aspect-auto lg:h-full',
                   )}
                 >
-                  <Image src={src} alt="" fill sizes="80px" className="object-cover" />
+                  <Image src={src} alt="" fill sizes="(min-width: 1800px) 160px, 80px" className="object-cover" />
                 </button>
               </li>
             ))}
@@ -174,7 +174,7 @@ export function ProductGallery({
               src={list[active]}
               alt={altFor(active)}
               fill
-              sizes="(min-width: 1024px) 50vw, 90vw"
+              sizes="(min-width: 1024px) 50vw, 90vw" quality={90}
               className="object-cover"
             />
           </div>

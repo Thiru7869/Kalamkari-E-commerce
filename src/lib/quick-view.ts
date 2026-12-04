@@ -27,6 +27,8 @@ export type QuickViewPiece = {
   dyes: string[];
   dimensions: string | null;
   motifs: string[];
+  /** On this visitor's wishlist. Absent until a read has said. */
+  saved?: boolean;
 };
 
 /** The columns the quick view needs beyond a product card. */

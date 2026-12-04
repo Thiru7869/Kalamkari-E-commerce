@@ -287,7 +287,7 @@ export function HeroCarousel({ slides, label }: { slides: HeroSlide[]; label: st
                   alt={slide.alt}
                   fill
                   priority={i === 0}
-                  sizes="(min-width: 1024px) 56vw, 112vw"
+                  sizes="(min-width: 1024px) 56vw, 112vw" quality={90}
                   className="object-cover"
                 />
               </div>

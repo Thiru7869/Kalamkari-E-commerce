@@ -104,7 +104,7 @@ export default function HeritageHistoryPage() {
       {/* The essay                                                           */}
       {/* ------------------------------------------------------------------ */}
       <div className="container section-y">
-        <div className="mx-auto max-w-[46rem]">
+        <div className="mx-auto max-w-[42rem]">
           {heritageSections.map((section, i) => (
             <section
               key={section.id}

@@ -185,8 +185,9 @@ export function ShelfShowcase({ pieces, eager = false }: { pieces: ShowcasePiece
             >
               <span
                 className={cn(
-                  'relative block aspect-square overflow-hidden rounded-lg bg-muted ring-offset-2 ring-offset-background transition-shadow sm:aspect-[4/3]',
-                  i === active && 'ring-2 ring-primary',
+                  'relative block aspect-square overflow-hidden rounded-lg bg-muted transition-[box-shadow,transform] duration-swift ease-swift motion-reduce:transition-none sm:aspect-[4/3]',
+                  // The piece in the large frame: a madder edge with a soft halo and a lift.
+                  i === active && 'shadow-[0_0_0_2px_hsl(var(--primary)),0_0_0_6px_hsl(var(--primary)/0.12),0_18px_30px_-16px_rgb(60_25_15/0.5)] motion-safe:-translate-y-1',
                 )}
               >
                 <Image

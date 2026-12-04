@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
+import { TouchCancel } from '@/components/enhancements/touch-cancel';
 import { useRetainedSubmit } from '@/components/forms/use-retained-submit';
 import { cancelOrder, requestReturn } from '@/app/actions/account';
 import { cancelGuestOrder, requestGuestReturn } from '@/app/actions/guest-orders';
@@ -90,6 +91,7 @@ function CancelForm({ number, action }: { number: string; action: OrderFormActio
   const [state, formAction, pending] = useActionState(action, initialFormState);
   const submit = useRetainedSubmit(formAction);
   const [open, setOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   if (state.status === 'success') {
     return (
@@ -112,7 +114,7 @@ function CancelForm({ number, action }: { number: string; action: OrderFormActio
   }
 
   return (
-    <form method="post" onSubmit={submit} className="mt-4 rounded-sm border border-border bg-muted/40 p-4">
+    <form ref={formRef} method="post" onSubmit={submit} className="mt-4 rounded-sm border border-border bg-muted/40 p-4">
       <input type="hidden" name="number" value={number} />
 
       <p className="text-sm leading-relaxed text-muted-foreground">
@@ -131,6 +133,8 @@ function CancelForm({ number, action }: { number: string; action: OrderFormActio
           placeholder="Optional — but it is the only way the store finds out."
         />
       </div>
+
+      <TouchCancel formRef={formRef} pending={pending} state={state} />
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <ConfirmButton label="Cancel the order" pendingLabel="Cancelling…" pending={pending} />

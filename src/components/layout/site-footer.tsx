@@ -8,6 +8,7 @@ import {
   grievanceDetails,
   site,
 } from '@/content/site';
+import { FooterLamp } from '@/components/enhancements/footer-lamp';
 import { NewsletterForm } from '@/components/forms/newsletter-form';
 import { SocialLinks } from './social-links';
 import { BrandName } from './wordmark';
@@ -106,6 +107,8 @@ export function SiteFooter() {
               {/* Renders nothing at all until the store publishes a handle — a
                   row of icons where two go nowhere reads as an abandoned site. */}
               <SocialLinks className="mt-7" tone="inverse" size="sm" />
+
+              <FooterLamp className="mt-8 w-72 max-w-full" />
             </div>
 
             <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 sm:gap-y-10 lg:pt-2.5">

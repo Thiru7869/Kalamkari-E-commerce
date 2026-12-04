@@ -14,6 +14,7 @@ import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { BagCount } from '@/components/layout/tab-bar-bag-count';
 import { CartDrawerSlot } from '@/components/cart/cart-drawer-slot';
 import { FloatingDock } from '@/components/layout/floating-dock';
+import { SiteIntro } from '@/components/layout/site-intro';
 import { PageTransition } from '@/components/motion/page-transition';
 import { site } from '@/content/site';
 import { absoluteUrl } from '@/lib/utils';
@@ -178,6 +179,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html:
               "try{if(localStorage.getItem('svl_announce')==='1'){document.documentElement.dataset.announce='closed'}}catch(e){}" +
+              "try{if(localStorage.getItem('svl_intro_off')){document.documentElement.dataset.intro='off'}}catch(e){}" +
               "addEventListener('load',function(){setTimeout(function(){document.documentElement.classList.add('telugu-ready')},800)});",
           }}
         />
@@ -185,6 +187,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">
           Skip to main content
         </a>
+
+        <SiteIntro />
 
         <ThemeProvider>
           <SmoothScrollProvider>

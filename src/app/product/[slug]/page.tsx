@@ -134,7 +134,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   return (
     <>
-      <div className="mx-auto w-full max-w-[1840px] px-5 sm:px-8 pt-4 md:pt-5 lg:pt-3">
+      <div className="mx-auto w-full max-w-[115rem] px-5 sm:px-8 pt-4 md:pt-5 lg:pt-3">
         <Breadcrumbs
           trail={[
             { label: 'Shop', href: '/shop' },
@@ -144,7 +144,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         />
       </div>
 
-      <article className="mx-auto w-full max-w-[1840px] px-5 sm:px-8 pb-10 pt-3 md:pb-16 lg:pt-2">
+      <article data-wide-page className="mx-auto w-full max-w-[115rem] px-5 sm:px-8 pb-10 pt-3 md:pb-16 lg:pt-2">
         {/* The first screen, as the big marketplaces lay it out: the photograph,
             what the piece is, and the buy box. Two columns from `lg` (the buy
             box under the details), three from `xl`. */}
@@ -234,7 +234,7 @@ export default async function ProductPage({ params }: { params: Params }) {
               <dt className="text-muted-foreground">Made</dt>
               <dd>
                 Drawn freehand, in natural dyes. Never printed.{' '}
-                <Link href="/our-story#hand-vs-printed-heading" className="whitespace-nowrap text-primary underline-offset-4 hover:underline">
+                <Link href="/our-story#hand-vs-printed-heading" className="whitespace-nowrap text-primary underline underline-offset-4">
                   How to tell
                 </Link>
               </dd>
@@ -460,7 +460,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
       {related.length > 0 && (
         <section className="border-t border-border section-y-sm" aria-labelledby="related-heading">
-          <div className="mx-auto w-full max-w-[1840px] px-5 sm:px-8">
+          <div className="mx-auto w-full max-w-[115rem] px-5 sm:px-8">
             <h2 id="related-heading" className="text-display-sm">
               {soldOut ? 'Similar pieces still available' : 'More like this'}
             </h2>

@@ -34,7 +34,7 @@ export default function CulturePage() {
 
       {/* The reading: one measure, then the story-telling rules as a numbered strip. */}
       <section className="container section-y" aria-label="What the cloth was for">
-        <div className="mx-auto flex max-w-[46rem] flex-col gap-5">
+        <div className="mx-auto flex max-w-[42rem] flex-col gap-5">
           {section.body.map((paragraph, i) => (
             <RevealOnScroll key={i} delay={i * 0.04}>
               <p

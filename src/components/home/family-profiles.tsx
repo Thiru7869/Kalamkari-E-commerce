@@ -228,7 +228,7 @@ export function FamilyProfiles({ members }: { members: FamilyProfile[] }) {
                         className="pointer-events-auto flex max-w-[15rem] items-center gap-2 rounded-full bg-cotton-50/10 py-1 pl-1 pr-3.5 ring-1 ring-cotton-50/20 backdrop-blur-sm transition-colors hover:bg-cotton-50/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cotton-50"
                       >
                         <span className="relative block h-8 w-8 shrink-0 overflow-hidden rounded-full bg-kasim-900">
-                          <Image src={p.image} alt="" fill sizes="32px" className="object-cover" />
+                          <Image src={p.image} alt="" fill sizes="(min-width: 1800px) 64px, 32px" className="object-cover" />
                         </span>
                         <span className="min-w-0">
                           <span className="block truncate text-xs font-medium">{p.name}</span>

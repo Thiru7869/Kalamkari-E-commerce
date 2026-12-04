@@ -133,7 +133,7 @@ export default function FaqPage() {
                       </AccordionTrigger>
 
                       <AccordionContent className="pb-6 pr-4 md:pr-8">
-                        <p className="border-l-2 border-primary/40 pl-5 text-base leading-relaxed">
+                        <p className="max-w-[42rem] border-l-2 border-primary/40 pl-5 text-base leading-relaxed">
                           {answer}
                         </p>
 

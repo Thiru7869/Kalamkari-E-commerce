@@ -48,7 +48,7 @@ export function FamilyFrame({
         alt={label ?? ''}
         fill
         priority={priority}
-        sizes={sizes ?? (large ? '(min-width: 1024px) 28rem, 92vw' : '6rem')}
+        sizes={sizes ?? (large ? '(min-width: 1800px) 896px, (min-width: 1024px) 28rem, 92vw' : '(min-width: 1800px) 192px, 6rem')}
         className="object-cover"
         style={{ objectPosition: photo.position }}
       />
@@ -66,7 +66,7 @@ export function FamilyFrame({
           fill
           priority={priority}
           // Asked for at the zoomed size, so the enlarged linework stays sharp.
-          sizes={large ? '(min-width: 1024px) 72rem, 280vw' : '18rem'}
+          sizes={large ? '(min-width: 1800px) 2304px, (min-width: 1024px) 72rem, 280vw' : '(min-width: 1800px) 576px, 18rem'}
           className="object-cover grayscale"
           style={{ objectPosition: focus }}
         />

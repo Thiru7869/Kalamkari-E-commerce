@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 const ROOT = process.cwd();
-const SPECS = ['shop', 'customer', 'lifecycle', 'admin', 'forms', 'keyboard', 'quick-view'];
+const SPECS = ['shop', 'customer', 'lifecycle', 'admin', 'forms', 'keyboard', 'quick-view', 'enhancements'];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 if (!existsSync(join(ROOT, '.next', 'BUILD_ID'))) {
   console.error('No production build: run `npm run build` first.');

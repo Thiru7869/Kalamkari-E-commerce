@@ -4,6 +4,11 @@ import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/auth';
+import { OrderSlip } from '@/components/enhancements/order-slip';
+import { GiftTag } from '@/components/enhancements/gift-tag';
+import { orderSlip } from '@/content/enhancements';
+import { paymentStatusLabel } from '@/lib/orders';
+import { formatDate, formatPrice } from '@/lib/utils';
 import { OrderDetail } from '@/components/orders/order-detail';
 import { Button } from '@/components/ui/button';
 import { hasOrderAccess } from '@/lib/order-access';
@@ -67,6 +72,45 @@ export default async function ConfirmationPage({ params }: { params: Params }) {
       <div className="mt-14">
         <OrderDetail order={order} />
       </div>
+
+      {order.status !== 'CANCELLED' && (
+        <section className="mx-auto mt-14 max-w-4xl border-t border-border pt-10" aria-labelledby="slip-heading">
+          <div className="grid items-start gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-12">
+            {/* On a phone: heading, slip, tag. From md the slip stands to the left of both. */}
+            <div className="md:col-start-2 md:row-start-1">
+              <h2 id="slip-heading" className="text-display-sm">{orderSlip.heading}</h2>
+              <p className="mt-3 max-w-md leading-relaxed text-muted-foreground">{orderSlip.lead}</p>
+            </div>
+            <div className="md:col-start-1 md:row-span-2 md:row-start-1">
+              <OrderSlip
+                order={order.number}
+                date={formatDate(order.placedAt)}
+                items={order.items.map((item) => ({
+                  id: item.id,
+                  name: item.name,
+                  quantity: item.quantity,
+                  amount: formatPrice(item.price * item.quantity),
+                }))}
+                rows={[
+                  { label: orderSlip.subtotal, value: formatPrice(order.subtotal) },
+                  {
+                    label: orderSlip.shipping,
+                    value: order.shipping === 0 ? orderSlip.included : formatPrice(order.shipping),
+                  },
+                ]}
+                total={{ label: orderSlip.total, value: formatPrice(order.total) }}
+                payment={
+                  paymentStatusLabel(order.paymentStatus) ??
+                  (order.paymentMethod === 'COD' ? orderSlip.payment.COD : orderSlip.payment.pending)
+                }
+              />
+            </div>
+            <div className="min-w-0 md:col-start-2 md:row-start-2">
+              <GiftTag orderNumber={order.number} />
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="mt-14 flex flex-col justify-center gap-3 sm:flex-row">
         <Button asChild size="lg" variant="outline">

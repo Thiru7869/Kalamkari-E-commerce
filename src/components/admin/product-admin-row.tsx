@@ -20,27 +20,35 @@ export function ProductAdminRow({
   status: string;
   field: 'stock' | 'status';
 }) {
-  const [stockValue, setStockValue] = useState(String(stock));
+  // `known` is the latest figure read from the database, and what a save is checked
+  // against. `value` is what the field shows. Both follow the page's figure whenever
+  // it changes, so a refreshed row never keeps a number the database no longer holds.
+  const [row, setRow] = useState({ from: stock, known: stock, value: String(stock) });
+  if (row.from !== stock) setRow({ from: stock, known: stock, value: String(stock) });
+  const show = (known: number) => setRow((r) => ({ ...r, known, value: String(known) }));
   const [pending, startTransition] = useTransition();
   const router = useRouter();
 
   if (field === 'stock') {
     const commit = () => {
-      const parsed = Number(stockValue);
+      const parsed = Number(row.value);
       if (!Number.isInteger(parsed) || parsed < 0) {
-        setStockValue(String(stock));
+        show(row.known);
         toast.error('Stock must be a whole number, 0 or more.');
         return;
       }
-      if (parsed === stock) return;
+      if (parsed === row.known) return;
 
       startTransition(async () => {
-        const result = await setProductStock(productId, parsed);
+        const result = await setProductStock(productId, parsed, row.known);
         if (!result.ok) {
-          setStockValue(String(stock));
+          show(result.currentStock ?? row.known);
           toast.error(result.error);
+          // Somebody else changed it: read the rest of the table again too.
+          if (result.currentStock !== undefined) router.refresh();
           return;
         }
+        show(parsed);
         toast.success(result.message);
         router.refresh();
       });
@@ -56,9 +64,12 @@ export function ProductAdminRow({
           type="number"
           min={0}
           max={999}
-          value={stockValue}
+          value={row.value}
           disabled={pending}
-          onChange={(e) => setStockValue(e.target.value)}
+          onChange={(e) => {
+            const { value } = e.target;
+            setRow((r) => ({ ...r, value }));
+          }}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.currentTarget.blur();

@@ -325,7 +325,7 @@ for (const width of WIDTHS) {
       // The first-visit welcome (home page) is a dialog that covers the page;
       // it is marked seen so the routes underneath are what get measured. It is
       // checked on its own by hand and by the e2e home spec.
-      localStorage.setItem('svl_welcome', '1');
+      localStorage.setItem('svl_intro_off', '1');
     } catch {}
   });
 

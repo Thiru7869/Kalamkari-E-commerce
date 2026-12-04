@@ -175,7 +175,7 @@ export function OrderDetail({ order }: { order: OrderView }) {
             {order.items.map((item) => (
               <li key={item.id} className="flex gap-4 py-4">
                 <div className="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-sm bg-cotton-300">
-                  <Image src={item.image} alt="" fill sizes="64px" className="object-cover" />
+                  <Image src={item.image} alt="" fill sizes="(min-width: 1800px) 128px, 64px" className="object-cover" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium leading-snug">

@@ -117,7 +117,7 @@ function Tick({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/12 text-primary',
+        'inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/[0.12] text-primary',
         className,
       )}
     >
@@ -131,7 +131,7 @@ function Cross({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex h-5 w-5 items-center justify-center rounded-full bg-foreground/8 text-muted-foreground',
+        'inline-flex h-5 w-5 items-center justify-center rounded-full bg-foreground/[0.08] text-muted-foreground',
         className,
       )}
     >
@@ -174,7 +174,7 @@ function EvidenceCarousel({
             src={current.src}
             alt={current.alt}
             fill
-            sizes="(min-width: 768px) 60vw, 100vw"
+            sizes="(min-width: 1800px) 82vw, (min-width: 768px) 94vw, 100vw"
             className="object-cover transition-transform duration-700 motion-safe:group-hover:scale-[1.02]"
           />
           <ExpandHint />

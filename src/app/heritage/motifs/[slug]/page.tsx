@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { PageHero } from '@/components/heritage/page-hero';
 import { HeritagePageFooter } from '@/components/heritage/page-footer';
+import { MotifPhotos } from '@/components/enhancements/motif-gallery';
+import { motifGallery } from '@/content/enhancements';
+import { motifPhotos } from '@/lib/motif-photos';
 import { ProductGrid } from '@/components/shop/product-card';
 import { getMotifWithPieces } from '@/lib/queries';
 import { getWishlistIds } from '@/lib/cart';
@@ -45,6 +48,7 @@ export default async function MotifPage({ params }: { params: Params }) {
 
   const { motif, available, soldCount } = found;
   const lead = available[0] ?? null;
+  const photos = await motifPhotos(available);
   const linkClass =
     'inline-flex min-h-[2.75rem] items-center text-primary underline underline-offset-4';
 
@@ -95,6 +99,16 @@ export default async function MotifPage({ params }: { params: Params }) {
           </Link>
         </p>
       </section>
+
+      {photos.length > 1 && (
+        <section className="container pb-12 md:pb-16" aria-labelledby="up-close">
+          <h2 id="up-close" className="text-display-sm">
+            {motifGallery.title(motif.name)}
+          </h2>
+          <p className="mt-3 max-w-xl text-muted-foreground">{motifGallery.lead}</p>
+          <MotifPhotos images={photos} />
+        </section>
+      )}
 
       <HeritagePageFooter
         currentId="motifs"

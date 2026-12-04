@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, PackageCheck, RotateCcw, Star, Truck, X } from 'lucide-react';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { QuickSave } from '@/components/enhancements/quick-save';
 import { QuickAdd } from '@/components/shop/quick-add';
 import { site } from '@/content/site';
 import { cn, formatPrice } from '@/lib/utils';
@@ -187,7 +188,7 @@ function Body({
                 src={src}
                 alt={i === shown ? `${piece.name}, photograph ${i + 1} of ${images.length}` : ''}
                 fill
-                sizes="(min-width: 768px) 34rem, 100vw"
+                sizes="(min-width: 1800px) 1088px, (min-width: 768px) 34rem, 100vw" quality={90}
                 className={cn(
                   'object-cover transition-opacity duration-500 motion-reduce:transition-none',
                   i === shown ? 'opacity-100' : 'opacity-0',
@@ -232,7 +233,7 @@ function Body({
                       i === shown ? 'ring-2 ring-foreground' : 'opacity-60 hover:opacity-100',
                     )}
                   >
-                    <Image src={src} alt="" fill sizes="8rem" className="object-cover" />
+                    <Image src={src} alt="" fill sizes="(min-width: 1800px) 256px, 8rem" className="object-cover" />
                     <span className="sr-only">Photograph {i + 1}</span>
                   </button>
                 </li>
@@ -279,7 +280,8 @@ function Body({
           </p>
         )}
 
-        <p className="tabular mt-4 text-[1.75rem] font-semibold leading-none">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="tabular text-[1.75rem] font-semibold leading-none">
           {formatPrice(piece.price)}
           {reduced && (
             <s className="ml-2 text-base font-normal text-muted-foreground">
@@ -288,6 +290,11 @@ function Body({
             </s>
           )}
         </p>
+          {/* A listing's read says whether it is saved; wait for it. */}
+          {detail !== 'loading' && (
+            <QuickSave key={piece.id} productId={piece.id} slug={piece.slug} saved={piece.saved} />
+          )}
+        </div>
 
         <DialogDescription
           className={cn(

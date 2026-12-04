@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { CycleControl } from '@/components/home/cycle-control';
+import { DyeDropPeek } from '@/components/home/dye-drop-peek';
 import { useAutoCycle } from '@/components/home/use-auto-cycle';
 import { TrustRow } from '@/components/story/trust-row';
 import { cn } from '@/lib/utils';
@@ -13,8 +15,6 @@ export type ThreadPage = {
   intro: string;
   /** The dye this stop is inked in. Decoration only: it says nothing about the page. */
   dye: string;
-  /** The same dye thinned to a ground: what the section turns while this stop is chosen. */
-  tint: string;
 };
 
 type Copy = {
@@ -43,17 +43,6 @@ function threadPath(count: number) {
   return `${d} C${stopAt(count - 1, count) + 24} 9 ${WIDTH - 24} 9 ${WIDTH} 20`;
 }
 
-/*
-  The two darkest dyes would vanish on the dark theme's ground, so there each is
-  lifted toward white. `--thread` is what everything is painted with.
-*/
-const THREAD =
-  '[--thread:color-mix(in_srgb,var(--dye),black_12%)] dark:[--thread:color-mix(in_srgb,var(--dye),white_45%)]';
-
-/* The light theme uses the dye's own tint; the dark one mixes the dye into its ground. */
-const GROUND =
-  '[--ground:var(--tint)] dark:[--ground:color-mix(in_srgb,var(--dye)_28%,hsl(var(--background)))]';
-
 /**
  * The heritage pages as stops on one pen line.
  *
@@ -63,8 +52,8 @@ const GROUND =
  * from the first again when the mouse leaves (`useAutoCycle`). Below `lg` seven columns cannot hold their names, so the line runs down
  * the side of a plain list instead, each row with its own sentence.
  *
- * The whole section takes the chosen stop's tint. The line is a
- * drawing made for the site, not a traditional motif.
+ * The ground stays one cotton colour (`.cotton-cloth`). The line is a drawing
+ * made for the site, not a traditional motif.
  */
 export function HeritageThread({
   pages,
@@ -77,11 +66,15 @@ export function HeritageThread({
 }) {
   const { ref, bind, active, setActive, running, paused, toggle, moves } = useAutoCycle<HTMLElement>(pages.length);
   const current = pages[active] ?? pages[0];
+  /** The stop whose quick view is open; only a mouse or keyboard focus opens one. */
+  const [peek, setPeek] = useState<number | null>(null);
   if (!current) return null;
 
   const count = pages.length;
   const path = threadPath(count);
   const inked = ((stopAt(active, count) + 8) / WIDTH) * 100;
+  const peeked = peek === null ? null : pages[peek];
+  const peekAt = peek === null ? 0 : (stopAt(peek, count) / WIDTH) * 100;
 
   return (
     <section
@@ -89,15 +82,10 @@ export function HeritageThread({
       {...bind}
       id="heritage-line"
       aria-labelledby="heritage-thread-heading"
-      className={cn(
-        'relative scroll-mt-24 border-t border-border/70 bg-[var(--ground)] transition-colors duration-700 ease-glide motion-reduce:transition-none',
-        GROUND,
-        THREAD,
-      )}
-      style={{ '--dye': current.dye, '--tint': current.tint } as React.CSSProperties}
+      className="cotton-cloth relative scroll-mt-24 border-y-4 border-double border-[var(--thread)]/40"
     >
       <div className="container relative py-10 md:py-14">
-        <div className="flex items-center justify-between gap-6">
+        <div className={cn('flex items-center justify-between gap-6', peeked && 'lg:opacity-0')}>
           <h2 id="heritage-thread-heading" className="eyebrow text-foreground">
             {copy.heading}
           </h2>
@@ -112,7 +100,13 @@ export function HeritageThread({
         </div>
 
         {/* The chosen page, large. Below `lg` every row carries its own line. */}
-        <div className="mt-4 hidden min-h-[6.5rem] grid-cols-[minmax(0,1fr)_minmax(0,21rem)] items-start gap-12 lg:grid">
+        <div
+          className={cn(
+            // Tall enough, with the row above it, to hold the quick view inside the section.
+            'mt-4 hidden min-h-[13.5rem] grid-cols-[minmax(0,1fr)_minmax(0,21rem)] content-center items-start gap-12 lg:grid',
+            peeked && 'lg:opacity-0',
+          )}
+        >
           <p key={current.href} className="text-display-md font-display motion-safe:animate-rise-in">
             {current.title}
           </p>
@@ -132,7 +126,43 @@ export function HeritageThread({
           </div>
         </div>
 
-        <div className="relative mt-5 lg:mt-7">
+        <div
+          className="relative mt-5 lg:mt-7"
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') setPeek(null);
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setPeek(null);
+          }}
+        >
+          {/* The quick view opens above the line, so the section keeps its height.
+              Its padding reaches the row, so the pointer can travel into it. */}
+          {peeked && peek !== null && (
+            <div
+              className="absolute bottom-full z-30 hidden w-[27rem] pb-4 lg:block"
+              style={{ left: `clamp(0.75rem, calc(${peekAt}% - 13.5rem), calc(100% - 27.75rem))` }}
+            >
+              <DyeDropPeek
+                key={peeked.href}
+                chapter={peek + 1}
+                title={peeked.title}
+                intro={peeked.intro}
+                href={peeked.href}
+                dye={peeked.dye}
+              />
+            </div>
+          )}
+          {peeked && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-2 z-30 hidden h-3 w-3 rounded-[50%_0_50%_50%] lg:block"
+              // A falling drop, point up, between the dot and the splash.
+              style={{ left: `${peekAt}%`, translate: '-50% 0', rotate: '-45deg', backgroundColor: `color-mix(in srgb, ${peeked.dye} 50%, #1c1008)` }}
+            />
+          )}
           <div aria-hidden="true" className="absolute inset-x-0 top-0 hidden h-10 lg:block">
             <svg viewBox={`0 0 ${WIDTH} 40`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
               <path d={path} fill="none" strokeWidth="1" vectorEffect="non-scaling-stroke" className="stroke-foreground/25" />
@@ -167,15 +197,19 @@ export function HeritageThread({
                   <Link
                     href={page.href}
                     onPointerEnter={(e) => {
-                      if (e.pointerType === 'mouse') setActive(i);
+                      if (e.pointerType !== 'mouse') return;
+                      setActive(i);
+                      setPeek(i);
                     }}
-                    onFocus={() => setActive(i)}
+                    onFocus={(e) => {
+                      setActive(i);
+                      if (e.currentTarget.matches(':focus-visible')) setPeek(i);
+                    }}
                     className={cn(
                       'group/stop flex min-h-[2.75rem] items-start gap-4 rounded-sm py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                       'lg:h-full lg:flex-col lg:items-center lg:gap-3 lg:px-2 lg:pb-3 lg:pt-0 lg:text-center',
-                      THREAD,
                     )}
-                    style={{ '--dye': page.dye } as React.CSSProperties}
+                    style={{ '--dot': page.dye } as React.CSSProperties}
                   >
                     <span aria-hidden="true" className="mt-1.5 grid w-3 shrink-0 place-items-center lg:mt-0 lg:h-10">
                       {/* A slow ring round the stop the line has reached by itself. */}
@@ -184,8 +218,8 @@ export function HeritageThread({
                       )}
                       <span
                         className={cn(
-                          'relative col-start-1 row-start-1 block h-3 w-3 rounded-full bg-[var(--thread)] ring-4 ring-[var(--ground)] transition-transform duration-swift ease-swift motion-reduce:transition-none',
-                          on && 'scale-150 ring-2 lg:scale-[1.8]',
+                          'relative col-start-1 row-start-1 block h-3 w-3 rounded-full bg-[var(--dot)] ring-4 ring-[var(--ground)] transition-transform duration-swift ease-swift motion-reduce:transition-none dark:outline dark:outline-1 dark:outline-[var(--thread)]',
+                          on && 'scale-150 shadow-[0_0_0_1px_var(--ground),0_0_0_2.5px_var(--thread)] ring-0 lg:scale-[1.7]',
                         )}
                       />
                     </span>

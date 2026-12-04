@@ -109,7 +109,9 @@ function write(level: Level, event: string, fields?: LogFields) {
   // stderr for warn and error so a platform that splits streams can alert on it.
   // The edge runtime has no process streams, so fall back to the console there.
   const toStderr = level === 'error' || level === 'warn';
-  const stream = toStderr ? process.stderr : process.stdout;
+  // Read by key: the edge bundle is scanned for `process.stdout`, which warns at
+  // build even though this path is guarded.
+  const stream = globalThis.process?.[toStderr ? 'stderr' : 'stdout'];
   if (typeof stream?.write === 'function') {
     stream.write(`${line}\n`);
   } else if (toStderr) {

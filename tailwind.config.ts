@@ -29,10 +29,17 @@ const config: Config = {
     container: {
       center: true,
       padding: { DEFAULT: '1.25rem', sm: '1.5rem', lg: '2rem', xl: '2.5rem' },
-      screens: { '2xl': '1400px' },
+      // In rem, so the column grows with the root size on large displays (globals.css).
+      screens: { '2xl': '87.5rem' },
     },
     extend: {
       colors: {
+        /** Brass: the gold of painted rules, rods and seals. Decoration, not text on cotton. */
+        brass: { 200: '#E9C77B', 400: '#D9A93E', 600: '#B8862B', 800: '#7A5527' },
+        /** The old paper of the scroll and the cream laid on dark cloth. */
+        parchment: { 50: '#FCF3DA', 900: '#2E1D0E' },
+        /** The scroll's rods and lettering. */
+        wood: { 400: '#9A6B3C', 600: '#6B4223', 800: '#5A2A12', 900: '#35200F' },
         chay: {
           50: '#FBF1EE',
           100: '#F5DED8',

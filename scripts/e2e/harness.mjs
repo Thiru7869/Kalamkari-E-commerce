@@ -45,7 +45,7 @@ export function ok(condition, message) { if (!condition) throw new Error(message
 export async function launch({ width = 1280, height = 900, theme = 'light', token, touch = false } = {}) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: theme, hasTouch: touch, isMobile: touch });
-  await ctx.addInitScript(() => { try { localStorage.setItem('svl_announce', '0'); localStorage.setItem('svl_welcome', '1'); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('svl_announce', '0'); localStorage.setItem('svl_intro_off', '1'); } catch {} });
   if (token) await ctx.addCookies([{ name: 'authjs.session-token', value: token, url: BASE }]);
   const page = await ctx.newPage();
   const consoleErrors = [];

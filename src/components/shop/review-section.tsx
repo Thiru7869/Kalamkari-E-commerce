@@ -83,7 +83,7 @@ export function ReviewSection({
       id="reviews"
       className="scroll-mt-24 border-t border-border bg-cotton-100 section-y-sm dark:bg-card"
     >
-      <div className="mx-auto w-full max-w-[1840px] px-5 sm:px-8">
+      <div className="mx-auto w-full max-w-[115rem] px-5 sm:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
           <div>
             <div className="flex flex-col items-start gap-4">

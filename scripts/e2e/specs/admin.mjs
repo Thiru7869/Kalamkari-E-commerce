@@ -186,6 +186,46 @@ await step('publish: with a photograph the piece goes live and appears on the sh
   ok(sitemap.includes(`/product/${slug}`), 'not in the sitemap');
   return `in search, page 200, DB photo renders, JSON-LD ₹${price}, in sitemap`;
 }, page);
+const dbStock = async () => (await prisma.product.findUnique({ where: { id: productId }, select: { stock: true } })).stock;
+const until = async (read, want) => { let got; for (let i = 0; i < 40; i++) { got = await read(); if (got === want) break; await page.waitForTimeout(250); } return got; };
+await step('quick stock edit: a row opened before a sale cannot restock the sold piece, and shows the database figure', async () => {
+  await page.goto(BASE + '/admin/products', { waitUntil: 'networkidle' });
+  const field = page.locator(`#stock-${productId}`);
+  ok((await field.inputValue()) === '1', 'row shows ' + (await field.inputValue()));
+  await prisma.product.update({ where: { id: productId }, data: { stock: 0 } }); // sold behind the open page
+  await field.fill('2');
+  await field.press('Enter');
+  await page.getByText(/stock changed while you were editing/i).first().waitFor({ timeout: 10000 });
+  ok((await until(() => field.inputValue(), '0')) === '0', 'row still shows ' + (await field.inputValue()));
+  ok((await dbStock()) === 0, 'sold piece restocked: ' + (await dbStock()));
+  const pub = await launch({ width: 1280 });
+  await pub.page.goto(`${BASE}/product/${slug}`, { waitUntil: 'networkidle' });
+  const buy = await pub.page.locator('main').getByRole('button', { name: /add to bag/i }).and(pub.page.locator(':enabled')).count();
+  await pub.browser.close();
+  ok(buy === 0, 'a customer can still add the sold piece to the bag');
+  // The refreshed row saves against the new figure, without reloading the page.
+  await page.waitForTimeout(800);
+  await field.fill('1');
+  await field.press('Enter');
+  ok((await until(dbStock, 1)) === 1, 'restock from the refreshed row was not saved');
+  ok((await until(() => field.inputValue(), '1')) === '1', 'row shows ' + (await field.inputValue()));
+  // And a second change in a row is checked against the figure just saved.
+  await page.waitForTimeout(800);
+  await field.fill('3');
+  await field.press('Enter');
+  ok((await until(dbStock, 3)) === 3, 'second consecutive edit refused: ' + (await dbStock()));
+  return 'stale save refused (DB 0, row 0, not buyable); then 0→1→3 saved from the same page';
+}, page);
+await step('edit form: a stock change typed before a sale is refused and saves nothing', async () => {
+  await page.goto(`${BASE}/admin/products/${productId}/edit`, { waitUntil: 'networkidle' });
+  await prisma.product.update({ where: { id: productId }, data: { stock: 0 } });
+  await page.fill('#p-stock', '5');
+  await page.getByRole('button', { name: /save changes/i }).click();
+  await page.getByText(/the stock changed while you were editing/i).first().waitFor({ timeout: 10000 });
+  ok((await dbStock()) === 0, 'stale edit form restocked: ' + (await dbStock()));
+  await prisma.product.update({ where: { id: productId }, data: { stock: 1 } });
+  return 'refused, stock stays 0';
+}, page);
 await step('edit: price changes in the database and on the public page; stock untouched', async () => {
   await page.goto(`${BASE}/admin/products/${productId}/edit`, { waitUntil: 'networkidle' });
   await page.fill('#p-price', '13500');

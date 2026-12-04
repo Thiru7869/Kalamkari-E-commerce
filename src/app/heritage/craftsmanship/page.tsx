@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { PageHero } from '@/components/heritage/page-hero';
 import { HeritagePageFooter } from '@/components/heritage/page-footer';
+import { MakingBook } from '@/components/enhancements/making-book';
 import { MakingSteps } from '@/components/types/making-steps';
 import { typeMaking } from '@/content/type-making';
 import { whatIsKalamkari } from '@/content/kalamkari';
@@ -103,6 +104,8 @@ export default function CraftsmanshipPage() {
       </section>
 
       <MakingSteps making={typeMaking.sarees} />
+
+      <MakingBook />
 
       <HeritagePageFooter
         currentId="craftsmanship"

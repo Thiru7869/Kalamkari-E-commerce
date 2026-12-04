@@ -32,7 +32,7 @@ export const homeCategorySlides: HeroSlide[] = [
   {
     id: 'sarees',
     title: 'Sarees',
-    detail: 'Painted end to end, pallu to border.',
+    detail: 'Painted from pallu to border.',
     href: '/types/sarees',
     image: '/images/products/hero-sarees.jpg',
     alt: 'Hand-painted Kalamkari sarees',
@@ -40,7 +40,7 @@ export const homeCategorySlides: HeroSlide[] = [
   {
     id: 'dupattas',
     title: 'Dupattas & Chunnis',
-    detail: 'The same cloth, by either name.',
+    detail: 'Hand-painted drapes.',
     href: '/types/dupattas',
     image: '/images/products/hero-dupattas.jpg',
     alt: 'Hand-painted Kalamkari dupattas',
@@ -48,7 +48,7 @@ export const homeCategorySlides: HeroSlide[] = [
   {
     id: 'blouses',
     title: 'Blouse Pieces',
-    detail: 'Stitched or unstitched.',
+    detail: 'Stitched and unstitched.',
     href: '/types/blouse-pieces',
     image: '/images/products/hero-blouses.jpg',
     alt: 'Hand-painted Kalamkari blouse pieces',
@@ -56,7 +56,7 @@ export const homeCategorySlides: HeroSlide[] = [
   {
     id: 'paintings',
     title: 'Paintings',
-    detail: 'Narrative panels and framed work.',
+    detail: 'Story panels and framed art.',
     href: '/types/paintings',
     image: '/images/products/hero-paintings.jpg',
     alt: 'Hand-painted Kalamkari narrative panels',
@@ -64,12 +64,30 @@ export const homeCategorySlides: HeroSlide[] = [
   {
     id: 'home-decor',
     title: 'Home Decor',
-    detail: 'Cushions, runners, bedspreads.',
+    detail: 'Cushions, runners and bedspreads.',
     href: '/types/home-decor',
     image: '/images/products/hero-home-decor.jpg',
     alt: 'Hand-painted Kalamkari home furnishings',
   },
 ];
+
+/**
+ * The opening curtain and the one welcome message after it (`site-intro.tsx`).
+ * The two never say the same thing: the curtain names the store and the town,
+ * the message greets and offers a way in.
+ */
+export const siteIntro = {
+  name: site.name,
+  line: `Hand-painted in ${site.location.town}`,
+  skip: 'Click anywhere to enter',
+  welcome: {
+    eyebrow: 'Namaskaram',
+    title: 'Thank you for visiting',
+    body: 'Each piece is one of a kind. Please take your time.',
+    cta: { label: 'Explore the collection', href: '/shop' },
+    secondary: { label: 'Contact us', href: '/contact' },
+  },
+} as const;
 
 export const homeHero = {
   eyebrow: `A family workshop in ${site.location.town}`,

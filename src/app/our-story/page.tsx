@@ -138,7 +138,7 @@ export default async function OurStoryPage() {
         <div aria-hidden="true" className="absolute inset-0 bg-kasim-950/45" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-kasim-950/92 via-kasim-950/45 to-kasim-950/25"
+          className="absolute inset-0 bg-gradient-to-t from-kasim-950/[0.92] via-kasim-950/45 to-kasim-950/25"
         />
 
         <div className="container relative">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { MapPin, Clock, Mail, Phone, MessageCircle } from "lucide-react";
+import { StoreCard } from "@/components/enhancements/store-card";
 import { ContactForm } from "@/components/forms/contact-form";
 import { WorkshopInvitation } from "@/components/home/workshop-invitation";
 import { site, contactEmail, contactPhone, whatsappHref } from "@/content/site";
@@ -169,6 +170,8 @@ export default function ContactPage() {
                 )}
               </dl>
 
+              <StoreCard className="mt-9" />
+
               <div className="mt-10 rounded-sm border border-border bg-muted/40 p-5">
                 <h3 className="font-display text-lg">Before you travel</h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
@@ -199,7 +202,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* Come and see it being made: the offer that sets the store apart. */}
+      {/* The visit: the offer that sets the store apart. */}
       <WorkshopInvitation />
 
       <script

@@ -52,7 +52,7 @@ export function HeritagePageFooter({
               <Link
                 key={l.href}
                 href={l.href}
-                className="inline-flex min-h-[2.75rem] items-center rounded-full border border-cotton-200/30 px-5 text-sm font-medium text-cotton-50 transition-colors duration-swift ease-swift hover:bg-cotton-50 hover:text-kasim-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cotton-50"
+                className="inline-flex min-h-[2.75rem] items-center rounded-btn border border-cotton-200/30 px-5 text-sm font-medium text-cotton-50 transition-colors duration-swift ease-swift hover:bg-cotton-50 hover:text-kasim-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cotton-50"
               >
                 {l.label}
               </Link>

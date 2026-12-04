@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getWishlistIds } from '@/lib/cart';
 import { productCardSelect } from '@/lib/queries';
 import { cardToQuickView, quickViewDetailSelect, toQuickViewDetail } from '@/lib/quick-view';
 import { limitByIp, tooManyRequests } from '@/lib/rate-limit';
@@ -7,7 +8,8 @@ import { limitByIp, tooManyRequests } from '@/lib/rate-limit';
 /**
  * One piece, as the listing pages' quick view shows it. Read when a visitor
  * opens the window, so a grid does not carry every description. Public: it
- * returns only what the product page prints, and only for a live piece. Never
+ * returns only what the product page prints, only for a live piece, and whether
+ * this visitor has saved it. Never
  * cached, so a piece that has just sold is not offered.
  */
 export const runtime = 'nodejs';
@@ -29,5 +31,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     : null;
   if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: HEADERS });
 
-  return NextResponse.json({ ...cardToQuickView(row), ...toQuickViewDetail(row) }, { headers: HEADERS });
+  const saved = (await getWishlistIds()).has(row.id);
+  return NextResponse.json({ ...cardToQuickView(row), ...toQuickViewDetail(row), saved }, { headers: HEADERS });
 }

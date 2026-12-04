@@ -261,7 +261,7 @@ export function SearchOverlayPanel({
                             src={hit.image}
                             alt=""
                             fill
-                            sizes="48px"
+                            sizes="(min-width: 1800px) 96px, 48px"
                             className="object-cover"
                           />
                         </span>

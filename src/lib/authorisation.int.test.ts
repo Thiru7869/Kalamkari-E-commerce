@@ -131,7 +131,7 @@ describe('admin actions, called by people who are not administrators', () => {
       await updateShipping(s.order.number, 'DTDC', 'TRK-1'),
       await markEnquiryHandled(s.enquiry.id, true),
       await setProductStatus(s.piece.id, 'ARCHIVED'),
-      await setProductStock(s.piece.id, 999),
+      await setProductStock(s.piece.id, 999, 2),
     ];
   }
 

@@ -46,7 +46,7 @@ export function StoryPortrait({
           src={src}
           alt={alt}
           fill
-          sizes="(min-width: 1024px) 22vw, 60vw"
+          sizes="(min-width: 1024px) 31vw, 60vw"
           className="object-cover transition-transform duration-700 motion-safe:group-hover:scale-[1.03]"
         />
         <ExpandHint />
