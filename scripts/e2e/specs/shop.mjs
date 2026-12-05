@@ -70,8 +70,12 @@ await step('multi-stock piece: add, increase quantity, total updates, decrease',
   await page.getByRole('button', { name: /increase/i }).first().click();
   const q1 = await waitQty(2);
   ok(q1 === 2, 'db quantity after increase is ' + q1);
-  const after = await page.locator('main').innerText();
+  // The database moves first; the page follows when the action's answer arrives.
+  let after = before;
+  for (let i = 0; i < 40 && after === before; i++) { await page.waitForTimeout(250); after = await page.locator('main').innerText(); }
   ok(before !== after, 'cart text unchanged after increase');
+  const lineTotal = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((multi.price * 2) / 100);
+  ok(after.includes(lineTotal), `the doubled line total ${lineTotal} is not shown`);
   await page.getByRole('button', { name: /decrease/i }).first().click();
   const q2 = await waitQty(1);
   ok(q2 === 1, 'decrease did not apply: ' + q2);

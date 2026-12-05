@@ -15,5 +15,5 @@ export async function ShopByColour() {
   const pots = toPotStories(await getTypeDyes());
   if (pots.length < 2) return null;
 
-  return <DyePots pots={pots} eyebrow={homeColours.eyebrow} title={homeColours.title} lead={homeColours.lead} />;
+  return <DyePots id="home-colours" pots={pots} eyebrow={homeColours.eyebrow} title={homeColours.title} lead={homeColours.lead} />;
 }

@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -26,6 +28,18 @@ const nextConfig = {
 
   experimental: {
     optimizePackageImports: ['lucide-react'],
+  },
+
+  // A React fix the bundled build lacks: without it the shop and home pages
+  // failed to hydrate at random (error 418). See the loader.
+  webpack(config, { isServer }) {
+    if (!isServer) {
+      config.module.rules.push({
+        test: /next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+        use: [{ loader: fileURLToPath(new URL('./scripts/webpack/react-hydration-replay-loader.cjs', import.meta.url)) }],
+      });
+    }
+    return config;
   },
 
   async redirects() {

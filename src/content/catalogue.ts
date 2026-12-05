@@ -374,9 +374,9 @@ export const FAMILY_NOTES: Record<string, string> = {
 };
 
 /**
- * The three collections shown on the home page, by slug into `collectionDefs`.
+ * The picture cards on /collections, by slug into `collectionDefs`.
  *
- * Only the short line and the photograph are home-page specific; the title,
+ * Only the short line and the photograph are the card's own; the title,
  * the route and what the collection selects on all come from the definition, so
  * the card cannot describe a collection differently from its own page. The
  * live count beside each is read from the catalogue when the page renders.

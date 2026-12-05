@@ -14,6 +14,7 @@ import { ShopByType, ShopByTypeSkeleton } from '@/components/home/shop-by-type';
 import { CraftBand } from '@/components/home/craft-band';
 import { HeritageThread } from '@/components/home/heritage-thread';
 import { BeforeYouBuy } from '@/components/home/before-you-buy';
+import { SectionDots } from '@/components/home/section-dots';
 import { KalamBorder } from '@/components/motion/kalam-border';
 import { RecentlyViewed } from '@/components/shop/recently-viewed';
 import { SectionHeader } from '@/components/layout/section-header';
@@ -26,7 +27,7 @@ import {
   familyPhoto,
   familyWorkshopNote,
 } from '@/content/family';
-import { homeCategorySlides, homeHeritage, homeHero, type HeroSlide } from '@/content/home';
+import { homeCategorySlides, homeHeritage, homeHero, homeSections, type HeroSlide } from '@/content/home';
 import { storyHref, storyPages, storyTrust } from '@/content/story-pages';
 import { site } from '@/content/site';
 import { primaryImage } from '@/lib/serialize';
@@ -308,6 +309,8 @@ export default async function HomePage() {
       {/* 7 · Before you order: the last doubts, answered from faq.ts. The page
           ends here, with one more way into the shop. */}
       <BeforeYouBuy />
+
+      <SectionDots sections={homeSections} />
 
       {/* Structured data: the store as a local business. */}
       <script

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/lib/toast';
 import { setProductStatus, setProductStock } from '@/app/actions/admin';
@@ -28,6 +28,10 @@ export function ProductAdminRow({
   const show = (known: number) => setRow((r) => ({ ...r, known, value: String(known) }));
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  // These save on blur and on change, which needs script. Until it has taken over,
+  // a figure typed here would sit in the box looking saved and never be sent.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   if (field === 'stock') {
     const commit = () => {
@@ -65,7 +69,7 @@ export function ProductAdminRow({
           min={0}
           max={999}
           value={row.value}
-          disabled={pending}
+          disabled={!ready || pending}
           onChange={(e) => {
             const { value } = e.target;
             setRow((r) => ({ ...r, value }));
@@ -88,7 +92,7 @@ export function ProductAdminRow({
       <select
         id={`status-${productId}`}
         value={status}
-        disabled={pending}
+        disabled={!ready || pending}
         onChange={(e) => {
           const next = e.target.value;
           startTransition(async () => {

@@ -130,6 +130,21 @@ export const homeHero = {
   featuredLabel: 'Featured pieces',
 } as const;
 
+/**
+ * The home page's sections, for the dots down the right edge (`section-dots.tsx`).
+ * Each `id` is on the section or its heading in `app/page.tsx`.
+ */
+export const homeSections = [
+  { id: 'home-heading', label: 'Top' },
+  { id: 'types-heading', label: 'Shop by type' },
+  { id: 'shelf-heading', label: 'On the shelf' },
+  { id: 'home-colours', label: 'Colours' },
+  { id: 'craft-band-heading', label: 'The craft' },
+  { id: 'heritage-line', label: 'Heritage' },
+  { id: 'family-heading', label: 'Our family' },
+  { id: 'before-you-buy-heading', label: 'Before you buy' },
+] as const;
+
 /** "Shop by type": the five kinds of piece, under the hero. */
 export const homeShopByType = {
   eyebrow: 'Shop by type',

@@ -291,8 +291,16 @@ export const footerNav = [
       { label: 'Paintings', href: '/types/paintings' },
       { label: 'Home Decor', href: '/types/home-decor' },
       { label: 'Blouse Pieces', href: '/types/blouse-pieces' },
+      { label: 'Everything', href: '/shop' },
+    ],
+  },
+  {
+    title: 'Collections',
+    links: [
+      { label: 'Featured Sarees', href: '/collections/featured-sarees' },
       { label: 'Premium', href: '/collections/premium' },
       { label: 'New Arrivals', href: '/collections/new-arrivals' },
+      { label: 'All Collections', href: '/collections' },
       { label: 'Sold Archive', href: '/archive' },
     ],
   },
@@ -316,6 +324,7 @@ export const footerNav = [
       { label: 'Track an Order', href: '/orders/track' },
       { label: 'Visit & Contact', href: '/contact' },
       { label: 'Your Account', href: '/account' },
+      { label: 'Wishlist', href: '/wishlist' },
     ],
   },
 ] as const;

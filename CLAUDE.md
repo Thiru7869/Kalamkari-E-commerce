@@ -907,7 +907,8 @@ What remains, and why:
 ## Interruptions
 
 **Two, both asked for by the owner (2026-12-03), and no more.** `site-intro.tsx` plays a
-drawn curtain for about eight seconds on every full page load and then shows one small
+drawn curtain for about eight seconds on a first visit, and again only after 30 days
+(`lib/intro-frequency.ts`, the owner's brief of 2026-12-05), and then shows one small
 welcome message, a hanging scroll at the bottom left (the owner's choice, 2026-12-04), which
 closes itself. The two never repeat each other: the
 curtain names the store and town, the message greets and offers a way in. Copy is `siteIntro` in `home.ts`. The
@@ -918,6 +919,16 @@ measure the curtain or the message: check those two by eye. The announcement bar
 server-rendered and hidden *before paint* by an inline script in the root layout, not in an
 effect. Deciding it in an effect either shifts the page down 36px on every first load or
 flashes the bar at everybody who has closed it.
+
+## Section dots, footer and /collections (2026-12-05)
+
+- **The home page has section dots** (`section-dots.tsx`, list in `homeSections`): from `xl` with a
+  mouse only, 24px targets inside the page margin, scrolling through `lib/smooth-scroll`. A new home
+  section needs an `id` and an entry.
+- **The footer has four groups** (Shop, Collections, The Craft, Help), no destination twice.
+- **/collections is where to look around**: picture cards with live counts, `ShopByType` (tiles with
+  the categories' Telugu names, and price ranges), then `content/explore.ts` in three groups. It is a
+  page, not a menu: the removed Explore menu and the old welcome dialog stay removed.
 
 ## Not-found status codes
 
@@ -955,6 +966,18 @@ to a tap, and `src/components/ui/bundle-boundaries.test.ts` fails if they return
 Lighthouse's mobile score is a *simulation* (4x CPU, slow 4G) and swings 10–20
 points between identical runs on a busy machine. Compare transferred JS and
 main-thread time across several runs, not a single score.
+
+## A backported React fix (remove it with the Next upgrade that carries it)
+
+The React inside Next 15.5.29 does not rewind its place in the server document
+when it retries an element that suspended during hydration (children still
+streaming). It threw error 418 at random on `/` and `/shop` and rebuilt the page.
+`scripts/webpack/react-hydration-replay-loader.cjs` adds the lines React 19.3 has,
+at build, to the browser bundle only, and **fails the build** if the source no
+longer matches. `scripts/e2e/specs/hydration-replay.mjs` forces the race in a
+browser both ways; when its "without the backport" step starts failing, delete
+the loader, the `webpack` entry in `next.config.mjs` and both tests. `dev:next`
+runs Turbopack, which does not apply it.
 
 ## Product page and footer (the owner's choices, 2026-12-02)
 

@@ -7,6 +7,7 @@ import { ArrowRight, X } from 'lucide-react';
 import { LakshmiMark } from '@/components/assistant/lakshmi-mark';
 import { ScrollRod } from '@/components/ui/scroll-rod';
 import { siteIntro } from '@/content/home';
+import { INTRO_SEEN_KEY } from '@/lib/intro-frequency';
 
 /** Pages where somebody is in the middle of paying, tracking or running the store. */
 const QUIET = /^\/(admin|checkout|order|track)/;
@@ -17,14 +18,15 @@ const CURTAIN_MS = 8300;
 const WELCOME_MS = 18000;
 
 /**
- * The opening: a drawn curtain of about eight seconds on every full page load, then one small
- * welcome message (the owner's request, 2026-12-03).
+ * The opening: a drawn curtain of about eight seconds, then one small welcome message (the
+ * owner's request, 2026-12-03). Shown on a first visit and again only after a long absence
+ * (`lib/intro-frequency.ts`).
  *
  * The curtain is server-rendered and lifted by CSS alone, so it leaves even
  * without JavaScript; a click or Escape lifts it at once. It is not shown under
  * reduced motion. The welcome never takes focus, covers a corner only, and
  * closes itself. `data-intro="off"` (set before paint in the root layout) turns
- * both off for the browser tests, which already store `svl_intro_off`.
+ * both off for a returning visitor and for the browser tests, which store `svl_intro_off`.
  */
 export function SiteIntro() {
   const pathname = usePathname();
@@ -36,6 +38,11 @@ export function SiteIntro() {
 
   useEffect(() => {
     if (quiet || document.documentElement.dataset.intro === 'off') return;
+    try {
+      localStorage.setItem(INTRO_SEEN_KEY, String(Date.now()));
+    } catch {
+      // Storage blocked: the opening shows again next time.
+    }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = setTimeout(
       () => {

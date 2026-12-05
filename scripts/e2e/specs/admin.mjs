@@ -3,7 +3,16 @@ import { join } from 'node:path';
 import { BASE, OUT, launch, prisma, sessions, step, ok, summary } from '../harness.mjs';
 
 const adminRoutes = ['/admin', '/admin/orders', '/admin/products', '/admin/products/new', '/admin/customers', '/admin/returns', '/admin/enquiries'];
-const anyOrder = await prisma.order.findFirst({ select: { number: true, email: true } });
+// After the other specs there are orders already; run on its own, this one writes its own.
+const anyOrder =
+  (await prisma.order.findFirst({ select: { number: true, email: true } })) ??
+  (await prisma.order.create({
+    data: {
+      number: 'SVL-ADM001', email: 'guest@example.com', shipName: 'Test Buyer', shipLine1: '4 Temple Street',
+      shipCity: 'Srikalahasti', shipState: 'Andhra Pradesh', shipPostalCode: '517644', subtotal: 100000, total: 100000,
+    },
+    select: { number: true, email: true },
+  }));
 const leakMarkers = [anyOrder?.number, anyOrder?.email, 'Test Buyer', 'guest@example.com'].filter(Boolean);
 
 console.log('\n[Authorisation: nothing is fetched or leaked]');
@@ -188,6 +197,13 @@ await step('publish: with a photograph the piece goes live and appears on the sh
 }, page);
 const dbStock = async () => (await prisma.product.findUnique({ where: { id: productId }, select: { stock: true } })).stock;
 const until = async (read, want) => { let got; for (let i = 0; i < 40; i++) { got = await read(); if (got === want) break; await page.waitForTimeout(250); } return got; };
+await step('quick stock edit: the row takes no typing before the page can save it', async () => {
+  const html = await (await page.context().request.get(BASE + '/admin/products')).text();
+  const field = html.match(new RegExp(`<input[^>]*id="stock-${productId}"[^>]*>`))?.[0] ?? '';
+  ok(field, 'stock field not in the server page');
+  ok(/ disabled=""/.test(field), 'server page offers an editable stock field: ' + field.slice(0, 200));
+  return 'disabled until the page has taken over';
+}, page);
 await step('quick stock edit: a row opened before a sale cannot restock the sold piece, and shows the database figure', async () => {
   await page.goto(BASE + '/admin/products', { waitUntil: 'networkidle' });
   const field = page.locator(`#stock-${productId}`);
@@ -217,7 +233,10 @@ await step('quick stock edit: a row opened before a sale cannot restock the sold
   return 'stale save refused (DB 0, row 0, not buyable); then 0→1→3 saved from the same page';
 }, page);
 await step('edit form: a stock change typed before a sale is refused and saves nothing', async () => {
+  // Its own starting figure: a failure above must not turn the "sale" below into no change.
+  await prisma.product.update({ where: { id: productId }, data: { stock: 1 } });
   await page.goto(`${BASE}/admin/products/${productId}/edit`, { waitUntil: 'networkidle' });
+  ok((await page.inputValue('#p-stock')) === '1', 'form opened with ' + (await page.inputValue('#p-stock')));
   await prisma.product.update({ where: { id: productId }, data: { stock: 0 } });
   await page.fill('#p-stock', '5');
   await page.getByRole('button', { name: /save changes/i }).click();
@@ -227,6 +246,7 @@ await step('edit form: a stock change typed before a sale is refused and saves n
   return 'refused, stock stays 0';
 }, page);
 await step('edit: price changes in the database and on the public page; stock untouched', async () => {
+  await prisma.product.update({ where: { id: productId }, data: { stock: 1 } });
   await page.goto(`${BASE}/admin/products/${productId}/edit`, { waitUntil: 'networkidle' });
   await page.fill('#p-price', '13500');
   await page.getByRole('button', { name: /save changes/i }).click();

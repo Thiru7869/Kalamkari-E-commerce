@@ -151,9 +151,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-output
+          # `.e2e-output` starts with a dot, so the action skips every file in it
+          # unless told otherwise. `sessions.json` is not listed on purpose.
+          include-hidden-files: true
           path: |
             .e2e-output/*.png
-            .e2e-output/server-*.log
+            .e2e-output/*.log
+            .e2e-output/*.html
+            .e2e-output/*.zip
             .e2e-output/csp-messages.tsv
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 7

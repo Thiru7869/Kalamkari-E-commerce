@@ -52,7 +52,11 @@ await step('review: a proper review is stored and the form is replaced by the co
   await rv.page.getByRole('button', { name: /submit|post|send|publish/i }).last().click();
   for (let i = 0; i < 30 && !(await prisma.review.findFirst({ where: { productId: prod.id, userId: buyer.id } })); i++) await rv.page.waitForTimeout(300);
   ok(await prisma.review.findFirst({ where: { productId: prod.id, userId: buyer.id } }), 'review not stored');
-  ok(await rv.page.locator('[role="status"]').count() > 0, 'no confirmation shown');
+  // The row is written before the answer reaches the page, so wait for the words themselves.
+  const confirmation = rv.page.locator('[role="status"]').filter({ hasText: 'Your review is now published' });
+  await confirmation.first().waitFor({ timeout: 10000 }).catch(() => {});
+  ok((await confirmation.count()) > 0, 'no confirmation shown');
+  ok((await rv.page.locator('#review-body').count()) === 0, 'the form is still there');
   return 'stored; confirmation shown';
 }, rv.page);
 const failed = summary();

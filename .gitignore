@@ -7,6 +7,8 @@ node_modules/
 .next/
 out/
 build/
+# Source, not output: the build steps live here.
+!scripts/build/
 next-env.d.ts
 
 # production

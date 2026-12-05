@@ -8,7 +8,7 @@ import { SectionHeader } from '@/components/layout/section-header';
 import { RevealMark } from '@/components/motion/reveal-on-scroll';
 import { Skeleton } from '@/components/ui/skeleton';
 import { homeCategorySlides, homeShopByType } from '@/content/home';
-import { formatPrice } from '@/lib/utils';
+import { cn, formatPrice } from '@/lib/utils';
 import { PRICE_BANDS, type PriceBand } from '@/lib/price-bands';
 
 /**
@@ -16,7 +16,7 @@ import { PRICE_BANDS, type PriceBand } from '@/lib/price-bands';
  * shared across requests like the shelf (tag `catalogue`).
  */
 const readCategoryCounts = unstable_cache(
-  async (): Promise<Record<string, { count: number; from: number | null }>> => {
+  async (): Promise<Record<string, { count: number; from: number | null; telugu: string | null }>> => {
     const [rows, categories] = await Promise.all([
       prisma.product.groupBy({
         by: ['categoryId'],
@@ -24,18 +24,18 @@ const readCategoryCounts = unstable_cache(
         _count: { _all: true },
         _min: { price: true },
       }),
-      prisma.category.findMany({ select: { id: true, slug: true } }),
+      prisma.category.findMany({ select: { id: true, slug: true, teluguName: true } }),
     ]);
-    const slugOf = new Map(categories.map((c) => [c.id, c.slug]));
-    const out: Record<string, { count: number; from: number | null }> = {};
-    for (const r of rows) {
-      const slug = slugOf.get(r.categoryId);
-      // Paise; `formatPrice` turns it into text at the card.
-      if (slug) out[slug] = { count: r._count._all, from: r._min.price };
-    }
-    return out;
+    const stock = new Map(rows.map((r) => [r.categoryId, r]));
+    return Object.fromEntries(
+      categories.map((c) => {
+        const r = stock.get(c.id);
+        // Paise; `formatPrice` turns it into text at the card.
+        return [c.slug, { count: r?._count._all ?? 0, from: r?._min.price ?? null, telugu: c.teluguName }];
+      }),
+    );
   },
-  ['home-category-counts-v2'],
+  ['home-category-counts-v3'],
   { revalidate: HOME_CACHE_SECONDS, tags: [CATALOGUE_TAG] },
 );
 
@@ -98,6 +98,7 @@ export async function ShopByType() {
         {homeCategorySlides.map((t, i) => {
           const n = counts[t.id]?.count ?? 0;
           const from = counts[t.id]?.from ?? null;
+          const telugu = counts[t.id]?.telugu;
           return (
             <li
               key={t.id}
@@ -119,7 +120,17 @@ export async function ShopByType() {
                     />
                   </div>
                 </div>
-                <h3 className="mt-3 font-display text-xl leading-tight transition-colors group-hover:text-primary">
+                {telugu && (
+                  <p lang="te" className="mt-3 font-telugu text-sm leading-normal text-primary">
+                    {telugu}
+                  </p>
+                )}
+                <h3
+                  className={cn(
+                    'font-display text-xl leading-tight transition-colors group-hover:text-primary',
+                    telugu ? 'mt-0.5' : 'mt-3',
+                  )}
+                >
                   {t.title}
                 </h3>
                 <p className="tabular mt-1 text-sm font-medium text-foreground">
