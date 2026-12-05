@@ -166,7 +166,7 @@ export default async function AccountPage() {
                         key={item.id}
                         className="relative aspect-[3/4] w-12 overflow-hidden rounded-sm bg-cotton-300"
                       >
-                        <Image src={item.image} alt="" fill sizes="48px" className="object-cover" />
+                        <Image src={item.image} alt="" fill sizes="(min-width: 1800px) 96px, 48px" className="object-cover" />
                       </li>
                     ))}
                   </ul>

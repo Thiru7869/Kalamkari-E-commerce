@@ -14,6 +14,8 @@
 export type FamilyMember = {
   id: string;
   name: string;
+  /** Has died. Kept out of `name`, which product credits are matched on. */
+  late?: boolean;
   /** How they are addressed in the store, where that is public. */
   role: string;
   /** One line for cards and the home page strip. */
@@ -84,8 +86,9 @@ export const family: FamilyMember[] = [
   {
     id: 'muni-reddy',
     name: 'M Muni Reddy',
+    late: true,
     role: 'Founder',
-    short: 'The store begins with him — and with the decision never to use a chemical colour.',
+    short: 'He started this work with Rajeshwaramma, and chose to use only natural colours.',
     body: [
       'Sri Vijaya Lakshmi Fine Kalamkari Arts exists because M Muni Reddy built it, in a working home in Srikalahasti, around a way of painting that most of the market had already found too slow to be worth doing.',
       'By the time he set up, synthetic dye was everywhere and the arithmetic was not subtle: chemical colour is faster, cheaper, more predictable and infinitely easier to sell. The store was founded on the opposite choice. Iron liquor that has to ferment for three weeks before it will do anything. Reds that arrive in a boiling pot days after they were painted, as a clear liquid, by hand. A month and a half of sun and river water for one saree. He kept the difficult version.',
@@ -101,11 +104,11 @@ export const family: FamilyMember[] = [
   },
   {
     id: 'rajeshwari',
-    name: 'M Rajeshwari',
+    name: 'M Rajeshwaramma',
     role: 'Founder',
-    short: 'The other half of the store, and of the household it runs out of.',
+    short: 'She started this work with him, and our family still carries it on.',
     body: [
-      'A Kalamkari store of this kind is not a workshop that people commute to. It is a house with cloth drying on the roof, pots of dye in the yard, and work laid out on the floor of whichever room has the best light. Holding both of those things together — the household and the store — is its own craft, and M Rajeshwari has done it alongside the painting.',
+      'A Kalamkari store of this kind is not a workshop that people commute to. It is a house with cloth drying on the roof, pots of dye in the yard, and work laid out on the floor of whichever room has the best light. Holding both of those things together — the household and the store — is its own craft, and M Rajeshwaramma has done it alongside the painting.',
       'In Srikalahasti families the knowledge moves through the home rather than through a school. Children learn to hold a kalam the way they learn anything else at home: by being around it constantly, being handed small jobs, and being corrected. All three of the children in this family learned that way.',
     ],
     image: '/images/family/rajeshwari.jpg',
@@ -504,6 +507,6 @@ export const awards: Award[] = Array.from({ length: 10 }, (_, i) => ({
  * figure ("roughly forty") is the one /our-story already defends.
  */
 export const homeFamilyNote = [
-  'The store was founded by M Muni Reddy and M Rajeshwari, and takes its name from their daughter. Their three children — M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — all learned the craft the way it passes through Srikalahasti households: not as a course taken, but by sitting beside it from childhood.',
+  'The store was founded by M Muni Reddy and M Rajeshwaramma, and takes its name from their daughter. Their three children — M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — all learned the craft the way it passes through Srikalahasti households: not as a course taken, but by sitting beside it from childhood.',
   'They work alongside roughly forty other artisans in the Srikalahasti cluster. This has always been a town-scale tradition, and the survival of any one workshop is bound up with the survival of the rest.',
 ] as const;

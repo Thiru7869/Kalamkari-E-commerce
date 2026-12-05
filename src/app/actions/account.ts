@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { MAX_SAVED_ADDRESSES } from '@/lib/address-match';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -136,7 +137,7 @@ export async function saveAddress(_prev: FormState, formData: FormData): Promise
   }
 
   const count = await prisma.address.count({ where: { userId } });
-  if (count >= 12) {
+  if (count >= MAX_SAVED_ADDRESSES) {
     return { status: 'error', message: 'That is as many addresses as an account can hold.' };
   }
 

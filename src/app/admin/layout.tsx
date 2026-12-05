@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/require-admin';
+import { AdminNav } from '@/components/admin/admin-nav';
 import { site } from '@/content/site';
 
 const adminNav = [
@@ -43,20 +44,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
           </div>
 
-          <nav aria-label="Admin" className="-mb-px">
-            <ul className="flex gap-1 overflow-x-auto no-scrollbar">
-              {adminNav.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="inline-flex h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <AdminNav items={adminNav} />
         </div>
       </div>
 

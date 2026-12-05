@@ -89,6 +89,15 @@ export const site = {
     grievanceResponse: '',
   },
 
+  /**
+   * True while the store is still being set up. The production deployment then
+   * builds with a warning, instead of failing, for what is not supplied yet:
+   * the site URL, mail, Upstash and `business` above. Database, AUTH_SECRET,
+   * payment and assistant checks still fail the build, and a live Razorpay key
+   * switches every check back on. Set to false before taking real orders.
+   */
+  prelaunch: true as boolean,
+
   hours: {
     /** Published opening time. Closing time is not publicly listed, so the
      *  copy says "most days until evening" rather than inventing one. */
@@ -119,6 +128,8 @@ export const site = {
     freeAbove: 300000,
     flatRate: 15000,
     domesticDays: '4–7 working days',
+    /** What "working days" means, said wherever a number of them is promised. */
+    workingDaysNote: 'Working days do not include Sundays or public holidays.',
     note: 'Every piece is checked, folded in unbleached muslin and dispatched from Srikalahasti.',
     /** Days after delivery within which a return may be opened. Set in `content/policy.ts`. */
     returnWindowDays,
@@ -280,8 +291,16 @@ export const footerNav = [
       { label: 'Paintings', href: '/types/paintings' },
       { label: 'Home Decor', href: '/types/home-decor' },
       { label: 'Blouse Pieces', href: '/types/blouse-pieces' },
+      { label: 'Everything', href: '/shop' },
+    ],
+  },
+  {
+    title: 'Collections',
+    links: [
+      { label: 'Featured Sarees', href: '/collections/featured-sarees' },
       { label: 'Premium', href: '/collections/premium' },
       { label: 'New Arrivals', href: '/collections/new-arrivals' },
+      { label: 'All Collections', href: '/collections' },
       { label: 'Sold Archive', href: '/archive' },
     ],
   },
@@ -305,6 +324,7 @@ export const footerNav = [
       { label: 'Track an Order', href: '/orders/track' },
       { label: 'Visit & Contact', href: '/contact' },
       { label: 'Your Account', href: '/account' },
+      { label: 'Wishlist', href: '/wishlist' },
     ],
   },
 ] as const;

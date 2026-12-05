@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { SectionHeader } from '@/components/layout/section-header';
 import { ProductGrid } from '@/components/shop/product-card';
+import { QuickViewList } from '@/components/shop/quick-view-list';
 import { NarrativeNote } from '@/components/shop/narrative-note';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { Button } from '@/components/ui/button';
@@ -118,7 +119,9 @@ export default async function CollectionPage({ params }: { params: Params }) {
         {items.length > 0 ? (
           <>
             <h2 className="sr-only">Pieces in this collection</h2>
-            <ProductGrid products={items} wishlistIds={wishlistIds} />
+            <QuickViewList products={items}>
+              <ProductGrid products={items} wishlistIds={wishlistIds} />
+            </QuickViewList>
 
             {total > items.length && (
               <div className="mt-12 flex justify-center">

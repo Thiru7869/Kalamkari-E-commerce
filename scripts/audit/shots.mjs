@@ -30,7 +30,7 @@ const context = await browser.newContext({
 await context.addInitScript(() => {
   try {
     localStorage.setItem('svl_announce', '1');
-    localStorage.setItem('svl_welcome', '1');
+    localStorage.setItem('svl_intro_off', '1');
   } catch {}
 });
 

@@ -109,7 +109,7 @@ function Lightbox({
       role="dialog"
       aria-modal="true"
       aria-label={current.alt}
-      className="fixed inset-0 z-[80] flex flex-col bg-kasim-950/94 backdrop-blur-sm motion-safe:animate-rise-in"
+      className="fixed inset-0 z-[80] flex flex-col bg-kasim-950/[0.94] backdrop-blur-sm motion-safe:animate-rise-in"
     >
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <p className="tabular font-inscription text-label uppercase tracking-[0.18em] text-cotton-200/70">
@@ -143,7 +143,7 @@ function Lightbox({
             src={current.src}
             alt={current.alt}
             fill
-            sizes="100vw"
+            sizes="100vw" quality={90}
             className="object-contain"
             priority
           />

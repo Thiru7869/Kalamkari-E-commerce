@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RecentlyViewed } from '@/components/shop/recently-viewed';
 import { ShopRegisters, SHOP_PAGE_SIZE } from '@/components/shop/shop-registers';
+import { QuickViewList } from '@/components/shop/quick-view-list';
 import { KalamBorder } from '@/components/motion/kalam-border';
 import { ShopFilters } from '@/components/shop/shop-filters';
 import { AppliedFilters } from '@/components/shop/applied-filters';
@@ -214,7 +215,7 @@ export async function ShopView({
                 <div className="min-w-0">
                   <p className={railHeadingClass}>Shop by dye</p>
                   <ScrollRail label="Shop by dye" noun="dyes" ground="from-cotton-100 dark:from-card">
-                    <ul className="snap-rail mt-2 gap-0.5 pb-1 md:flex-wrap">
+                    <ul className="snap-rail mt-2 gap-0.5 pb-1 md:flex-wrap md:gap-x-1">
                       {options.dyes.map((dye) => {
                         const on = filters.dyes.includes(dye.slug);
                         return (
@@ -260,7 +261,7 @@ export async function ShopView({
                 <div className="min-w-0">
                   <p className={railHeadingClass}>Shop by price</p>
                   <ScrollRail label="Shop by price" noun="prices" ground="from-cotton-100 dark:from-card">
-                    <ul className="snap-rail mt-2 gap-1.5 pb-1 md:flex-wrap">
+                    <ul className="snap-rail mt-2 gap-1.5 pb-1 md:flex-wrap md:gap-x-1.5">
                       {priceBands.map((band) => {
                         const on = currentBand?.id === band.id;
                         return (
@@ -349,7 +350,9 @@ export async function ShopView({
                   jump to; the offset clears the sticky header. */}
               <div id="pieces" className="scroll-mt-28 pt-6 md:scroll-mt-32">
                 <h2 className="sr-only">Pieces available</h2>
-                <ShopRegisters items={items} wishlistIds={wishlistIds} firstNumber={from} />
+                <QuickViewList products={items}>
+                  <ShopRegisters items={items} wishlistIds={wishlistIds} firstNumber={from} />
+                </QuickViewList>
               </div>
               <Pagination page={page} pageCount={pageCount} />
             </>

@@ -90,30 +90,21 @@ function GlidingStroke({
   );
 }
 
-/** A quiet text link with an arrow: the panel's way out. */
-function PanelExit({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="group/foot inline-flex min-h-[2.75rem] items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {children}
-      <ArrowRight
-        className="h-4 w-4 transition-transform motion-safe:group-hover/foot:translate-x-0.5"
-        aria-hidden="true"
-      />
-    </Link>
-  );
-}
-
 /**
  * The panel's outer shell: positioned against the header row (which runs the
  * full width of the window), unrolled in from the top.
  */
 function PanelShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mega-enter absolute inset-x-8 top-full z-50 pt-1 xl:inset-x-10 2xl:inset-x-14">
-      <div className="relative max-h-[calc(100svh-6rem)] overflow-y-auto rounded-sm border border-border bg-popover shadow-[0_32px_70px_-40px_rgb(0_0_0/0.45)]">
+    <>
+    {/* The page steps back while a menu is open. It takes no pointer, so moving
+        off the panel still closes it. */}
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-full z-40 h-[100svh] bg-background/70 backdrop-blur-[3px]"
+    />
+    <div className="mega-enter absolute inset-x-8 top-full z-50 pt-1 xl:inset-x-[max(var(--page-gutter),calc((100%-var(--page-max))/2+var(--page-gutter)))]">
+      <div className="relative max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl border border-gold/35 bg-popover shadow-[0_30px_60px_-34px_rgb(110_75_20/0.55)]">
         <span
           aria-hidden="true"
           className="mega-rule pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-primary/60"
@@ -121,245 +112,69 @@ function PanelShell({ children }: { children: React.ReactNode }) {
         {children}
       </div>
     </div>
+    </>
   );
 }
 
 /**
- * The preview menu, shared by Shop and Heritage.
- *
- * The pages are set as a list of large serif titles. Pointing at one (or
- * tabbing to it) brings it forward — the others step back, a madder rule draws
- * in before it — and the photograph on the right crossfades to that page, with
- * its line, a counter and the way in. The menu reads like the contents page of
- * a catalogue rather than a grid of links.
- *
- * Every title is an ordinary link in tab order; the photograph is a second,
- * pointer-only way to the same page (`tabIndex={-1}`, hidden from assistive
- * tech), so nothing is announced twice. The first page is in focus until
- * another is chosen. Crossfade and scale are `motion-safe`; under reduced
- * motion the photograph simply changes.
- */
-function PreviewMenu({
-  eyebrow,
-  links,
-  trailing,
-  footer,
-}: {
-  eyebrow: string;
-  links: NavItem[];
-  /** A last row in the list's own style, with no preview of its own. */
-  trailing?: { label: string; href: string };
-  footer?: React.ReactNode;
-}) {
-  const [active, setActive] = useState(0);
-  const current = links[active] ?? links[0];
-  if (!current) return null;
-
-  return (
-    <PanelShell>
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,36rem)]">
-        <div className="flex flex-col px-8 py-8 xl:px-12 xl:py-10">
-          <p className="eyebrow mega-group" style={{ '--mega-i': 0 } as React.CSSProperties}>
-            {eyebrow}
-          </p>
-
-          {/*
-            Both menus are a contents page: two columns of ruled rows, each
-            with its number, its title and an arrow. The row in focus takes a
-            soft ground, its number turns madder and the arrow comes in; the
-            photograph on the right follows it. An optional last row (Shop's
-            "All of the shop") fills the grid in the same style.
-          */}
-          <ol className="mt-5 grid grid-cols-2 gap-x-8 border-t border-border/70 xl:gap-x-12">
-            {links.map((child, i) => {
-              const on = i === active;
-              return (
-                <li
-                  key={child.href}
-                  className="mega-group border-b border-border/70"
-                  style={{ '--mega-i': 0.6 + i * 0.3 } as React.CSSProperties}
-                >
-                  <Link
-                    href={child.href}
-                    onPointerEnter={() => setActive(i)}
-                    onFocus={() => setActive(i)}
-                    className="group/item relative isolate grid min-h-[3.5rem] grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:min-h-[3.75rem]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'pointer-events-none absolute inset-y-1 -inset-x-3 -z-10 rounded-sm bg-foreground/[0.04] transition-opacity duration-300',
-                        on ? 'opacity-100' : 'opacity-0',
-                      )}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'tabular text-xs font-medium tracking-[0.08em] transition-colors duration-300',
-                        on ? 'text-primary' : 'text-muted-foreground',
-                      )}
-                    >
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span
-                      className={cn(
-                        'min-w-0 font-display text-lg leading-snug transition-colors duration-300 xl:text-xl',
-                        on ? 'text-foreground' : 'text-foreground/70',
-                      )}
-                    >
-                      {child.label}
-                    </span>
-                    <ArrowRight
-                      aria-hidden="true"
-                      className={cn(
-                        'h-4 w-4 text-primary transition-[opacity,transform] duration-300 ease-out',
-                        on ? 'translate-x-0 opacity-100' : 'opacity-0 motion-safe:-translate-x-1.5',
-                      )}
-                    />
-                  </Link>
-                </li>
-              );
-            })}
-            {trailing && (
-              <li
-                className="mega-group border-b border-border/70"
-                style={{ '--mega-i': 0.6 + links.length * 0.3 } as React.CSSProperties}
-              >
-                <Link
-                  href={trailing.href}
-                  className="group/item relative isolate grid min-h-[3.5rem] grid-cols-[2rem_minmax(0,1fr)_1rem] items-center gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:min-h-[3.75rem]"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-1 -inset-x-3 -z-10 rounded-sm bg-primary/[0.05] opacity-0 transition-opacity duration-300 group-hover/item:opacity-100"
-                  />
-                  <span aria-hidden="true" />
-                  <span className="min-w-0 font-display text-lg leading-snug text-primary xl:text-xl">
-                    {trailing.label}
-                  </span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="h-4 w-4 text-primary transition-transform duration-300 ease-out motion-safe:group-hover/item:translate-x-0.5"
-                  />
-                </Link>
-              </li>
-            )}
-          </ol>
-
-          {footer && (
-            <div className="mega-group mt-auto pt-6" style={{ '--mega-i': 3 } as React.CSSProperties}>
-              {footer}
-            </div>
-          )}
-        </div>
-
-        {/* The preview: every photograph is stacked and the active one shown,
-            so changing page is a crossfade, not a fresh load. */}
-        <Link
-          href={current.href}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="mega-feature group relative isolate block min-h-[22rem] overflow-hidden border-l border-border bg-kasim-900"
-        >
-          {links.map((child, i) =>
-            child.image ? (
-              <Image
-                key={child.href}
-                src={child.image}
-                alt=""
-                fill
-                sizes="36rem"
-                className={cn(
-                  'object-cover transition-[opacity,transform] duration-700 ease-out',
-                  i === active ? 'opacity-90' : 'opacity-0 motion-safe:scale-[1.06]',
-                )}
-              />
-            ) : null,
-          )}
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-kasim-950/90 via-kasim-950/30 to-kasim-950/10"
-          />
-          <span className="tabular absolute left-6 top-5 text-xs font-medium tracking-[0.16em] text-cotton-100/85">
-            {String(active + 1).padStart(2, '0')}
-            <span className="text-cotton-100/45"> / {String(links.length).padStart(2, '0')}</span>
-          </span>
-
-          {/* Keyed on the page, so the caption settles in afresh each time. */}
-          <span key={current.href} className="mega-caption absolute inset-x-0 bottom-0 p-6 xl:p-7">
-            <span className="block font-display text-2xl leading-tight text-cotton-50 xl:text-[1.75rem]">
-              {current.label}
-            </span>
-            {current.hint && (
-              <span className="mt-2 block max-w-[22rem] text-sm leading-relaxed text-cotton-100/80">
-                {current.hint}
-              </span>
-            )}
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-cotton-50">
-              Explore
-              <ArrowRight
-                className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </span>
-          </span>
-        </Link>
-      </div>
-    </PanelShell>
-  );
-}
-
-/**
- * The Shop panel: the five kinds of piece as photographs in one row, and the
- * collections in a narrow column beside them with the way into everything.
+ * The panel both menus use: tiles with a photograph in one row, and a narrow
+ * column beside them with the other links and one button.
  *
  * Each tile is one link — photograph, name and its line — so nothing is
- * announced twice. Pointing at a tile lifts its photograph a little; the
- * others stay put. It sits inside the item's <li>, so it follows the trigger in
+ * announced twice. Tiles have no box of their own. Pointing at or focusing one
+ * enlarges its photograph slightly and reddens its name; the others stay put. It sits inside the item's <li>, so it follows the trigger in
  * tab order; closing is handled by `DesktopNav` (Escape returns focus to the
  * trigger, tabbing out closes it).
  */
-function MegaPanel({ item }: { item: NavItem }) {
-  const children = item.children ?? [];
-  const pieces = children.filter((c) => c.href.startsWith('/types/'));
-  const collections = children.filter((c) => !c.href.startsWith('/types/'));
-
+function MegaPanel({
+  eyebrow,
+  tiles,
+  asideTitle,
+  links,
+  all,
+}: {
+  eyebrow: string;
+  tiles: NonNullable<NavItem['children']>;
+  asideTitle: string;
+  links: NonNullable<NavItem['children']>;
+  all: { href: string; label: string };
+}) {
   return (
     <PanelShell>
-      <div className="grid grid-cols-[minmax(0,1fr)_15rem] xl:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="px-8 py-7 xl:px-10 xl:py-8">
+      <div className="grid grid-cols-[minmax(0,1fr)_14rem]">
+        <div className="px-6 py-6 xl:py-7">
           <p className="eyebrow mega-group" style={{ '--mega-i': 0 } as React.CSSProperties}>
-            Shop by piece
+            {eyebrow}
           </p>
-          <ul className="mt-5 grid grid-cols-5 gap-4 xl:gap-5">
-            {pieces.map((c, i) => (
+          <ul className="mt-5 grid grid-cols-5 gap-4">
+            {tiles.map((c, i) => (
               <li key={c.href} className="mega-group min-w-0" style={{ '--mega-i': 0.5 + i * 0.25 } as React.CSSProperties}>
                 <Link
                   href={c.href}
-                  className="group/tile block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
+                  className="group/tile block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-popover"
                 >
-                  <span className="relative block aspect-[4/5] overflow-hidden rounded-sm bg-muted">
+                  <span className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
                     {c.image && (
                       <Image
                         src={c.image}
                         alt=""
                         fill
-                        sizes="14rem"
-                        className="object-cover transition-transform duration-700 ease-out motion-safe:group-hover/tile:scale-[1.05]"
+                        sizes="(min-width: 1800px) 448px, 14rem"
+                        className="object-cover transition-transform duration-500 ease-out motion-safe:group-hover/tile:scale-[1.03] motion-safe:group-focus-visible/tile:scale-[1.03]"
                       />
                     )}
                     <span
                       aria-hidden="true"
-                      className="absolute inset-0 ring-1 ring-inset ring-foreground/10"
+                      className="absolute inset-0 rounded-lg ring-1 ring-inset ring-foreground/10"
                     />
                   </span>
-                  <span className="mt-3 flex items-start justify-between gap-2">
-                    <span className="min-w-0 font-display text-base leading-tight transition-colors group-hover/tile:text-primary xl:text-lg">
+                  <span className="mt-3 flex items-start justify-between gap-1">
+                    <span className="min-w-0 font-display text-base leading-snug transition-colors duration-swift ease-swift group-hover/tile:text-primary group-focus-visible/tile:text-primary">
                       {c.label}
                     </span>
                     <ArrowRight
                       aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-primary opacity-0 transition-[opacity,transform] duration-300 motion-safe:-translate-x-1 group-hover/tile:translate-x-0 group-hover/tile:opacity-100"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-primary opacity-0 transition-[opacity,transform] duration-swift ease-swift motion-safe:-translate-x-1 group-hover/tile:translate-x-0 group-hover/tile:opacity-100 group-focus-visible/tile:translate-x-0 group-focus-visible/tile:opacity-100"
                     />
                   </span>
                   {c.hint && (
@@ -372,31 +187,31 @@ function MegaPanel({ item }: { item: NavItem }) {
         </div>
 
         <div
-          className="mega-group flex flex-col border-l border-border bg-foreground/[0.025] px-7 py-7 xl:py-8"
+          className="mega-group flex flex-col border-l border-border/70 px-6 py-6 xl:py-7"
           style={{ '--mega-i': 1.8 } as React.CSSProperties}
         >
-          <p className="eyebrow">Collections</p>
-          <ul className="mt-4 border-t border-border/70">
-            {collections.map((c) => (
-              <li key={c.href} className="border-b border-border/70">
+          <p className="eyebrow">{asideTitle}</p>
+          <ul className="-mx-3 mt-3">
+            {links.map((c) => (
+              <li key={c.href}>
                 <Link
                   href={c.href}
-                  className="group/col flex min-h-[3rem] items-center justify-between gap-3 text-sm font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="group/col flex min-h-[2.75rem] items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-swift ease-swift hover:bg-muted hover:text-primary focus-visible:bg-muted focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   {c.label}
                   <ArrowRight
                     aria-hidden="true"
-                    className="h-3.5 w-3.5 text-muted-foreground transition-[color,transform] group-hover/col:text-primary motion-safe:group-hover/col:translate-x-0.5"
+                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-[color,transform] duration-swift ease-swift group-hover/col:text-primary group-focus-visible/col:text-primary motion-safe:group-hover/col:translate-x-0.5"
                   />
                 </Link>
               </li>
             ))}
           </ul>
           <Link
-            href={item.href}
-            className="group/all mt-auto inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-btn bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-chay-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            href={all.href}
+            className="group/all mt-5 inline-flex min-h-[2.75rem] items-center gap-2 self-start rounded-btn bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-chay-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            Shop everything
+            {all.label}
             <ArrowRight
               aria-hidden="true"
               className="h-4 w-4 transition-transform motion-safe:group-hover/all:translate-x-0.5"
@@ -408,20 +223,28 @@ function MegaPanel({ item }: { item: NavItem }) {
   );
 }
 
-/** The Heritage panel: its pages as the preview menu, in two columns. */
-function ListPanel({ item }: { item: NavItem }) {
-  return (
-    <PreviewMenu
-      eyebrow={item.label}
-      links={item.children ?? []}
-      footer={
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-          {item.hint && <p className="text-sm text-muted-foreground">{item.hint}</p>}
-          <PanelExit href={item.href}>All {item.label}</PanelExit>
-        </div>
-      }
-    />
-  );
+/** Shop: the kinds of piece as tiles, the collections beside them. */
+function shopPanel(item: NavItem) {
+  const children = item.children ?? [];
+  return {
+    eyebrow: 'Shop by piece',
+    tiles: children.filter((c) => c.href.startsWith('/types/')),
+    asideTitle: 'Collections',
+    links: children.filter((c) => !c.href.startsWith('/types/')),
+    all: { href: item.href, label: 'Shop everything' },
+  };
+}
+
+/** Heritage, laid out the same way: five pages as tiles, the rest beside them. */
+function heritagePanel(item: NavItem) {
+  const children = item.children ?? [];
+  return {
+    eyebrow: 'Read the heritage',
+    tiles: children.slice(0, 5),
+    asideTitle: 'More to read',
+    links: children.slice(5),
+    all: { href: item.href, label: `All ${item.label}` },
+  };
 }
 
 export function DesktopNav({ items }: { items: NavItem[] }) {
@@ -454,8 +277,8 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
     const padR = parseFloat(style.paddingRight) || 0;
     setStroke((s) => ({
       x: r.left - box.left + padL,
-      // Where `bottom-1.5` put it inside the item: 6px up from its foot.
-      y: r.bottom - box.top - 7,
+      // Where `bottom-1.5` puts it inside the item: 0.375rem up from its foot.
+      y: r.bottom - box.top - parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.375 - 1,
       w: r.width - padL - padR,
       shown: true,
       // Slide only between two visible positions; appearing, it fades in place.
@@ -622,9 +445,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
                 </Link>
               )}
 
-              {isMega && isOpen && <MegaPanel item={item} />}
-
-              {hasChildren && !isMega && isOpen && <ListPanel item={item} />}
+              {hasChildren && isOpen && <MegaPanel {...(isMega ? shopPanel(item) : heritagePanel(item))} />}
             </li>
           );
         })}

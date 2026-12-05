@@ -182,6 +182,26 @@ describe('productionContentProblems', () => {
 });
 
 describe('assertProductionEnv', () => {
+  const prelaunch = { prelaunch: true };
+  const unfinished = () =>
+    goodProduction({ NEXT_PUBLIC_SITE_URL: 'http://localhost:3000', UPSTASH_REDIS_REST_URL: '', EMAIL_SERVER_HOST: '' });
+
+  it('only warns before launch about what is not supplied yet', () => {
+    expect(() => assertProductionEnv(unfinished(), seller({ grievanceOfficer: '' }), prelaunch)).not.toThrow();
+    expect(() => assertProductionEnv(unfinished(), seller())).toThrow(/UPSTASH/);
+  });
+
+  it('still refuses a weak secret or missing database before launch', () => {
+    for (const name of ['AUTH_SECRET', 'DATABASE_URL']) {
+      expect(() => assertProductionEnv(goodProduction({ [name]: '' }), seller(), prelaunch)).toThrow(name);
+    }
+  });
+
+  it('ignores pre-launch once a live payment key is set', () => {
+    const env = goodProduction({ ...RAZORPAY, RAZORPAY_KEY_ID: 'rzp_live_x', CRON_SECRET: CRON });
+    expect(() => assertProductionEnv(env, seller({ grievanceOfficer: '' }), prelaunch)).toThrow(/grievanceOfficer/);
+  });
+
   it('throws one error that lists every problem', () => {
     expect(() => assertProductionEnv(goodProduction({ AUTH_SECRET: '', NEXT_PUBLIC_SITE_URL: '' }))).toThrow(
       /AUTH_SECRET[\s\S]*NEXT_PUBLIC_SITE_URL/,

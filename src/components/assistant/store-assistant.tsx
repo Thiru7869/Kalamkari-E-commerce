@@ -4,7 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowUp, ArrowUpRight, Info, Maximize2, MessageCircle, Minimize2, Square, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Info, Maximize2, Minimize2, Square, X } from 'lucide-react';
+import { LakshmiMark } from './lakshmi-mark';
 import {
   assistantIdentity,
   bookingActions,
@@ -102,13 +103,13 @@ function Bubble({
     <div className="flex items-start gap-2.5">
       <span
         aria-hidden="true"
-        className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-chay-600 to-chay-800 font-display text-xs text-cotton-50"
+        className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ring-1 ring-border"
       >
-        L
+        <LakshmiMark className="h-full w-full" />
       </span>
       <div
         className={cn(
-          'min-w-0 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-2.5 text-sm leading-relaxed text-foreground shadow-sm',
+          'min-w-0 rounded-2xl rounded-tl-md bg-muted px-4 py-2.5 text-sm leading-relaxed text-foreground',
           expanded ? 'max-w-[80%]' : 'max-w-[88%]',
         )}
       >
@@ -243,8 +244,8 @@ function Suggestions({
               type="button"
               onClick={() => onAsk(prompt)}
               className={cn(
-                'group flex min-h-[2.75rem] w-full items-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 text-left text-sm leading-snug',
-                'transition-colors hover:border-primary/50 hover:bg-primary/5',
+                'group flex min-h-[2.75rem] w-full items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-left text-sm leading-snug',
+                'transition-colors hover:border-primary/60 hover:bg-muted',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
               )}
             >
@@ -500,7 +501,7 @@ export function StoreAssistant() {
 
             It was a labelled pill from `sm` up, and on a desktop the pill sat
             over product prices and the purchase panel as the page
-            scrolled under it. The circle covers 48px; the words still appear
+            scrolled under it. The circle covers 60px; the words still appear
             for anyone who points at it, and are always announced.
 
             The pill is 132px wide, and it is fixed over the bottom-right of a
@@ -512,8 +513,8 @@ export function StoreAssistant() {
             label is still announced, and there is room for the words again as
             soon as there is a screen wide enough to spare them.
           */
-          'group pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full',
-          'border border-primary/25 bg-primary text-primary-foreground',
+          'group pointer-events-auto relative flex h-[3.75rem] w-[3.75rem] items-center justify-center rounded-full',
+          'border-2 border-brass-200 bg-primary text-primary-foreground',
           'shadow-[0_8px_24px_-10px_hsl(var(--primary)/0.7)]',
           'transition-transform duration-300 ease-out hover:scale-[1.03]',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
@@ -521,9 +522,9 @@ export function StoreAssistant() {
         )}
       >
         {open ? (
-          <X className="h-[1.15rem] w-[1.15rem] shrink-0" aria-hidden="true" />
+          <X className="h-6 w-6 shrink-0" aria-hidden="true" />
         ) : (
-          <MessageCircle className="h-[1.15rem] w-[1.15rem] shrink-0" aria-hidden="true" />
+          <LakshmiMark badge className="h-[3.25rem] w-[3.25rem] shrink-0" />
         )}
         <span className="sr-only">{open ? 'Close' : assistantIdentity.label}</span>
         {/* The words, on a pointer that can hover: they slide out to the left
@@ -579,27 +580,22 @@ export function StoreAssistant() {
             aria-label={`${assistantIdentity.label}, ${assistantIdentity.role}`}
             className={cn(
               'pointer-events-auto fixed z-50 flex flex-col overflow-hidden',
-              'border border-border bg-cotton-50 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.55)] dark:bg-card',
+              'chat-theme border border-border shadow-[0_24px_70px_-24px_rgb(0_0_0/0.45)]',
               expanded
-                ? // Maximized: the whole screen on a phone, a large window on a desktop.
-                  'inset-0 h-svh rounded-none md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(48rem,calc(100svh-3rem))] md:w-[min(60rem,calc(100vw-3rem))] md:rounded-lg'
+                ? // Maximized: the whole screen on a phone, a large centred window on a desktop.
+                  'inset-0 h-svh rounded-none md:m-auto md:h-[min(46rem,calc(100svh-4rem))] md:w-[min(56rem,calc(100vw-4rem))] md:rounded-2xl'
                 : // Phone: bottom sheet, clear of the tab bar. Desktop: anchored above the launcher.
-                  'inset-x-0 bottom-0 h-[82svh] rounded-t-2xl md:inset-x-auto md:bottom-24 md:right-6 md:h-[min(38rem,74svh)] md:w-[26rem] md:rounded-lg',
+                  'inset-x-0 bottom-0 h-[85svh] rounded-t-2xl md:inset-x-auto md:bottom-24 md:right-6 md:h-[min(40rem,calc(100svh-7.5rem))] md:w-[28rem] md:rounded-2xl',
               'motion-safe:animate-panel-open',
             )}
           >
             {/* ---- Header ---------------------------------------------------- */}
-            <div className="relative flex items-center gap-3 bg-kasim-900 px-4 py-3.5 text-cotton-50">
-              {/* A painted hairline along the foot of the header. */}
+            <div className="relative flex items-center gap-3 bg-chay-700 px-4 py-3.5 text-cotton-50">
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-myrobalan-300/60 to-transparent"
-              />
-              <span
-                aria-hidden="true"
-                className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-chay-600 to-chay-800 ring-2 ring-myrobalan-300/50"
+                className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full ring-2 ring-white/25"
               >
-                <span className="font-display text-lg leading-none text-cotton-50">L</span>
+                <LakshmiMark className="h-full w-full" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-display text-lg leading-tight">{assistantIdentity.name}</p>
@@ -631,7 +627,7 @@ export function StoreAssistant() {
             </div>
 
             {/* What it is, once, in one quiet line under the header. */}
-            <p className="flex items-start gap-2 border-b border-border bg-cotton-100 px-4 py-2 text-xs leading-relaxed text-muted-foreground dark:bg-muted/40">
+            <p className="flex items-start gap-2 border-b border-border bg-muted px-4 py-2 text-xs leading-relaxed text-muted-foreground">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>{assistantIdentity.disclosure}</span>
             </p>
@@ -745,7 +741,8 @@ export function StoreAssistant() {
                     // on a single line.
                     const el = e.currentTarget;
                     el.style.height = 'auto';
-                    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+                    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+                    el.style.height = `${Math.min(el.scrollHeight, rem * 7.5)}px`;
                   }}
                   onKeyDown={(e) => {
                     // Enter sends; Shift+Enter breaks the line.
@@ -757,7 +754,7 @@ export function StoreAssistant() {
                   rows={1}
                   maxLength={2000}
                   placeholder="Ask about a piece, the dyes or delivery…"
-                  className="max-h-[120px] min-h-[2.5rem] flex-1 resize-none overflow-y-auto bg-transparent py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground focus:!outline-none focus-visible:!outline-none focus-visible:!ring-0 focus-visible:!shadow-none"
+                  className="max-h-[7.5rem] min-h-[2.5rem] flex-1 resize-none overflow-y-auto bg-transparent py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground focus:!outline-none focus-visible:!outline-none focus-visible:!ring-0 focus-visible:!shadow-none"
                 />
                 {streaming ? (
                   <button
@@ -772,7 +769,7 @@ export function StoreAssistant() {
                   <button
                     type="submit"
                     disabled={!input.trim()}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-chay-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:bg-muted disabled:text-muted-foreground"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:bg-muted disabled:text-muted-foreground"
                   >
                     <ArrowUp className="h-4 w-4" aria-hidden="true" />
                     <span className="sr-only">Send</span>

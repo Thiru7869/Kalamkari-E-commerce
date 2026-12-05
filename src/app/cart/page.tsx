@@ -74,7 +74,7 @@ export default async function CartPage() {
                   src={line.image}
                   alt={line.name}
                   fill
-                  sizes="112px"
+                  sizes="(min-width: 1800px) 224px, 112px"
                   className="object-cover"
                 />
               </Link>
@@ -158,7 +158,8 @@ export default async function CartPage() {
 
             <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
               Cash on delivery and online payment both available. Dispatched from{' '}
-              {site.location.town} within {site.shipping.domesticDays}.
+              {site.location.town} within {site.shipping.domesticDays}.{' '}
+              {site.shipping.workingDaysNote}
             </p>
 
             <Link

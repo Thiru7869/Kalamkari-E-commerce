@@ -175,12 +175,31 @@ export function productionContentProblems(details: SellerDetails, env: Env = pro
   return problems;
 }
 
-/** Throws one error listing every problem. Call where a failure should stop the deployment. */
-export function assertProductionEnv(env: Env = process.env, details?: SellerDetails): void {
-  const problems = [
+/** Problems a pre-launch deployment may carry. Each message starts with the name it is about. */
+const DEFERRABLE = ['NEXT_PUBLIC_SITE_URL', 'NEXTAUTH_URL', 'AUTH_URL', 'EMAIL_', 'UPSTASH_', 'site.business.'];
+
+/**
+ * Throws one error listing every problem. Call where a failure should stop the deployment.
+ *
+ * With `prelaunch` (`site.prelaunch`) the deferrable problems are printed as a
+ * warning instead. A live Razorpay key ignores it: real money means a real launch.
+ */
+export function assertProductionEnv(
+  env: Env = process.env,
+  details?: SellerDetails,
+  { prelaunch = false }: { prelaunch?: boolean } = {},
+): void {
+  let problems = [
     ...productionEnvProblems(env),
     ...(details ? productionContentProblems(details, env) : []),
   ];
+  if (prelaunch && !env.RAZORPAY_KEY_ID?.trim().startsWith('rzp_live_')) {
+    const deferred = problems.filter((p) => DEFERRABLE.some((name) => p.startsWith(name)));
+    if (deferred.length > 0) {
+      console.warn(['Pre-launch: fix before taking real orders:', ...deferred.map((p) => `  - ${p}`)].join('\n'));
+      problems = problems.filter((p) => !deferred.includes(p));
+    }
+  }
   if (problems.length === 0) return;
   throw new Error(
     `Production configuration is not safe to run:\n${problems.map((p) => `  - ${p}`).join('\n')}\n` +

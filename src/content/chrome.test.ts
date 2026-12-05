@@ -1,6 +1,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { exploreGroups } from '@/content/explore';
 import { faqs, landingFaqs, publishedFaqs, resolvedFaqs } from '@/content/faq';
 import { mainNav } from '@/content/nav';
 import { announcement, footerNav, searchPlaceholder, site } from '@/content/site';
@@ -56,23 +57,26 @@ describe('navigation', () => {
     for (const href of flatten(mainNav)) expect(routeExists(href), href).toBe(true);
   });
 
+  it('every link at the foot of /collections points at a page that exists', () => {
+    for (const group of exploreGroups) for (const link of group.links) expect(routeExists(link.href), link.href).toBe(true);
+  });
+
   it('every footer link points at a page that exists', () => {
     for (const group of footerNav) for (const link of group.links) expect(routeExists(link.href), link.href).toBe(true);
   });
 
-  it('the footer has three groups and lists no destination twice under the same label', () => {
-    expect(footerNav.map((g) => g.title)).toEqual(['Shop', 'The Craft', 'Help']);
+  it('the footer has four groups and lists no destination twice', () => {
+    expect(footerNav.map((g) => g.title)).toEqual(['Shop', 'Collections', 'The Craft', 'Help']);
     const seen = new Set<string>();
     for (const group of footerNav) {
       for (const link of group.links) {
-        const key = `${link.href}|${link.label}`;
-        expect(seen.has(key), key).toBe(false);
-        seen.add(key);
+        expect(seen.has(link.href), link.href).toBe(false);
+        seen.add(link.href);
       }
     }
     // Track-an-order and the shipping terms are each reachable from the footer.
     const hrefs = footerNav.flatMap((g) => g.links.map((l) => l.href));
-    for (const needed of ['/orders/track', '/shipping', '/care', '/faq', '/contact', '/account']) {
+    for (const needed of ['/orders/track', '/shipping', '/care', '/faq', '/contact', '/account', '/wishlist', '/collections']) {
       expect(hrefs, needed).toContain(needed);
     }
   });

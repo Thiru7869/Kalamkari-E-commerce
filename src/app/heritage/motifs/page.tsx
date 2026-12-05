@@ -59,7 +59,7 @@ export default async function MotifsPage() {
                           src={src}
                           alt={piece ? `${piece.name}, with the ${motif.name} motif` : ''}
                           fill
-                          sizes="(min-width: 640px) 14rem, 92vw"
+                          sizes="(min-width: 1800px) 448px, (min-width: 640px) 14rem, 92vw"
                           className="object-cover"
                         />
                       )}
@@ -69,7 +69,7 @@ export default async function MotifsPage() {
                         {String(i + 1).padStart(2, '0')}
                       </p>
                       <h2 className="mt-1 font-display text-display-sm">{motif.name}</h2>
-                      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                      <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                         {motif.story}
                       </p>
                       <div className="mt-4 flex flex-wrap gap-x-6">

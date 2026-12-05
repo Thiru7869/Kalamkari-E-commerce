@@ -68,7 +68,7 @@ export default async function AdminProductsPage() {
                         src={primaryImage(product.images)}
                         alt=""
                         fill
-                        sizes="40px"
+                        sizes="(min-width: 1800px) 80px, 40px"
                         className="object-cover"
                       />
                     </div>

@@ -146,11 +146,13 @@ export function generateOrderNumber() {
  * should always set.
  */
 function siteOrigin() {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
-  if (explicit) return explicit;
-
   // Vercel supplies these without a scheme.
   const production = process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
+
+  // A localhost value copied from a local `.env` into Vercel is ignored there.
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
+  if (explicit && !(production && /\/\/(localhost|127\.)/.test(explicit))) return explicit;
+
   if (production) return `https://${production}`;
 
   const deployment = process.env.NEXT_PUBLIC_VERCEL_URL;

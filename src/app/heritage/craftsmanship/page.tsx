@@ -3,6 +3,9 @@ import type { Metadata } from 'next';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { PageHero } from '@/components/heritage/page-hero';
 import { HeritagePageFooter } from '@/components/heritage/page-footer';
+import { MakingBook } from '@/components/enhancements/making-book';
+import { MakingSteps } from '@/components/types/making-steps';
+import { typeMaking } from '@/content/type-making';
 import { whatIsKalamkari } from '@/content/kalamkari';
 import { workshopNotes } from '@/content/family';
 import { cn } from '@/lib/utils';
@@ -10,7 +13,7 @@ import { cn } from '@/lib/utils';
 export const metadata: Metadata = {
   title: 'Art & craftsmanship: the pen, the line and the hands',
   description:
-    'A bamboo pen, a freehand line and the senior artists who draw every figure. How Srikalahasti Kalamkari is actually made by hand.',
+    'A bamboo pen, a freehand line and the senior artists who draw every figure. How Srikalahasti Kalamkari, and a saree in particular, is made by hand.',
   alternates: { canonical: '/heritage/craftsmanship' },
 };
 
@@ -99,6 +102,10 @@ export default function CraftsmanshipPage() {
           ))}
         </ul>
       </section>
+
+      <MakingSteps making={typeMaking.sarees} />
+
+      <MakingBook />
 
       <HeritagePageFooter
         currentId="craftsmanship"

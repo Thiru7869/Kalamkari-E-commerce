@@ -8,7 +8,8 @@ import { WorkshopVideo } from '@/components/story/workshop-video';
 import { site, whatsappHref } from '@/content/site';
 
 /**
- * "Come and see it being made" — the last thing before the footer.
+ * "Inside the family workshop" — the last thing on the contact page. (The page's
+ * own heading is "Come and see it being made", so this band does not repeat it.)
  *
  * This is the only place on the site that makes the offer which most separates
  * this store from a marketplace listing: you can walk in, and somebody will be
@@ -138,7 +139,7 @@ export function WorkshopInvitation() {
                 id="visit-heading"
                 className="mt-3 max-w-2xl text-display-lg leading-tight text-foreground"
               >
-                Come and see it being made
+                Inside the family workshop
               </h2>
               <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
                 Thirty seconds through the door, before you decide whether to make the
@@ -245,7 +246,7 @@ export function WorkshopInvitation() {
                     className="group border-t border-border py-5 first:border-t-0 first:pt-0"
                   >
                     <div className="flex items-baseline gap-3.5">
-                      <span aria-hidden="true" className="tabular font-inscription text-sm text-primary/80">
+                      <span aria-hidden="true" className="tabular font-inscription text-sm text-primary">
                         {String(i + 1).padStart(2, '0')}
                       </span>
                       <h4 className="font-display text-lg leading-snug">{item.title}</h4>

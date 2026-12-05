@@ -1,13 +1,36 @@
 import { cn } from '@/lib/utils';
 
 /**
+ * One repeat of the creeper, as a mask: only its alpha is used, and the colour
+ * comes from `currentColor` underneath.
+ */
+const CREEPER = `url("data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='22' viewBox='0 0 120 22'>" +
+    "<path d='M0 11 C10 3 19 19 30 11 S49 3 60 11 S79 19 90 11 S109 3 120 11' fill='none' stroke='#000' stroke-width='1' stroke-linecap='round' opacity='.75'/>" +
+    "<path d='M15 8.6 C16 3.6 21 2.6 23 4.2 C21.6 7.6 18 9.3 15 8.6 Z' opacity='.5'/>" +
+    "<path d='M75 13.4 C76 18.4 81 19.4 83 17.8 C81.6 14.4 78 12.7 75 13.4 Z' opacity='.5'/>" +
+    "<circle cx='45' cy='11' r='1.4'/><circle cx='105' cy='11' r='1.4'/>" +
+    '</svg>',
+)}")`;
+
+/* In rem, so the repeat grows with the root size on large displays. */
+const CREEPER_MASK: React.CSSProperties = {
+  maskImage: CREEPER,
+  WebkitMaskImage: CREEPER,
+  maskSize: '7.5rem 1.375rem',
+  WebkitMaskSize: '7.5rem 1.375rem',
+  maskRepeat: 'repeat-x',
+  WebkitMaskRepeat: 'repeat-x',
+};
+
+/**
  * A painted border: the creeper from `kalam-motif.tsx` repeated along a band,
  * between two hairlines, the way a Kalamkari cloth is edged before its field.
  *
  * It is a new drawing made for this site, not a traditional border, and must
  * never be described as one. Purely decorative (`aria-hidden`). Drawn as one
- * SVG `<pattern>`, so it costs no image request and stretches to any width
- * without a seam.
+ * repeating inline mask, so it costs no image request, stretches to any width
+ * without a seam and stays sharp at any size.
  */
 export function KalamBorder({
   className,
@@ -26,27 +49,11 @@ export function KalamBorder({
         className,
       )}
     >
-      <svg className="block h-[22px] w-full" focusable="false">
-        <defs>
-          <pattern id="kalam-border-creeper" width="120" height="22" patternUnits="userSpaceOnUse">
-            <path
-              d="M0 11 C10 3 19 19 30 11 S49 3 60 11 S79 19 90 11 S109 3 120 11"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-              strokeLinecap="round"
-              opacity="0.75"
-            />
-            <path d="M15 8.6 C16 3.6 21 2.6 23 4.2 C21.6 7.6 18 9.3 15 8.6 Z" fill="currentColor" opacity="0.5" />
-            <path d="M75 13.4 C76 18.4 81 19.4 83 17.8 C81.6 14.4 78 12.7 75 13.4 Z" fill="currentColor" opacity="0.5" />
-            <circle cx="45" cy="11" r="1.4" fill="currentColor" />
-            <circle cx="105" cy="11" r="1.4" fill="currentColor" />
-          </pattern>
-        </defs>
-        <rect x="0" y="0" width="100%" height="0.75" fill="currentColor" opacity="0.45" />
-        <rect x="0" y="0" width="100%" height="22" fill="url(#kalam-border-creeper)" />
-        <rect x="0" y="21.25" width="100%" height="0.75" fill="currentColor" opacity="0.45" />
-      </svg>
+      <div className="relative h-[1.375rem] w-full">
+        <span className="absolute inset-x-0 top-0 h-[0.046875rem] bg-current opacity-45" />
+        <span className="absolute inset-0 bg-current" style={CREEPER_MASK} />
+        <span className="absolute inset-x-0 bottom-0 h-[0.046875rem] bg-current opacity-45" />
+      </div>
     </div>
   );
 }

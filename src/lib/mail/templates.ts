@@ -162,7 +162,7 @@ export function orderDispatched(
 
 ${carriage}
 
-Delivery across India usually takes ${site.shipping.domesticDays} from dispatch. ${site.shipping.note}
+Delivery across India usually takes ${site.shipping.domesticDays} from dispatch. ${site.shipping.workingDaysNote} ${site.shipping.note}
 
 WHEN IT ARRIVES
 Naturally dyed cloth is not colourfast in the way a chemical dye is. Wash it alone the first few times, in cold water with a mild soap — never a detergent with bleach or optical brightener — and dry it in shade. The full guide is at ${absoluteUrl('/care')}.

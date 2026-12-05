@@ -75,7 +75,7 @@ export async function SiteHeader() {
 
       {/* `relative`: the Shop mega panel is positioned against this row, so it
           spans the container instead of hanging off one nav item. */}
-      <div className="relative mx-auto flex h-16 w-full items-center gap-2 px-5 sm:px-6 md:h-20 md:gap-3 lg:px-8 xl:px-10 2xl:px-14">
+      <div className="relative mx-auto flex h-16 w-full items-center gap-2 px-5 sm:px-6 md:h-20 md:gap-3 lg:px-8 xl:px-[max(var(--page-gutter),calc((100%-var(--page-max))/2+var(--page-gutter)))]">
         {/* Follows `DesktopNav`, which now appears at `lg` rather than `md` —
             see the note there. The drawer is the navigation for everything
             below that, tablets included. */}

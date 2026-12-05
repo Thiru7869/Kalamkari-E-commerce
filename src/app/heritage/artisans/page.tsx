@@ -91,7 +91,7 @@ export default function ArtisansPage() {
       </section>
 
       <section className="container section-y" aria-labelledby="the-town">
-        <div className="mx-auto max-w-[46rem]">
+        <div className="mx-auto max-w-[42rem]">
           <h2 id="the-town" className="text-display-md">
             {town.heading}
           </h2>

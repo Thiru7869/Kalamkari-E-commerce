@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
  * removed the rule again, which cost two near-full-document recalcs on every
  * page load for nothing. Here it runs only when somebody presses the button.
  */
-function withoutTransitions(change: () => void) {
+export function withoutTransitions(change: () => void) {
   const style = document.createElement('style');
   style.appendChild(
     document.createTextNode(

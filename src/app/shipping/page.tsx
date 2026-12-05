@@ -30,7 +30,8 @@ export default function ShippingPage() {
                 <dd className="mt-1 leading-relaxed text-muted-foreground">
                   {formatPrice(site.shipping.flatRate)} flat, or free on orders
                   over {formatPrice(site.shipping.freeAbove)}. Delivery usually{" "}
-                  {site.shipping.domesticDays} from dispatch.
+                  {site.shipping.domesticDays} from dispatch.{" "}
+                  {site.shipping.workingDaysNote}
                 </dd>
               </div>
               <div>
@@ -57,7 +58,7 @@ export default function ShippingPage() {
               <div>
                 <dt className="font-medium">Dispatch timing</dt>
                 <dd className="mt-1 leading-relaxed text-muted-foreground">
-                  Finished pieces are dispatched within two working days.
+                  Finished pieces are dispatched within two working days. {site.shipping.workingDaysNote}
                 </dd>
               </div>
             </dl>

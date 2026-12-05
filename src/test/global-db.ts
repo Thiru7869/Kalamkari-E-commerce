@@ -74,5 +74,6 @@ export async function setup() {
 
 export async function teardown() {
   if (embedded) await embedded.stop().catch(() => undefined);
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+  // Windows releases PostgreSQL's files a moment after the process exits.
+  if (dataDir) rmSync(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 }

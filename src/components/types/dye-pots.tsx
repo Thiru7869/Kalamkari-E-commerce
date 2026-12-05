@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { CycleControl } from '@/components/home/cycle-control';
+import { useAutoCycle } from '@/components/home/use-auto-cycle';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { RevealMark } from '@/components/motion/reveal-on-scroll';
 
 export type PotStory = {
   slug: string;
@@ -37,9 +40,11 @@ const INK = { light: '#FDFBF6', dark: '#141312' } as const;
  * tint of it, so contrast is the pair's contrast and not something the
  * background happens to leave over.
  *
- * Nothing is selected on arrival, so the section reads as an ordinary one until
- * somebody asks. Choosing the same colour again puts it back. The background
- * change is a colour transition only and is dropped under reduced motion.
+ * The first colour is chosen on arrival and, left alone, the section steps
+ * through the rest, starting again from the first when the mouse leaves
+ * (`useAutoCycle`; the owner's choice, 2026-12-02). Only a choice the visitor
+ * makes is announced. The background change is a colour transition only and is
+ * dropped under reduced motion.
  */
 export function DyePots({
   pots,
@@ -65,34 +70,47 @@ export function DyePots({
   /** A link beside the heading, in the section's current ink. */
   action?: { label: string; href: string };
 }) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const pot = pots.find((p) => p.slug === selected) ?? null;
-  const ink = pot ? INK[pot.ink] : undefined;
+  const { ref, bind, active, setActive, running, paused, toggle, stop, moves } = useAutoCycle<HTMLElement>(
+    pots.length,
+  );
+  const [announced, setAnnounced] = useState('');
+  /** Which of a colour's routes is being read. Only green has more than one. */
+  const [route, setRoute] = useState(0);
+  const pot = pots[active] ?? pots[0];
+  const ink = INK[pot.ink];
+
+  const choose = (i: number) => {
+    const p = pots[i];
+    setActive(i);
+    setAnnounced(`${p.name}: ${p.method}. ${p.count > 0 ? `${p.count} in the store.` : 'None in the store now.'}`);
+  };
 
   return (
     <section
+      ref={ref}
+      {...bind}
       id={id}
       aria-labelledby={headingId}
-      className={`scroll-mt-20 section-y transition-colors duration-500 motion-reduce:transition-none ${className}`}
-      style={pot ? { backgroundColor: pot.hex, color: ink } : undefined}
+      className={`scroll-mt-20 py-8 transition-colors duration-500 motion-reduce:transition-none ${className}`}
+      style={{ backgroundColor: pot.hex, color: ink }}
     >
       <div className="container">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div className="max-w-2xl">
-            <p className="eyebrow" style={pot ? { color: ink } : undefined}>
+          <div className="max-w-5xl">
+            <p className="eyebrow" style={{ color: ink }}>
               {eyebrow}
             </p>
-            <h2 id={headingId} className="mt-3 text-display-md">
+            <h2 id={headingId} className="mt-2 text-display-sm">
               {title}
             </h2>
-            <p className={pot ? 'mt-4 text-body-lg' : 'mt-4 text-body-lg text-muted-foreground'}>
+            <p className="mt-2 text-sm leading-relaxed">
               {lead}
             </p>
           </div>
           {action && (
             <Link
               href={action.href}
-              className={`group/link inline-flex min-h-[2.75rem] items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${pot ? '' : 'text-primary'}`}
+              className="group/link inline-flex min-h-[2.75rem] items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {action.label}
               <ArrowRight
@@ -101,39 +119,41 @@ export function DyePots({
               />
             </Link>
           )}
+          {moves && (
+            <CycleControl active={active} running={running} paused={paused} onToggle={toggle} label="colours" />
+          )}
         </div>
 
+        <RevealMark>
         <div
           role="group"
           aria-label="Colours"
-          className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+          className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4"
         >
-          {pots.map((p) => {
-            const on = p.slug === selected;
+          {pots.map((p, i) => {
+            const on = i === active;
             return (
+              <div key={p.slug} className="reveal-item grid" style={{ '--i': i } as React.CSSProperties}>
               <button
-                key={p.slug}
                 type="button"
                 aria-pressed={on}
-                onClick={() => setSelected(on ? null : p.slug)}
-                className="flex min-h-[3.5rem] items-center gap-3 rounded-sm border p-2.5 text-left transition-[border-color,background-color] duration-300 hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                style={
-                  pot
-                    ? {
-                        borderColor: on ? ink : `${ink}55`,
-                        borderWidth: on ? 2 : 1,
-                      }
-                    : {
-                        borderColor: on ? 'hsl(var(--primary))' : 'hsl(var(--border))',
-                      }
-                }
+                onClick={() => choose(i)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') setActive(i);
+                }}
+                // A tap keeps the colour the visitor picked.
+                onPointerUp={(e) => {
+                  if (e.pointerType !== 'mouse') stop();
+                }}
+                className="flex min-h-[3rem] items-center gap-3 rounded-sm border px-2 py-1 text-left transition duration-swift ease-swift hover:bg-foreground/[0.04] motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                style={{ borderColor: on ? ink : `${ink}55`, borderWidth: on ? 2 : 1 }}
               >
                 {/* The chosen pot's swatch settles a little larger, as if
                     lifted from the row. */}
                 <span
                   aria-hidden="true"
-                  className={`h-8 w-8 shrink-0 rounded-[2px] ring-1 ring-inset ring-foreground/25 transition-transform duration-300 ease-kalam motion-reduce:transition-none ${on ? 'scale-110' : ''}`}
-                  style={{ backgroundColor: p.hex }}
+                  className={`h-7 w-7 shrink-0 rounded-[2px] ring-1 ring-inset ring-foreground/25 transition-transform duration-300 ease-kalam motion-reduce:transition-none ${on ? 'scale-110' : ''}`}
+                  style={{ backgroundColor: p.hex, boxShadow: `0 0 0 1px ${ink}99` }}
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium leading-tight">{p.name}</span>
@@ -142,70 +162,90 @@ export function DyePots({
                   </span>
                 </span>
               </button>
+              </div>
             );
           })}
         </div>
+        </RevealMark>
 
-        {/* One short announcement per choice, from its own region. The panel
-            itself is not live: a whole account read out on every press is
-            noise (see CLAUDE.md, Accessibility). */}
+        {/* Only the visitor's own choice is announced, never a step the section
+            takes by itself, and never a whole account (see CLAUDE.md). */}
         <p className="sr-only" aria-live="polite">
-          {pot
-            ? `${pot.name}: ${pot.method}. ${pot.count > 0 ? `${pot.count} in the store.` : 'None in the store now.'}`
-            : ''}
+          {announced}
         </p>
 
-        <div className="mt-7">
-          {pot ? (
-            // Keyed by colour: each choice re-sets the account with a short
-            // rise (`brief-line`, still under reduced motion).
+        <div className="mt-5 grid text-sm">
+          {pots.map((pot, i) => {
+            const on = i === active;
+            return (
             <div
-              key={pot.slug}
-              className="brief-line grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12"
+              // Re-keyed as it takes over, so `brief-line` plays again.
+              key={on ? `${pot.slug}-on` : pot.slug}
+              className={`grid content-start gap-4 [grid-area:1/1] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12 ${on ? 'brief-line' : 'invisible'}`}
             >
-              <div>
-                <h3 className="font-display text-display-sm leading-tight">
+              <div className="max-w-[36rem]">
+                <h3 className="font-display text-2xl leading-tight">
                   {pot.name}
                   {pot.localName && (
                     <span className="ml-3 text-base font-normal">({pot.localName})</span>
                   )}
                 </h3>
-                <p className="mt-2 text-sm font-medium uppercase tracking-[0.1em]">{pot.method}</p>
-                <p className="mt-4 leading-relaxed">{pot.body}</p>
-                <p className="mt-4 border-l-2 pl-4 leading-relaxed" style={{ borderColor: ink }}>
+                <p className="mt-1 text-xs font-medium uppercase tracking-[0.1em]">{pot.method}</p>
+                <p className="mt-2 leading-relaxed">{pot.body}</p>
+                <p className="mt-2 border-l-2 pl-4 leading-relaxed" style={{ borderColor: INK[pot.ink] }}>
                   {pot.note}
                 </p>
+                {/* A colour with several routes gives the second column to them. */}
+                {pot.routes && pot.usedFor && <p className="mt-2 leading-relaxed">{pot.usedFor}</p>}
               </div>
 
-              <dl className="flex flex-col gap-5 text-sm">
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-[0.12em]">Made from</dt>
-                  <dd className="mt-1 leading-relaxed">{pot.source}</dd>
-                </div>
-                {pot.usedFor && (
+              <div className="flex flex-col gap-3">
+                <dl className="flex flex-col gap-3">
                   <div>
-                    <dt className="text-xs font-medium uppercase tracking-[0.12em]">
-                      Where it lands on a piece
-                    </dt>
-                    <dd className="mt-1 leading-relaxed">{pot.usedFor}</dd>
+                    <dt className="text-xs font-medium uppercase tracking-[0.12em]">Made from</dt>
+                    <dd className="mt-1 leading-relaxed">{pot.source}</dd>
                   </div>
-                )}
-                {pot.routes && (
-                  <div>
-                    <dt className="text-xs font-medium uppercase tracking-[0.12em]">
-                      The four routes
-                    </dt>
-                    <dd className="mt-1">
-                      <ul className="flex flex-col gap-2">
-                        {pot.routes.map((r) => (
-                          <li key={r.label} className="leading-relaxed">
-                            <span className="font-medium">{r.label}.</span> {r.body}
-                          </li>
-                        ))}
-                      </ul>
-                    </dd>
-                  </div>
-                )}
+                  {pot.routes && (
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-[0.12em]">The four routes</dt>
+                      <dd>
+                        <div role="group" aria-label={`Routes to ${pot.name}`} className="mt-1.5 flex flex-wrap gap-1.5">
+                          {pot.routes.map((r, k) => (
+                            <button
+                              key={r.label}
+                              type="button"
+                              aria-pressed={k === route}
+                              onClick={() => setRoute(k)}
+                              onPointerEnter={(e) => {
+                                if (e.pointerType === 'mouse') setRoute(k);
+                              }}
+                              className="min-h-9 rounded-sm border px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11"
+                              style={{ borderColor: k === route ? INK[pot.ink] : `${INK[pot.ink]}55`, borderWidth: k === route ? 2 : 1 }}
+                            >
+                              {r.label}
+                            </button>
+                          ))}
+                        </div>
+                        {/* Stacked, so reading another route never moves the page. */}
+                        <div className="mt-2 grid">
+                          {pot.routes.map((r, k) => (
+                            <p key={r.label} className={`leading-relaxed [grid-area:1/1] ${k === route ? '' : 'invisible'}`}>
+                              {r.body}
+                            </p>
+                          ))}
+                        </div>
+                      </dd>
+                    </div>
+                  )}
+                  {pot.usedFor && !pot.routes && (
+                    <div>
+                      <dt className="text-xs font-medium uppercase tracking-[0.12em]">
+                        Where it lands on a piece
+                      </dt>
+                      <dd className="mt-1 leading-relaxed">{pot.usedFor}</dd>
+                    </div>
+                  )}
+                </dl>
                 {pot.count === 0 ? (
                   <p className="leading-relaxed">
                     Nothing in this colour is in the store just now.
@@ -219,13 +259,11 @@ export function DyePots({
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 )}
-              </dl>
+              </div>
+
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Choose a colour to see how it is made and where it appears on a piece.
-            </p>
-          )}
+            );
+          })}
         </div>
       </div>
     </section>

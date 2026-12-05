@@ -207,7 +207,7 @@ export const faqs: FaqEntry[] = [
     group: 'buying',
     question: 'Can I have the same one again?',
     answer:
-      `Each piece is the only one of itself — the same drawing is never made twice, because there is no device in this craft that would let it be. When a piece has sold, it has gone; new work is added to the shop as it is finished.`,
+      'No. We never make the same piece twice. Once it is sold, it is gone. We add new work to the shop as we finish it.',
     link: { label: 'See what is available', href: '/shop' },
   },
   {
@@ -215,9 +215,9 @@ export const faqs: FaqEntry[] = [
     group: 'buying',
     question: 'Where do you ship, and how long does it take?',
     answer:
-      `Within India, ${site.shipping.domesticDays}, flat rate, and free above ₹${(
+      `Delivery within India takes ${site.shipping.domesticDays}. ${site.shipping.workingDaysNote} Shipping is a flat rate, and free above ₹${(
         site.shipping.freeAbove / 100
-      ).toLocaleString('en-IN')}. ${site.shipping.note} For an international address, send us a message with the destination before ordering — we quote it individually rather than averaging it into every price.`,
+      ).toLocaleString('en-IN')}. ${site.shipping.note} For international orders, please send us your location before you order, and we will tell you the shipping cost.`,
     link: { label: 'Shipping and returns', href: '/shipping' },
   },
   {
@@ -225,7 +225,7 @@ export const faqs: FaqEntry[] = [
     group: 'buying',
     question: 'Will it look like the photograph?',
     answer:
-      'Close, but not exact, and the reason is worth knowing. Natural dye shifts with the cloth, the water and the season — the same madder bath gives a warmer red on tussar than on cotton, and no two pieces come out of it identical. Photographs are taken in daylight without colour correction for that reason. Expect the piece in your hands to be within a shade of what you saw, and to be a shade warmer in a lit room than on a screen.',
+      'It will be very close, but not exactly the same. Natural colours change a little with the cloth, the water and the season. For example, madder looks warmer on tussar than on cotton. We take our photographs in daylight without colour correction. Expect your piece to be within a shade of the photograph, and a shade warmer in a lit room than on a screen.',
   },
   {
     id: 'stock',
@@ -240,14 +240,14 @@ export const faqs: FaqEntry[] = [
     group: 'buying',
     question: 'How do I pay, and is it safe?',
     answer:
-      'Through Razorpay — cards, UPI, net banking and the usual wallets. The card details are entered on Razorpay’s own form and never reach this site or the store; what comes back here is a payment reference, and that is what the order is matched against. If you would rather not pay online at all, write to the store and arrange it directly.',
+      'You pay through Razorpay, by card, UPI, net banking or the usual wallets. You enter card details on Razorpay’s own form, so they never reach this site or our store. We only receive a payment reference to match with your order. If you would rather not pay online, write to us and we can arrange it directly.',
   },
   {
     id: 'returns',
     group: 'buying',
     question: 'What if it arrives and it is not right?',
     answer:
-      'Write to the store. Because every piece is one of one, a return is a real loss to the catalogue rather than a restock, so the family would much rather answer questions properly before you order than take a piece back after — ask for more photographs, ask about the cloth, ask what the colour does in daylight. The full terms are on the shipping page.',
+      `Write to us within ${site.shipping.returnWindowDays} days of delivery. If it arrived damaged, is the wrong item, or is clearly different from its description or photographs, send us a photograph and choose a replacement, repair or refund. If you have simply changed your mind, return it unworn, unwashed and undamaged, and we will refund you, less the return postage.`,
     link: { label: 'Shipping and returns', href: '/shipping' },
   },
 
@@ -257,7 +257,7 @@ export const faqs: FaqEntry[] = [
     group: 'care',
     question: 'Will the colour run when I wash it?',
     answer:
-      `Natural dye is fixed, not fragile — but it is fixed by tannin and metal salts rather than by a chemical bond, so treat it gently. Cold water, mild soap, no detergent with bleach or optical brightener, and never wring it. Dry in shade rather than direct sun after the first year. Iron on the reverse. Naturally dyed cloth softens and settles over time; a little mellowing is the cloth behaving correctly, not a defect.`,
+      'Please wash it gently. Use cold water and a mild soap, with no bleach or optical brightener, and never wring it. After the first year, dry it in the shade, not in direct sun. Iron it on the reverse side. Natural colours soften a little over time. This is normal, not a fault.',
     link: { label: 'Full care guide', href: '/care' },
   },
   {
@@ -290,7 +290,7 @@ export const faqs: FaqEntry[] = [
     group: 'the-family',
     question: 'Who paints these?',
     answer:
-      `The store was founded by M Muni Reddy and M Rajeshwari, and takes its name from their daughter. Their three children — M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — all learned the craft the way it passes through Srikalahasti households: not as a course taken, but by sitting beside it from childhood. M Viswanath Reddy received the National Award for pen Kalamkari in 2008. They work alongside roughly forty other artisans in the town.`,
+      `The store was founded by M Muni Reddy and M Rajeshwaramma, and takes its name from their daughter. Their three children — M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — all learned the craft the way it passes through Srikalahasti households: not as a course taken, but by sitting beside it from childhood. M Viswanath Reddy received the National Award for pen Kalamkari in 2008. They work alongside roughly forty other artisans in the town.`,
     link: { label: 'Meet the family', href: '/our-story' },
   },
   {
@@ -298,7 +298,7 @@ export const faqs: FaqEntry[] = [
     group: 'the-family',
     question: 'Who started this work in your home, and who taught you?',
     answer:
-      'It came down from the father of the house. M Muni Reddy trained in the craft under a government programme and brought it home, and the store he and M Rajeshwari founded takes its name from their daughter. Their three children — M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — learned it from him the way the craft passes through Srikalahasti households: not as a course taken, but by sitting beside it from childhood. There was no point at which any of them started; there was a room with work going on in it.',
+      'It came down from the father of the house. M Muni Reddy trained in the craft under a government programme and brought it home, and the store he and M Rajeshwaramma founded takes its name from their daughter. Their three children — M Muniratnamma, P Vijaya Lakshmi and M Viswanath Reddy — learned it from him the way the craft passes through Srikalahasti households: not as a course taken, but by sitting beside it from childhood. There was no point at which any of them started; there was a room with work going on in it.',
     link: { label: 'Meet the family', href: '/our-story' },
   },
   {

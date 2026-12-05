@@ -14,6 +14,7 @@ import { notifyOrderPlaced } from '@/lib/mail';
 import { log } from '@/lib/log';
 import { grantOrderAccess } from '@/lib/order-access';
 import { SoldOutError, isSoldOutError } from '@/lib/errors';
+import { isSameAddress, MAX_SAVED_ADDRESSES } from '@/lib/address-match';
 import { Prisma } from '@prisma/client';
 import { storedQuantitySchema } from '@/lib/schemas/cart';
 import { limitByIp, limitByPrivateKey, RATE_LIMITED_MESSAGE } from '@/lib/rate-limit';
@@ -283,19 +284,21 @@ export async function placeOrder(
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
 
     if (input.saveAddress && session?.user?.id) {
-      await tx.address.create({
-        data: {
-          userId: session.user.id,
-          fullName: input.fullName,
-          phone: input.phone,
-          line1: input.line1,
-          line2: input.line2 || null,
-          city: input.city,
-          state: input.state,
-          postalCode: input.postalCode,
-          country: input.country || 'India',
-        },
-      });
+      const address = {
+        fullName: input.fullName,
+        phone: input.phone,
+        line1: input.line1,
+        line2: input.line2 || null,
+        city: input.city,
+        state: input.state,
+        postalCode: input.postalCode,
+        country: input.country || 'India',
+      };
+      const book = await tx.address.findMany({ where: { userId: session.user.id } });
+      // A full book does not stop an order; the order carries its own snapshot.
+      if (book.length < MAX_SAVED_ADDRESSES && !book.some((saved) => isSameAddress(saved, address))) {
+        await tx.address.create({ data: { ...address, userId: session.user.id } });
+      }
     }
 
     return created;

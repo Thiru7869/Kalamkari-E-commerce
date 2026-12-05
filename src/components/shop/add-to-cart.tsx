@@ -46,7 +46,10 @@ export function AddToCart({
   stock,
   className,
   compact = false,
+  hideNote = false,
 }: {
+  /** Leave out the "only one exists" line; the page says it elsewhere. */
+  hideNote?: boolean;
   productId: string;
   stock: number;
   className?: string;
@@ -136,7 +139,7 @@ export function AddToCart({
         </Button>
       </div>
 
-      {stock === 1 && (
+      {stock === 1 && !hideNote && (
         <p className="mt-2.5 text-xs text-muted-foreground">
           Only one of this exists. It was drawn once, by hand.
         </p>

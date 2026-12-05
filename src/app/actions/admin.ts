@@ -152,12 +152,27 @@ export async function setProductStatus(id: string, status: string): Promise<Resu
   return { ok: true, message: 'Updated.' };
 }
 
-export async function setProductStock(id: string, stock: number): Promise<Result> {
+type StockResult = { ok: true; message: string } | { ok: false; error: string; currentStock?: number };
+
+/**
+ * The quick stock edit in the catalogue table.
+ *
+ * `expectedStock` is the figure the row was showing when it was edited. The write
+ * is a conditional `updateMany`, as at checkout, so the database decides: if a
+ * sale, a restock or another admin changed the figure meanwhile, nothing is
+ * written and the current figure comes back for the row to show. Without this a
+ * page opened before a sale could put a sold piece back on sale.
+ */
+export async function setProductStock(id: string, stock: number, expectedStock: number): Promise<StockResult> {
   const { admin, denied } = await guard('setProductStock');
   if (denied) return denied;
 
   if (!Number.isInteger(stock) || stock < 0 || stock > 999) {
     return { ok: false, error: 'Stock must be a whole number between 0 and 999.' };
+  }
+  // No upper limit of 999 here: it only has to be a value the column could hold.
+  if (!Number.isInteger(expectedStock) || expectedStock < 0 || expectedStock > 2_147_483_647) {
+    return { ok: false, error: 'This page is out of date. Reload it and try again.' };
   }
 
   const product = await prisma.product.findUnique({
@@ -166,7 +181,19 @@ export async function setProductStock(id: string, stock: number): Promise<Result
   });
   if (!product) return { ok: false, error: 'That piece no longer exists.' };
 
-  await prisma.product.update({ where: { id }, data: { stock } });
+  const changed = await prisma.product.updateMany({ where: { id, stock: expectedStock }, data: { stock } });
+  if (changed.count === 0) {
+    const now = await prisma.product.findUnique({ where: { id }, select: { stock: true } });
+    if (!now) return { ok: false, error: 'That piece no longer exists.' };
+    log.warn('admin.product_stock_stale', { admin: admin.id, product: id, expected: expectedStock, current: now.stock });
+    revalidatePath('/admin/products');
+    return {
+      ok: false,
+      error: `The stock changed while you were editing. It is now ${now.stock}. Nothing was saved.`,
+      currentStock: now.stock,
+    };
+  }
+
   log.info('admin.product_stock', { admin: admin.id, product: id, stock });
   revalidateCatalogue({ slug: product.slug, categorySlug: product.category.slug });
   return { ok: true, message: 'Stock updated.' };

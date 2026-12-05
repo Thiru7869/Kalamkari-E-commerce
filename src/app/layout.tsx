@@ -8,11 +8,14 @@ import { AnalyticsLoader } from '@/components/providers/analytics-loader';
 import { analyticsEnabled } from '@/lib/analytics';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter } from '@/components/layout/site-footer';
+import { FooterGate } from '@/components/layout/footer-gate';
 import { Suspense } from 'react';
 import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
 import { BagCount } from '@/components/layout/tab-bar-bag-count';
 import { CartDrawerSlot } from '@/components/cart/cart-drawer-slot';
 import { FloatingDock } from '@/components/layout/floating-dock';
+import { SiteIntro } from '@/components/layout/site-intro';
+import { introBootScript } from '@/lib/intro-frequency';
 import { PageTransition } from '@/components/motion/page-transition';
 import { site } from '@/content/site';
 import { absoluteUrl } from '@/lib/utils';
@@ -177,6 +180,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html:
               "try{if(localStorage.getItem('svl_announce')==='1'){document.documentElement.dataset.announce='closed'}}catch(e){}" +
+              introBootScript +
               "addEventListener('load',function(){setTimeout(function(){document.documentElement.classList.add('telugu-ready')},800)});",
           }}
         />
@@ -185,13 +189,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
 
+        <SiteIntro />
+
         <ThemeProvider>
           <SmoothScrollProvider>
             <SiteHeader />
             <main id="main" className="min-h-[60vh] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
               <PageTransition>{children}</PageTransition>
             </main>
-            <SiteFooter />
+            <FooterGate>
+              <SiteFooter />
+            </FooterGate>
             <MobileTabBar
               bagCount={
                 <Suspense fallback={null}>

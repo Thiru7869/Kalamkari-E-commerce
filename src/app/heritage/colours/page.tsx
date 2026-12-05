@@ -4,22 +4,32 @@ import { ArrowUpRight } from 'lucide-react';
 import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { PageHero } from '@/components/heritage/page-hero';
 import { HeritagePageFooter } from '@/components/heritage/page-footer';
+import { SectionHeader } from '@/components/layout/section-header';
+import { ClothGuide } from '@/components/types/cloth-guide';
+import { getClothGuide } from '@/components/types/cloth-guide-data';
+import { typeDefs } from '@/content/catalogue';
 import { colourDyeSlug, colourStories, whatWeDoNotUse } from '@/content/process';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'Natural colours & materials: where each colour comes from',
   description:
-    'Iron, madder, indigo, myrobalan and nothing synthetic. Each colour on a Srikalahasti Kalamkari piece, where it comes from and how it is made.',
+    'Iron, madder, indigo, myrobalan and nothing synthetic. Where each colour on a Srikalahasti Kalamkari piece comes from, and how each cloth behaves.',
   alternates: { canonical: '/heritage/colours' },
 };
 
-export const revalidate = 86400;
+// Short, because the cloth guide shows live counts and prices.
+export const revalidate = 300;
 
 /** The shop's dye filter uses its own slugs; the colour stories use shorter ids. */
 const DYE_SLUG = colourDyeSlug;
 
-export default function ColoursPage() {
+/** Chunnis are the dupatta stock under another name, so they get no second note. */
+const clothAdvice = typeDefs.filter((t) => t.slug !== 'chunnis');
+
+export default async function ColoursPage() {
+  const cloths = await getClothGuide();
+
   return (
     <>
       <PageHero
@@ -95,6 +105,36 @@ export default function ColoursPage() {
           </ul>
         </div>
       </section>
+
+      {cloths.length > 0 && (
+        <section id="cloths" className="container scroll-mt-20 section-y" aria-labelledby="cloths-heading">
+          <SectionHeader
+            eyebrow="Choosing a cloth"
+            title="What each cloth is, and how it behaves"
+            lead="The cloth decides how deep a colour sits, how it wears and how it is washed."
+            id="cloths-heading"
+          />
+          <div className="mt-8">
+            <ClothGuide families={cloths} />
+          </div>
+          <h3 className="mt-12 font-display text-display-sm">By the kind of piece</h3>
+          <dl className="mt-5 grid gap-x-10 gap-y-5 md:grid-cols-2">
+            {clothAdvice.map((t) => (
+              <div key={t.slug} className="border-t border-border pt-4">
+                <dt className="font-medium">
+                  <Link
+                    href={`/types/${t.slug}`}
+                    className="inline-flex min-h-[2.75rem] items-center text-primary underline-offset-4 hover:underline"
+                  >
+                    {t.label}
+                  </Link>
+                </dt>
+                <dd className="text-sm leading-relaxed text-muted-foreground">{t.varietyNote}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <HeritagePageFooter
         currentId="colours"

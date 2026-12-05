@@ -180,6 +180,11 @@ some but not all of its three variables, `EMAIL_SERVER_HOST` without its user,
 password and `EMAIL_FROM`, or `NEXT_PUBLIC_ASSISTANT_AI=1` without
 `ANTHROPIC_API_KEY` and a positive `ASSISTANT_DAILY_LIMIT`.
 
+**Pre-launch mode.** While `site.prelaunch` in `src/content/site.ts` is `true`,
+a missing or localhost site URL, missing mail or Upstash settings and empty
+`site.business` details only print a warning. Set it to `false` before taking
+real orders.
+
 **Releasing unpaid online orders.** Checkout takes a piece off sale when an
 online order is placed. `vercel.json` schedules `/api/cron/expire-orders` daily at
 00:00 UTC (`"0 0 * * *"`), because the store's Vercel account is on the Hobby plan;

@@ -3,11 +3,13 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/lib/toast';
+import HoldButton from '@/components/kokonutui/hold-button';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { updateOrderStatus, updateShipping } from '@/app/actions/admin';
 import { ORDER_STATUSES, statusLabel } from '@/lib/orders';
+import { holdCancel } from '@/content/enhancements';
 
 export function OrderAdminControls({
   orderNumber,
@@ -26,6 +28,7 @@ export function OrderAdminControls({
   const [trackingValue, setTrackingValue] = useState(trackingNumber);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  const cancelling = status === 'CANCELLED' && currentStatus !== 'CANCELLED';
 
   const saveStatus = () => {
     startTransition(async () => {
@@ -85,19 +88,42 @@ export function OrderAdminControls({
           />
         </div>
 
-        {status === 'CANCELLED' && currentStatus !== 'CANCELLED' && (
+        {cancelling && (
           <p className="mt-3 rounded-sm border border-myrobalan-500/40 bg-myrobalan-100 p-3 text-xs leading-relaxed text-myrobalan-900 dark:bg-myrobalan-950 dark:text-myrobalan-100">
             Cancelling returns every piece in this order to the catalogue.
           </p>
         )}
 
-        <Button
-          onClick={saveStatus}
-          disabled={pending || (status === currentStatus && !note.trim())}
-          className="mt-4"
-        >
-          {pending ? 'Saving…' : 'Save status'}
-        </Button>
+        {cancelling ? (
+          // Cancelling puts pieces back on sale, so a stray click must not do it.
+          <div className="mt-4">
+            <HoldButton
+              disabled={pending}
+              holdingLabel={holdCancel.holding}
+              completeLabel={holdCancel.done}
+              onHoldComplete={saveStatus}
+            >
+              {pending ? holdCancel.done : holdCancel.label}
+            </HoldButton>
+            {/* For anyone who cannot keep a pointer or key held down. */}
+            <details className="mt-2">
+              <summary className="inline-flex min-h-[2.75rem] cursor-pointer items-center text-sm text-muted-foreground underline underline-offset-4">
+                {holdCancel.cannot}
+              </summary>
+              <Button type="button" variant="outline" onClick={saveStatus} disabled={pending} className="mt-1 block">
+                {holdCancel.confirm}
+              </Button>
+            </details>
+          </div>
+        ) : (
+          <Button
+            onClick={saveStatus}
+            disabled={pending || (status === currentStatus && !note.trim())}
+            className="mt-4"
+          >
+            {pending ? 'Saving…' : 'Save status'}
+          </Button>
+        )}
       </div>
 
       <div>

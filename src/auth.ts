@@ -19,6 +19,14 @@ declare module 'next-auth' {
   }
 }
 
+// Auth.js rewrites every request to this origin when set. A localhost value
+// copied from a local `.env` into Vercel would break sign-in, so drop it there.
+if (process.env.VERCEL) {
+  for (const name of ['NEXTAUTH_URL', 'AUTH_URL']) {
+    if (/\/\/(localhost|127\.)/.test(process.env[name] ?? '')) delete process.env[name];
+  }
+}
+
 const hasGoogle = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 const hasSmtp = Boolean(process.env.EMAIL_SERVER_HOST);
 

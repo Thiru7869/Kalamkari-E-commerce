@@ -150,7 +150,7 @@ export function WorkshopVideo({
               src={poster}
               alt={`The workshop in ${site.location.town}`}
               fill
-              sizes="(min-width: 1280px) 30rem, (min-width: 1024px) 24rem, 92vw"
+              sizes="(min-width: 1800px) 960px, (min-width: 1280px) 30rem, (min-width: 1024px) 24rem, 92vw"
               className="object-cover opacity-80"
             />
             <div

@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProductCard } from '@/components/shop/product-card';
+import { QuickViewList } from '@/components/shop/quick-view-list';
 import { ClothSelect, type ClothGroup } from './cloth-select';
 import { PagerLink } from './pager-link';
 import { TYPE_PAGE_SIZE, type ProductCardData } from '@/lib/queries';
@@ -71,6 +72,7 @@ export function TypeCatalogue({
       </p>
 
       {products.length > 0 ? (
+        <QuickViewList products={products}>
         <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
           {products.map((product) => (
             <li key={product.id} className="flex">
@@ -83,6 +85,7 @@ export function TypeCatalogue({
             </li>
           ))}
         </ul>
+        </QuickViewList>
       ) : (
         <p className="mt-6 max-w-xl leading-relaxed text-muted-foreground">
           Nothing on this cloth is finished at the moment. Each piece is one of one and takes

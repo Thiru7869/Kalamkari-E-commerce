@@ -98,7 +98,7 @@ export function FloatingDock() {
         isProduct
           ? 'bottom-[calc(8.75rem+env(safe-area-inset-bottom))]'
           : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]',
-        'flex flex-col items-end gap-3 md:bottom-6 md:right-6',
+        'flex flex-col items-center gap-3 md:bottom-6 md:right-6',
       )}
     >
       {/*
@@ -132,7 +132,7 @@ export function FloatingDock() {
       */}
       <div
         className={cn(
-          'pointer-events-none flex flex-col items-end gap-3',
+          'pointer-events-none flex flex-col items-center gap-3',
           'transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none',
           retracted ? 'translate-y-[calc(100%+5rem)] opacity-0' : 'translate-y-0 opacity-100',
         )}

@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <div className="container section-y-lg">
       <div className="mx-auto max-w-lg text-center">
-        <p className="font-display text-5xl text-primary/40">404</p>
+        <p className="font-display text-5xl text-primary/80">404</p>
         <h1 className="mt-5 text-display-md">This page is not here</h1>
         <p className="mt-4 leading-relaxed text-muted-foreground">
           The link may be old, or the piece may have sold — everything in this store is one

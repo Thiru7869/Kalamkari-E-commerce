@@ -63,7 +63,7 @@ export function AdminPager({
   return (
     <nav aria-label={`${noun} pages`} className="mt-6 flex flex-wrap items-center justify-between gap-4">
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {total === 0 ? `No ${noun}` : `${total} ${noun}`}
+        {total === 0 ? `No ${noun}` : `${total} ${total === 1 ? noun.replace(/s$/, '') : noun}`}
         {pages > 1 && ` · page ${page} of ${pages}`}
       </p>
 

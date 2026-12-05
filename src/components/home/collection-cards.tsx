@@ -27,6 +27,8 @@ export type CollectionCard = {
   image: string;
   /** Pieces in the collection that can be bought now, or null if unknown. */
   count: number | null;
+  /** How the collection chooses its pieces. */
+  criterion: string;
 };
 
 function countLine(count: number | null) {
@@ -72,13 +74,14 @@ export function CollectionCards({ cards }: { cards: CollectionCard[] }) {
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col p-4 md:p-5">
-                  <h3 className="font-display text-lg leading-snug md:text-xl">{card.title}</h3>
+                  <h2 className="font-display text-lg leading-snug md:text-xl">{card.title}</h2>
                   {count && (
                     <p className="tabular mt-1 text-sm font-medium text-foreground/80">{count}</p>
                   )}
-                  <p className="mt-2 hidden flex-1 text-sm leading-relaxed text-muted-foreground sm:block">
+                  <p className="mt-2 hidden text-sm leading-relaxed text-muted-foreground sm:block">
                     {card.blurb}
                   </p>
+                  <p className="mt-3 flex-1 text-xs leading-relaxed text-muted-foreground">{card.criterion}</p>
                   <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-medium text-primary">
                     See the collection
                     <ArrowRight

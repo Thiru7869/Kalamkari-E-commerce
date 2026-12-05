@@ -8,6 +8,7 @@ import {
   grievanceDetails,
   site,
 } from '@/content/site';
+import { FooterLamp } from '@/components/enhancements/footer-lamp';
 import { NewsletterForm } from '@/components/forms/newsletter-form';
 import { SocialLinks } from './social-links';
 import { BrandName } from './wordmark';
@@ -18,7 +19,7 @@ const legalLink =
   'inline-flex items-center py-3 -my-3 transition-colors hover:text-cotton-50';
 
 /**
- * The footer: what the shop is, where to find it, the three groups of links, and
+ * The footer: what the shop is, where to find it, the four groups of links, and
  * the legal row.
  *
  * Everything that is the store's to supply — an email, a phone number, the
@@ -106,9 +107,11 @@ export function SiteFooter() {
               {/* Renders nothing at all until the store publishes a handle — a
                   row of icons where two go nowhere reads as an abandoned site. */}
               <SocialLinks className="mt-7" tone="inverse" size="sm" />
+
+              <FooterLamp className="mt-8 w-72 max-w-full" />
             </div>
 
-            <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 sm:gap-y-10 lg:pt-2.5">
+            <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-y-10 md:grid-cols-4 lg:grid-cols-2 lg:pt-2.5 xl:grid-cols-4">
               {footerNav.map((group) => (
                 <div key={group.title}>
                   <h2 className="font-sans text-label font-semibold uppercase tracking-[0.16em] text-cotton-200/60">

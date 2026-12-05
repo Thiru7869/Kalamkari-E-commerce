@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { CheckoutPeek } from '@/components/enhancements/checkout-peek';
+import { checkoutPeek } from '@/content/enhancements';
 import { CheckoutForm } from '@/components/checkout/checkout-form';
 import { getCart } from '@/lib/cart';
 import { auth } from '@/auth';
@@ -71,6 +73,21 @@ export default async function CheckoutPage() {
               codLimitLabel={codAllowed(cart.total) ? null : formatPrice(codMaxTotal() ?? 0)}
               totalLabel={formatPrice(cart.total)}
             />
+            <CheckoutPeek
+              description={`${cart.itemCount} ${cart.itemCount === 1 ? 'piece' : 'pieces'} · ${site.shipping.domesticDays} from dispatch`}
+              items={cart.lines.map((line) => ({
+                id: line.id,
+                name: line.name,
+                image: line.image,
+                detail: line.quantity > 1 ? `× ${line.quantity}` : undefined,
+                amount: formatPrice(line.price * line.quantity),
+              }))}
+              rows={[
+                { label: 'Subtotal', value: formatPrice(cart.subtotal) },
+                { label: 'Shipping', value: cart.shipping === 0 ? 'Included' : formatPrice(cart.shipping) },
+              ]}
+              total={{ label: checkoutPeek.total, value: formatPrice(cart.total) }}
+            />
           </div>
 
           {/* Summary first in the DOM on mobile so buyers see what they are
@@ -89,7 +106,7 @@ export default async function CheckoutPage() {
                         src={line.image}
                         alt=""
                         fill
-                        sizes="56px"
+                        sizes="(min-width: 1800px) 112px, 56px"
                         className="object-cover"
                       />
                     </div>
@@ -127,7 +144,7 @@ export default async function CheckoutPage() {
 
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                 Inclusive of all taxes. Dispatched from {site.location.town} in{' '}
-                {site.shipping.domesticDays}.
+                {site.shipping.domesticDays}. {site.shipping.workingDaysNote}
               </p>
             </div>
           </aside>

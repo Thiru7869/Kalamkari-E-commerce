@@ -6,22 +6,14 @@ import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { SectionHeader } from '@/components/layout/section-header';
 import { TrustStrip } from '@/components/layout/trust-strip';
 import { NarrativeNote } from '@/components/shop/narrative-note';
-import { HowThisIsMade, WhatToLookFor } from '@/components/shop/craft-notes';
 import { TypeCatalogue } from '@/components/types/type-catalogue';
-import { ClothGuide, type GuideFamily } from '@/components/types/cloth-guide';
 import type { ClothGroup } from '@/components/types/cloth-select';
-import { DyePots } from '@/components/types/dye-pots';
-import { toPotStories } from '@/components/types/pot-stories';
-import { MakingSteps } from '@/components/types/making-steps';
 import { PriceAndCare, QuestionsAccordion } from '@/components/types/auto-open-panels';
-import { RevealOnScroll } from '@/components/motion/reveal-on-scroll';
 import { Button } from '@/components/ui/button';
 import {
   getTypeVarieties,
-  getTypeDyes,
   getTypeMotifs,
   getTypePriceRange,
-  getTypeFabricFromPrices,
   getTypeCataloguePage,
   getCategoryBySlug,
 } from '@/lib/queries';
@@ -31,10 +23,8 @@ import {
   typeDefs,
   findType,
   FAMILY_LABELS,
-  FAMILY_NOTES,
   isNarrativeMotif,
 } from '@/content/catalogue';
-import { typeMaking } from '@/content/type-making';
 import { resolvedFaqs } from '@/content/faq';
 import { formatPrice, absoluteUrl } from '@/lib/utils';
 import { site } from '@/content/site';
@@ -42,16 +32,14 @@ import { site } from '@/content/site';
 /**
  * One page per kind of thing the workshop makes, built to be used.
  *
- * A visitor to this page wants a piece, so the pieces come first and the
- * explanation follows for whoever wants it. In order:
+ * A visitor to this page wants a piece, so the page is for browsing and
+ * buying. The long explanations (how a saree is made, the cloths, hand against
+ * print) live on the heritage pages and are only linked from here. In order:
  *
  *   1. what this is and what is in stock (the fold)
- *   2. pieces ready to send, mixed across every cloth — eight, then sixteen more
- *   3. every piece of this kind, by cloth, in numbered pages of eight
- *   4. how this kind of piece is made
- *   5. what each cloth is and how it behaves — explained in place
- *   6. the colours, one at a time, each with how it is made
- *   7. the practical facts, the subjects, how to tell hand from print, questions
+ *   2. every piece of this kind, by cloth, in numbered pages of eight
+ *   3. the practical facts, with links to the longer reading
+ *   4. the subjects, questions, and the other kinds of piece
  *
  * Nothing on the page is a photograph: there are none for these categories yet.
  * The layout is built from catalogue data and written content only, so adding
@@ -110,14 +98,12 @@ export default async function TypePage({
   const type = findType(slug);
   if (!type) notFound();
 
-  const [category, varieties, motifs, dyes, range, wishlistIds, fromPrices] = await Promise.all([
+  const [category, varieties, motifs, range, wishlistIds] = await Promise.all([
     getCategoryBySlug(type.category),
     getTypeVarieties(type.category),
     getTypeMotifs(type.category),
-    getTypeDyes(type.category),
     getTypePriceRange(type.category),
     getWishlistIds(),
-    getTypeFabricFromPrices(type.category),
   ]);
 
   if (!category) notFound();
@@ -158,29 +144,9 @@ export default async function TypePage({
 
   const wishlist = [...wishlistIds];
 
-  const guide: GuideFamily[] = families.map((family) => ({
-    family,
-    label: FAMILY_LABELS[family] ?? family,
-    note: FAMILY_NOTES[family] ?? null,
-    cloths: (varieties.get(family) ?? []).map((f) => {
-      const from = fromPrices.get(f.id);
-      return {
-        slug: f.slug,
-        name: f.name,
-        description: f.description,
-        careNote: f.careNote || null,
-        count: f._count.products,
-        from: from != null ? formatPrice(from) : null,
-      };
-    }),
-  }));
-
-  const pots = toPotStories(dyes);
-
   const narrative = motifs.filter((m) => isNarrativeMotif(m.slug));
   const otherMotifs = motifs.filter((m) => !isNarrativeMotif(m.slug));
   const label = type.label;
-  const making = typeMaking[type.slug];
 
   // Real, answered questions about buying and living with a piece — the same
   // entries /faq publishes; nothing is written for this page.
@@ -294,48 +260,9 @@ export default async function TypePage({
       </section>
 
       {/* ------------------------------------------------------------------ */}
-      {/* How this kind of piece is made                                      */}
-      {/* ------------------------------------------------------------------ */}
-      {making ? <MakingSteps making={making} /> : <HowThisIsMade typeLabel={label} />}
-
-      {/* ------------------------------------------------------------------ */}
-      {/* What each cloth is                                                  */}
-      {/* ------------------------------------------------------------------ */}
-      {guide.length > 0 && (
-        <section id="cloths" className="scroll-mt-20 section-y" aria-labelledby="cloths-heading">
-          <div className="container">
-            <RevealOnScroll>
-              <SectionHeader
-                eyebrow="Choosing a cloth"
-                title="What each cloth is, and how it behaves"
-                lead={type.varietyNote}
-                id="cloths-heading"
-              />
-            </RevealOnScroll>
-            <div className="mt-8">
-              <ClothGuide families={guide} />
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ------------------------------------------------------------------ */}
-      {/* The colours                                                         */}
-      {/* ------------------------------------------------------------------ */}
-      {pots.length > 1 && (
-        <DyePots
-          pots={pots}
-          category={type.category}
-          eyebrow="Colours"
-          title={`The colours on these ${label.toLowerCase()}`}
-          lead="Every colour here was boiled, fermented or dipped from something that grew or rusted. Choose one to see how it is made."
-        />
-      )}
-
-      {/* ------------------------------------------------------------------ */}
       {/* Practical facts and the two questions that follow them              */}
       {/* ------------------------------------------------------------------ */}
-      <section className="section-y" aria-labelledby="facts-heading">
+      <section className="border-t border-border section-y" aria-labelledby="facts-heading">
         <div className="container">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div>
@@ -352,6 +279,24 @@ export default async function TypePage({
                   </div>
                 ))}
               </dl>
+              <ul className="mt-3 flex flex-wrap gap-x-6">
+                {[
+                  { label: 'Choosing a cloth', href: '/heritage/colours#cloths' },
+                  type.slug === 'sarees'
+                    ? { label: 'How a saree is made', href: '/heritage/craftsmanship#saree-making' }
+                    : { label: 'How it is made', href: '/process' },
+                  { label: 'Hand-painted or printed', href: '/our-story#hand-vs-printed-heading' },
+                ].map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="inline-flex min-h-[2.75rem] items-center text-sm text-primary underline-offset-4 hover:underline"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <div>
@@ -399,11 +344,6 @@ export default async function TypePage({
           </div>
         </section>
       )}
-
-      {/* ------------------------------------------------------------------ */}
-      {/* How to tell it from a print                                         */}
-      {/* ------------------------------------------------------------------ */}
-      <WhatToLookFor typeLabel={label} />
 
       {/* ------------------------------------------------------------------ */}
       {/* Questions                                                           */}
